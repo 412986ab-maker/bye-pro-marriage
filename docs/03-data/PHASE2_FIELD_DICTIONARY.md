@@ -43,7 +43,18 @@ A missing value is not permission to guess. Use `BLOCKED — decision required`.
 
 The following is a candidate inventory, not an approved physical schema.
 
-### 3.1 Profile header
+### 3.1 Registration country and nationality
+
+The registration flow asks the user to select their **nationality country**. This is not a launch-country selector and does not restrict which countries may register or which countries a member may discover. Keep nationality distinct from current country of residence; collect residence only if a concrete product feature needs it. Do not infer residence from nationality, IP address or device locale.
+
+| Field | Candidate type | Purpose | Sensitivity / default | Writer | Retention / decision |
+|---|---|---|---|---|---|
+| `nationality_country_code` | ISO 3166-1 alpha-2 | Record the nationality country explicitly selected by the user during registration | Personal / owner-only unless a specific profile display is separately approved | User selection validated against the supported country catalogue | Country catalogue, correction flow, purpose and retention require approval; not a launch gate |
+| `residence_country_code` | ISO 3166-1 alpha-2, nullable | Current country of residence, only if a product feature requires it | Personal / owner-only | Explicit user selection; never inferred from nationality | Optional; do not collect until purpose, visibility and retention are approved |
+
+The existing physical `user_profiles.country_code` column is not silently redefined by these candidate fields. Its current meaning and any mapping to nationality/residence must be resolved before a migration or API change.
+
+### 3.2 Profile header
 
 | Field | Candidate type | Purpose | Sensitivity / default | Writer | Retention / decision |
 |---|---|---|---|---|---|
@@ -56,7 +67,7 @@ The following is a candidate inventory, not an approved physical schema.
 | `published_at` | timestamptz nullable | Publication history | Operational / server only | Server only | Retention tied to profile lifecycle |
 | `updated_at` | timestamptz | Synchronization and audit support | Operational / owner and authorized service | Server only | Retention tied to account/profile record |
 
-### 3.2 Optional profile details
+### 3.3 Optional profile details
 
 No optional attribute below is approved for collection merely because it appears in this inventory. Each requires a stated purpose, country vocabulary, owner choice, visibility rule and moderation policy.
 
