@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { createClient } from "../../lib/supabase/client";
+import { PasswordField } from "./password-field";
 
 type AuthMode = "register" | "login";
 
@@ -50,7 +51,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           return;
         }
 
-        // Keep a neutral response to avoid revealing whether an email exists.
         setMessage(
           "إذا كان العنوان صالحاً للتسجيل، ستصلك رسالة تأكيد. افتح الرابط ثم سجّل الدخول."
         );
@@ -102,33 +102,27 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           maxLength={254}
         />
 
-        <label htmlFor="auth-password">كلمة المرور</label>
-        <input
+        <PasswordField
           id="auth-password"
-          type="password"
-          autoComplete={isRegister ? "new-password" : "current-password"}
+          label="كلمة المرور"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={setPassword}
+          autoComplete={isRegister ? "new-password" : "current-password"}
           placeholder="12 حرفاً على الأقل"
-          required
           minLength={12}
           maxLength={128}
         />
 
         {isRegister ? (
-          <>
-            <label htmlFor="auth-password-confirmation">تأكيد كلمة المرور</label>
-            <input
-              id="auth-password-confirmation"
-              type="password"
-              autoComplete="new-password"
-              value={passwordConfirmation}
-              onChange={(event) => setPasswordConfirmation(event.target.value)}
-              required
-              minLength={12}
-              maxLength={128}
-            />
-          </>
+          <PasswordField
+            id="auth-password-confirmation"
+            label="تأكيد كلمة المرور"
+            value={passwordConfirmation}
+            onChange={setPasswordConfirmation}
+            autoComplete="new-password"
+            minLength={12}
+            maxLength={128}
+          />
         ) : null}
 
         {message ? (
