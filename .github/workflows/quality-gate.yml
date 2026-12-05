@@ -47,6 +47,7 @@ jobs:
           test -f docs/03-data/PHASE2_FIELD_DICTIONARY.md
           test -f docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md
           test -f docs/03-data/PROFILE_PUBLICATION_AND_DISCOVERY_CONTRACT.md
+          test -f docs/03-data/IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md
           test -f docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md
           test -f docs/09-engineering/PHASE2_IMPLEMENTATION_READINESS_GAP_REGISTER.md
           test -f supabase/tests/identity_and_rls.test.sql
