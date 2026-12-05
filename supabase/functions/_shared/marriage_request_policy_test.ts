@@ -70,7 +70,7 @@ Deno.test("request policy fails closed for unavailable policy, ineligible accoun
 Deno.test("terminal requests do not block a new request", () => {
   const result = evaluateRequestCreation({
     ...base,
-    existingRequests: [{ senderId: "member-a", recipientId: "member-b", state: "declined" }],
+    existingRequests: [{ senderId: "member-a", recipientId: "member-b", state: "withdrawn" }],
   }, now);
   if (!result.allowed) throw new Error(`Terminal request incorrectly blocked creation: ${result.reason}`);
 });
