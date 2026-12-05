@@ -96,3 +96,17 @@ A phase is not complete because a document or UI exists. Evidence must include:
 ## 7. Current conclusion
 
 Phase 1 account/profile foundations are present in source. Phase 2 marriage-request, conversation and messaging features remain design-only. The next safe work is decision closure and schema/API review—not creating tables or client screens prematurely.
+
+
+## 8. Identity and age-verification contract review
+
+The design contract `docs/03-data/IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md` now specifies the country-aware verification boundary, but repository implementation remains unchanged.
+
+Confirmed current gaps:
+- No identity/age verification provider integration or callback.
+- No verification case store or platform eligibility decision service.
+- No country/feature policy service consumed by the API.
+- No verification route or verification DTO in the current OpenAPI.
+- No manual-review assignment, evidence access or appeal workflow.
+
+These are design-only requirements. No provider, legal threshold, evidence type, retention interval or country is approved by the contract. Do not close GAP-03/GAP-05 or authorize schema/API/UI work based on documentation alone; close them only with country-specific evidence, approved field records, server-side implementation and negative/fail-closed tests.
