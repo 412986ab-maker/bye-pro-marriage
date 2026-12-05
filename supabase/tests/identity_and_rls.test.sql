@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(35);
+select plan(43);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -22,6 +22,34 @@ insert into auth.users (
   now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
   now(), now()
 );
+
+
+-- The platform owner has a branded membership code reserved independently
+-- from the email address and before the owner account is provisioned.
+select is((
+  select count(*)::int
+    from public.membership_codes
+   where code = 'MRG-BYPR-1111'
+     and account_id is null
+     and code_status = 'reserved'
+     and reserved_at is not null
+), 1, 'Distinctive platform-owner membership code is permanently reserved');
+
+select is((select count(*)::int from public.platform_owner_registry), 0,
+  'Platform owner authority is not assigned until trusted UUID provisioning');
+select is((select count(*)::int from public.platform_owner_public_profile), 0,
+  'Official owner page is created only after owner UUID provisioning');
+
+select ok(not has_table_privilege('anon', 'public.platform_owner_registry', 'SELECT'),
+  'Anonymous clients cannot inspect the platform-owner registry');
+select ok(not has_table_privilege('authenticated', 'public.platform_owner_registry', 'SELECT'),
+  'Members cannot inspect the platform-owner registry');
+select ok(not has_table_privilege('authenticated', 'public.platform_owner_public_profile', 'SELECT'),
+  'Members cannot query owner-page metadata directly');
+select ok(has_table_privilege('service_role', 'public.platform_owner_registry', 'SELECT'),
+  'Trusted backend can read the private platform-owner registry');
+select ok(has_table_privilege('service_role', 'public.platform_owner_public_profile', 'SELECT'),
+  'Trusted backend can read the official owner-page metadata');
 
 select is(
   (select count(*)::int from public.user_accounts
@@ -45,8 +73,8 @@ select ok(
   'Membership code follows the documented format'
 );
 select is(
-  (select count(*)::int from public.membership_codes),
-  2, 'Two signups receive two distinct rows under the unique code constraint'
+  (select count(*)::int from public.membership_codes where code_status = 'active'),
+  2, 'Two signups receive two distinct active rows under the unique code constraint'
 );
 
 create temporary table phase1_saved_codes on commit drop as
