@@ -231,14 +231,14 @@ returns text
 language sql
 volatile
 set search_path = ''
-as $
+as $$
   select mc.code
     from public.membership_codes mc
    order by mc.created_at, mc.id
    limit 1;
-$;
+$$;
 
-do $
+do $$
 begin
   begin
     insert into auth.users (
@@ -258,7 +258,7 @@ begin
     end if;
   end;
 end;
-$;
+$$;
 
 select is((select count(*)::int from auth.users
   where id = '10000000-0000-4000-8000-000000000005'), 0,
@@ -272,7 +272,7 @@ select is((select count(*)::int from public.user_profiles
 
 
 -- Database constraints reject malformed membership identifiers.
-do $
+do $$
 begin
   begin
     insert into public.membership_codes (account_id, code, code_status, reserved_at)
@@ -282,14 +282,14 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 select ok(not exists (
   select 1 from public.membership_codes where code = 'MRG-0000-0000'
 ), 'Database constraint rejects malformed membership-code format');
 
 -- A reserved code must have no account owner and must have a reservation time.
-do $
+do $$
 begin
   begin
     insert into public.membership_codes (account_id, code, code_status, reserved_at)
@@ -299,7 +299,7 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 select ok(not exists (
   select 1 from public.membership_codes
@@ -307,7 +307,7 @@ select ok(not exists (
 ), 'Database constraint rejects an incomplete reserved-code state');
 
 -- City input is bounded during the transitional free-text phase.
-do $
+do $$
 begin
   begin
     update public.user_profiles
@@ -319,14 +319,14 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 select is((select city_name from public.user_profiles
   where account_id = '10000000-0000-4000-8000-000000000001'), null,
   'Database constraint limits transitional city-name length');
 
 -- A city cannot be stored without a country identifier.
-do $
+do $$
 begin
   begin
     update public.user_profiles
@@ -338,14 +338,14 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 select is((select city_name from public.user_profiles
   where account_id = '10000000-0000-4000-8000-000000000001'), null,
   'Database constraint requires a country when city is supplied');
 
 -- A reserved membership code is a permanent tombstone and cannot be reissued.
-do $
+do $$
 declare
   prior_code text;
 begin
@@ -365,7 +365,7 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 select is((
   select count(*)::int
