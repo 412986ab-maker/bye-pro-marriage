@@ -1,0 +1,44 @@
+name: Repository Quality Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main, "implementation/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  repository-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify required foundation files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f README.md
+          test -f docs/01-foundation/PROJECT_MASTER_PLAN.md
+          test -f docs/04-security/SECURITY_ARCHITECTURE.md
+          test -f supabase/config.toml
+          test -f supabase/migrations/202612050001_initial_identity_and_profiles.sql
+
+      - name: Check migration naming and non-empty files
+        shell: bash
+        run: |
+          set -euo pipefail
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' | while read -r file; do
+            basename "$file" | grep -Eq '^[0-9]{14}_[a-z0-9_]+\.sql$'
+            test -s "$file"
+          done
+
+      - name: Prevent committed environment secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$|(^|/)\.env\.template$'; then
+            echo "Potential environment secret file is tracked."
+            exit 1
+          fi
