@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(51);
+select plan(55);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -501,6 +501,50 @@ $$;
 
 select is((select count(*)::int from public.platform_owner_registry), 1,
   'Database singleton constraint prevents a second platform owner');
+
+
+-- The private photo bucket is an owner-upload foundation only. It must remain
+-- private until a separately reviewed server authorization/grant flow exists.
+select is((
+  select count(*)::int
+    from storage.buckets
+   where id = 'profile-photos'
+     and public = false
+     and file_size_limit = 10485760
+     and allowed_mime_types = array[
+       'image/jpeg', 'image/png', 'image/webp', 'image/avif'
+     ]::text[]
+), 1, 'Profile-photo bucket remains private with the approved size and MIME limits');
+
+select is((
+  select count(*)::int
+    from pg_policies
+   where schemaname = 'storage'
+     and tablename = 'objects'
+     and policyname like 'profile photos owner can %'
+     and roles = array['authenticated']::name[]
+), 4, 'Exactly four authenticated owner-only profile-photo Storage policies exist');
+
+select ok((
+  select bool_and(
+    position('auth.uid()' in coalesce(qual, '') || coalesce(with_check, '')) > 0
+    and position('profile-photos' in coalesce(qual, '') || coalesce(with_check, '')) > 0
+    and position('storage.foldername(name)' in coalesce(qual, '') || coalesce(with_check, '')) > 0
+  )
+    from pg_policies
+   where schemaname = 'storage'
+     and tablename = 'objects'
+     and policyname like 'profile photos owner can %'
+), 'Every profile-photo Storage policy scopes access to the authenticated owner path and bucket');
+
+select is((
+  select count(*)::int
+    from pg_policies
+   where schemaname = 'storage'
+     and tablename = 'objects'
+     and policyname like 'profile photos owner can %'
+     and 'anon' = any(roles)
+), 0, 'Anonymous users receive no profile-photo Storage policy');
 
 select * from finish();
 rollback;
