@@ -6,7 +6,7 @@ Status: owner foundation is migrated and tested; the owner account is provisione
 
 ## 1. Owner account
 
-Initial owner contact email: `ab.alsaleh0@gmail.com`.
+Initial owner contact email: `the pre-verified owner contact`.
 
 This email identifies the intended account during the one-time bootstrap only. It is not a role key, permanent identifier, permission check, or membership-code source.
 
@@ -81,14 +81,14 @@ The initial email is used only to identify and verify the intended Auth account 
 
 ## 6. One-time trusted provisioning runbook
 
-Do this only after the intended account has registered and confirmed `ab.alsaleh0@gmail.com` in the actual Supabase Auth project.
+Do this only after the intended account has registered and confirmed `the pre-verified owner contact` in the actual Supabase Auth project.
 
 First, an authorized operator obtains the Auth UUID for the confirmed account:
 
 ~~~sql
 select id, email, email_confirmed_at
 from auth.users
-where lower(email) = lower('ab.alsaleh0@gmail.com')
+where lower(email) = lower('the pre-verified owner contact')
   and email_confirmed_at is not null;
 ~~~
 
@@ -104,7 +104,7 @@ begin
     from public.user_accounts ua
     join auth.users au on au.id = ua.id
     where ua.id = v_owner_id
-      and lower(au.email) = lower('ab.alsaleh0@gmail.com')
+      and lower(au.email) = lower('the pre-verified owner contact')
       and au.email_confirmed_at is not null
   ) then
     raise exception 'verified_initial_owner_account_not_found';
@@ -162,7 +162,7 @@ Implemented in the Supabase Preview project:
 - no direct anonymous or authenticated-client table access to owner registry or private owner-page settings;
 - service-side access is reserved for a future trusted backend.
 
-The provisioning was executed as a trusted database transaction after confirming the intended Auth account and its email. The verified account UUID is `7c52228c-bd88-4696-ae90-0c19a870c9dc`. This UUID is operationally sensitive and must not be copied into client configuration, public responses or screenshots.
+The provisioning was executed as a trusted database transaction after confirming the intended Auth account. The Auth UUID is intentionally omitted from repository documentation and client-facing material.
 
 Still not implemented or not verified:
 - owner console and public owner page in Next.js/Flutter;
