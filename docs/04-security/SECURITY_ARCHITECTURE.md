@@ -84,3 +84,8 @@ Apply `../03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`. Push is a 
 ## Audit and consent ledger
 
 The normative design is `AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. Sensitive actions require server-derived actors, minimized audit events, least-privilege audit reads and explicit consent versioning/withdrawal. Do not claim tamper-proof storage or broad audit coverage before implementation and integrity tests.
+
+
+## Abuse prevention and platform integrity
+
+Apply `../03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. Keep anti-enumeration and abuse controls server-side, minimize telemetry, and separate signal, evidence, triage and policy decision. No device fingerprinting, third-party reputation feed, hidden shadow restriction or AI-only consequential penalty is authorized. Shared networks/devices, VPNs and accessibility tools are not proof of fraud.
