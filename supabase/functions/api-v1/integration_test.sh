@@ -164,12 +164,18 @@ cors_status="$(
     -H "Authorization: Bearer $access_token" \
     -H "Origin: https://untrusted.example"
 )"
-test "$cors_status" = "403"
-cors_allow_origin="$(awk 'tolower($0) ~ /^access-control-allow-origin:/ { line=$0; sub(/^[^:]*:[[:space:]]*/, "", line); value=line } END { print value }' "$headers_file")"
-if [[ "$cors_allow_origin" == "*" || "$cors_allow_origin" == "https://untrusted.example" ]]; then
-  echo "Rejected CORS origin received an unsafe allow-origin header: $cors_allow_origin" >&2
+if [[ "$cors_status" != "403" ]]; then
+  echo "Rejected CORS origin expected HTTP 403, received $cors_status" >&2
+  cat "$headers_file" >&2 || true
+  cat "$body_file" >&2 || true
   exit 1
 fi
-test "$cors_allow_origin" = "https://cors-denied.invalid"
+cors_allow_origins="$(awk 'tolower($0) ~ /^access-control-allow-origin:/ { line=$0; sub(/^[^:]*:[[:space:]]*/, "", line); print tolower(line) }' "$headers_file")"
+echo "Rejected-origin CORS response: $cors_allow_origins"
+if [[ "$cors_allow_origins" != "https://cors-denied.invalid" ]]; then
+  echo "Expected exactly one fixed deny-origin header; received: $cors_allow_origins" >&2
+  cat "$headers_file" >&2 || true
+  exit 1
+fi
 
 echo "API integration passed: authenticated member reads, missing/invalid token rejection, 405, 404 and exact-origin CORS."

@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 
-enum AuthMode { login, register }
+enum AuthMode { login, register, recover }
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -25,6 +25,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _messageIsError = false;
 
   bool get _isRegister => _mode == AuthMode.register;
+  bool get _isRecover => _mode == AuthMode.recover;
 
   @override
   void dispose() {
@@ -56,7 +57,17 @@ class _AuthScreenState extends State<AuthScreen> {
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      if (_isRegister) {
+      if (_isRecover) {
+        await auth.resetPasswordForEmail(
+          email,
+          redirectTo: AppConfig.authRedirectUrl,
+        );
+        // Keep the response neutral to avoid revealing registered addresses.
+        _showMessage(
+          'إذا كان البريد مؤهلاً للاستعادة، ستصلك رسالة برابط آمن. '
+          'افتح الرابط من هذا الهاتف لإعادة تعيين كلمة المرور.',
+        );
+      } else if (_isRegister) {
         final response = await auth.signUp(
           email: email,
           password: password,
@@ -82,7 +93,9 @@ class _AuthScreenState extends State<AuthScreen> {
       _showMessage(
         _isRegister
             ? 'تعذر إتمام التسجيل. راجع البيانات وحاول مجدداً.'
-            : 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور أو تأكيد البريد.',
+            : _isRecover
+                ? 'تعذر إرسال طلب الاستعادة حالياً. حاول مجدداً لاحقاً.'
+                : 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور أو تأكيد البريد.',
         isError: true,
       );
     } catch (_) {
@@ -153,14 +166,20 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 42),
                   Text(
-                    _isRegister ? 'إنشاء حساب' : 'تسجيل الدخول',
+                    _isRegister
+                        ? 'إنشاء حساب'
+                        : _isRecover
+                            ? 'استعادة كلمة المرور'
+                            : 'تسجيل الدخول',
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 10),
                   Text(
                     _isRegister
                         ? 'ابدأ ببريد إلكتروني مؤكد. لن يُنشر ملف الزواج قبل استكمال متطلبات الهوية والأهلية.'
-                        : 'سجّل الدخول للوصول إلى حسابك ورمز عضويتك الدائم.',
+                        : _isRecover
+                            ? 'أدخل بريدك الإلكتروني لنرسل رابطاً مؤقتاً لإعادة تعيين كلمة المرور.'
+                            : 'سجّل الدخول للوصول إلى حسابك ورمز عضويتك الدائم.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 28),
@@ -204,8 +223,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             },
                           ),
                           const SizedBox(height: 18),
-                          const Text(
-                            'كلمة المرور',
+                          if (!_isRecover) ...[
+                            const Text(
+                              'كلمة المرور',
                             style: TextStyle(
                               color: AppColors.ink,
                               fontSize: 12,
@@ -255,6 +275,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               },
                             ),
                           ],
+                          ],
                           if (_message != null) ...[
                             const SizedBox(height: 16),
                             Container(
@@ -283,7 +304,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? 'جارٍ المعالجة...'
                                   : _isRegister
                                       ? 'إنشاء الحساب'
-                                      : 'تسجيل الدخول',
+                                      : _isRecover
+                                          ? 'إرسال رابط الاستعادة'
+                                          : 'تسجيل الدخول',
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -292,7 +315,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ? null
                                 : () {
                                     setState(() {
-                                      _mode = _isRegister
+                                      _mode = _isRegister || _isRecover
                                           ? AuthMode.login
                                           : AuthMode.register;
                                       _message = null;
@@ -301,9 +324,23 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: Text(
                               _isRegister
                                   ? 'لديك حساب؟ تسجيل الدخول'
-                                  : 'مستخدم جديد؟ إنشاء حساب',
+                                  : _isRecover
+                                      ? 'العودة إلى تسجيل الدخول'
+                                      : 'مستخدم جديد؟ إنشاء حساب',
                             ),
                           ),
+                          if (!_isRegister && !_isRecover)
+                            TextButton(
+                              onPressed: _pending
+                                  ? null
+                                  : () {
+                                      setState(() {
+                                        _mode = AuthMode.recover;
+                                        _message = null;
+                                      });
+                                    },
+                              child: const Text('نسيت كلمة المرور؟'),
+                            ),
                         ],
                       ),
                     ),

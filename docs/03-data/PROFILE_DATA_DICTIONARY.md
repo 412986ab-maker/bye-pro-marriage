@@ -11,6 +11,8 @@ Version: 0.1-draft | Status: design baseline, not a database migration
 - All timestamps are timestamptz in UTC. Country and city references use controlled identifiers, not free-form strings once the geographic catalogue exists.
 
 ## 2. Proposed domain boundaries
+
+The mandatory actor/visibility and lifecycle matrix is `PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md`; field rows below remain candidates until they match that matrix.
 1. Account/auth: Supabase Auth identity and private application account.
 2. Private identity: legal name and age-eligibility result; isolated from profile reads.
 3. Marriage profile: user-authored and user-controlled fields intended for approved discovery.

@@ -42,6 +42,8 @@ erDiagram
 
 ## 2. Domain boundaries and invariants
 
+Before authorizing any domain migration, apply `PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md` for state transitions, role scopes, field visibility and negative tests.
+
 ### Account and membership
 - Auth provider owns credentials and login identities.
 - user_accounts is the private application account keyed by Auth UUID.

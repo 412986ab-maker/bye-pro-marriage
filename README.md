@@ -55,7 +55,7 @@ npm run dev
 ```bash
 flutter create --platforms=android --org com.byepro --project-name marriage_mobile .
 flutter pub get
-flutter run --dart-define=SUPABASE_URL=http://10.0.2.2:54321 --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_LOCAL_PUBLISHABLE_KEY
+python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2.2:54321 --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_LOCAL_PUBLISHABLE_KEY
 ```
 
 استخدم عنوان شبكة الكمبيوتر بدلاً من `10.0.2.2` عند الاختبار على هاتف فعلي.
@@ -72,3 +72,6 @@ flutter run --dart-define=SUPABASE_URL=http://10.0.2.2:54321 --dart-define=SUPAB
 
 
 تأكيد البريد في Android يعود إلى رابط التطبيق `com.byepro.marriage://auth-callback/`؛ يضيف CI إعداد الرابط العميق إلى AndroidManifest بعد توليد runner.
+
+
+مرجع بيانات المرحلة الثانية: `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md`، وهو تصميم فقط ولا يسمح بإنشاء migrations قبل اعتماد بوابة تجميد المخطط.

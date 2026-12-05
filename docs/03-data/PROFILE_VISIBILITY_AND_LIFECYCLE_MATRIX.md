@@ -1,0 +1,218 @@
+# PROFILE VISIBILITY & LIFECYCLE MATRIX
+Version: 0.1-draft
+Status: mandatory design control for Phase 2; not a database migration
+
+## 1. Purpose and scope
+
+This document joins three questions that must never be designed independently:
+
+1. What state is the account, profile, verification case, photo, request or conversation in?
+2. Which actor may perform the next state transition?
+3. Which data projection may each actor read while that state is active?
+
+The matrix is a product/security baseline. It does not authorize database changes until the final ERD, field dictionary, retention schedule, jurisdiction gates and API contract are approved.
+
+## 2. Non-negotiable access principles
+
+- The database and shared backend are the authority. Hiding a button or a field in a client is not access control.
+- Default visibility is **private**. A field becomes discoverable only after the owner explicitly selects a supported audience and the server confirms that the field is eligible for that audience.
+- The legal identity record, date of birth, contact details, verification evidence, partner preferences, reports, internal risk signals and audit records are never part of the public/discovery profile projection.
+- A published profile is not permission to disclose every field, every image or every subsequent edit.
+- A membership code identifies an account for support. It is not a login credential and does not grant another member access.
+- A block suppresses discovery and interaction in both directions. Existing grants and pending requests must be re-evaluated.
+- Moderator access is case-scoped and purpose-bound. It does not provide routine access to private conversations, identity documents or unrelated profile data.
+- Every privileged read, grant, revocation, moderation decision and state transition is attributable and auditable.
+
+## 3. Actor definitions
+
+| Actor | Meaning | Baseline authority |
+|---|---|---|
+| Visitor | No authenticated session | Public landing and policy pages only |
+| Member | Authenticated, active and eligible | Own account; explicit discovery projection for published eligible profiles |
+| Profile owner | Owner of the resource | Full own editable projection and own privacy controls |
+| Approved connection | Member with a current, specific grant | Only the fields/media included in the grant |
+| Verification service | Trusted backend workflow | Minimal identity/eligibility inputs required for a case |
+| Assigned moderator | Human reviewer assigned to a moderation case | Only the evidence and metadata required for that case |
+| Platform owner | UUID-bound platform authority | Administrative operations through audited owner routes; no implicit access to routine private content |
+| System service | Narrow backend process | Only its documented purpose and resources |
+
+A role label alone is insufficient. Each operation also checks current account state, resource ownership, block state, consent, grant scope, case assignment and jurisdiction eligibility as applicable.
+
+## 4. Field visibility matrix
+
+Visibility values:
+- `owner_only`: the owner and narrowly authorized backend services.
+- `members_opt_in`: eligible members only after the owner explicitly enables the field.
+- `granted_connection`: only the specific recipient with a current grant.
+- `case_scoped`: an assigned reviewer for the minimum case purpose.
+- `never_discovery`: never returned by profile search or profile cards.
+
+| Field/domain | Default | Allowed audience | Conditions |
+|---|---|---|---|
+| Legal name / identity document | owner_only | case_scoped where strictly necessary | Verified workflow; raw documents should remain with provider where possible |
+| Full date of birth | owner_only | never_discovery | Used only for age-eligibility check; never sent in profile DTO |
+| Age-eligibility outcome | owner_only | eligibility service only | Return only a boolean/eligibility state needed for gating, not birth date |
+| Auth email / phone / credentials | owner_only | never_discovery | Supabase Auth/security flows only |
+| Account UUID and internal status | owner_only | authorized services | Never a client-selected identity |
+| Membership code | owner_only | never_discovery by default | Owner's own code only; support lookup is a separate rate-limited audited workflow |
+| Display name | owner_only | members_opt_in | Only after profile publication; never label it a verified legal name without a separate verification result |
+| Country | owner_only | members_opt_in | Controlled catalogue value and owner opt-in |
+| City | owner_only | members_opt_in or remain hidden | Coarse catalogue city only; no street, building or precise location |
+| Marital status | owner_only | members_opt_in | Optional; controlled value and country-aware policy |
+| Education / occupation category | owner_only | members_opt_in | Optional; no employer, school or contact details |
+| Biography / marriage intentions | owner_only | members_opt_in | Owner-authored, length-limited, moderation and edit history |
+| Lifestyle / appearance attributes | owner_only | members_opt_in | Optional; no sensitive inference or mandatory completion |
+| Partner preferences | owner_only | never_discovery | Matching service receives only the minimum criteria necessary |
+| Photo metadata and objects | owner_only | granted_connection | Private bucket; each grant is photo-specific, revocable and time-bounded |
+| Verification provider case / evidence | owner_only | case_scoped | Minimum necessary data; no moderator-wide browsing |
+| Reports and evidence | owner_only | case_scoped | Reporter sees only their own report status; reported member does not receive reporter identity |
+| Messages | conversation participants | never_discovery | No routine moderator access; exceptional access requires separate legal/safety purpose and audited escalation |
+| Audit/security events | owner_only | assigned security role | No secrets, passwords, tokens or routine message bodies |
+
+### Field-rule enforcement
+
+- Do not persist one global `is_public` flag for an entire profile.
+- Every field exposed to discovery must be allowlisted in a DTO and checked against its own visibility setting.
+- Clients cannot submit `verification_status`, `publication_status`, `moderation_status`, owner IDs, message sender IDs or grantor IDs as authoritative values.
+- Visibility setting changes must be validated against the supported audience set for that field. For example, identity, date of birth, preferences and internal statuses cannot be made member-visible.
+- A field defaults back to private if its type, policy version or supported audience is unknown.
+
+## 5. Profile lifecycle
+
+Candidate state machine:
+
+`draft → pending_review → published`
+
+Additional owner/moderation transitions:
+
+- `draft → deleted`: owner abandons an unpublished profile.
+- `pending_review → needs_changes`: reviewer asks for a correction with a reason.
+- `needs_changes → pending_review`: owner resubmits.
+- `pending_review → rejected`: reviewer rejects with reason and eligible appeal path.
+- `published → hidden`: owner pauses discovery.
+- `hidden → pending_review`: owner requests republication where review is required.
+- `published → suspended`: authorized moderation decision with evidence, reason and appeal path.
+- `suspended → pending_review`: reinstatement after review, never by client status update.
+- `published/hidden/rejected → deleted`: account deletion workflow, subject to legal holds and retention rules.
+
+### Publication preconditions
+
+The server must verify all applicable conditions before a profile becomes discoverable:
+
+1. Account is active and the required contact method is confirmed.
+2. Age eligibility has been verified against the approved launch-country rule. No profile is published below 18; a higher applicable local threshold takes precedence.
+3. The country is explicitly approved for launch and its current legal/privacy/support policies are available.
+4. Required identity and verification gates are complete; the display name is not treated as verified solely because the user typed it.
+5. Required profile fields pass server validation and content/safety review.
+6. The owner has accepted the current relevant notices and explicitly selected visibility.
+7. No suspension, block or unresolved integrity restriction prevents publication.
+
+A missing or unavailable jurisdiction rule means **not eligible for publication**, not a guessed fallback threshold.
+
+## 6. Verification lifecycle
+
+Candidate states:
+
+`not_started → pending → needs_more_information → pending`
+
+Terminal or outcome states:
+- `approved`: trusted provider/workflow returned a valid result for the required purpose.
+- `rejected`: trusted workflow failed the required verification; provide a correction or appeal path where appropriate.
+- `expired`: provider evidence or eligibility result is no longer valid under the approved policy.
+- `cancelled`: user withdrew before completion, where allowed.
+
+Only the trusted verification workflow can set an approved result. Support staff and platform-owner UI cannot manually mark an identity verified by changing a profile field. Every result records source, purpose, timestamps, provider reference and policy version. AI may triage or prioritize cases but cannot decide verification by itself.
+
+## 7. Photo lifecycle and grants
+
+Candidate media lifecycle:
+
+`pending_upload → quarantined → scanning → approved | rejected`
+
+Additional transitions:
+- `approved → hidden`: owner removes the photo from display without deleting it.
+- `approved/hidden → deleted`: owner deletes the photo; all grants are revoked.
+- `approved → expired`: system expires media under the approved retention or consent policy.
+
+Access baseline:
+- A photo is private and owner-only unless the owner creates a specific grant.
+- A grant identifies one photo, one recipient, a scope, grantor, purpose, expiry and revocation state.
+- The server checks current grant, photo approval, owner account state, recipient account state, blocks, profile status and expiry on every access.
+- Hiding a profile, blocking a member, deleting a photo, suspending an account or withdrawing consent triggers grant re-evaluation or revocation.
+- Use a short-lived signed URL only after authorization. Do not store a permanent public URL.
+- The exact product rule for whether a grant is available only after mutual marriage-request acceptance remains a Phase 2 decision; until approved, member-to-member photo access stays disabled.
+
+## 8. Marriage requests and conversations
+
+Marriage request states:
+- `pending → accepted | declined | withdrawn | expired`.
+- Only the recipient may accept or decline.
+- Only the sender may withdraw while pending.
+- Terminal states cannot be silently reopened; a new request must follow the product's duplicate/rate rules.
+- Every transition is server-authorized, idempotent, timestamped and recorded as an event.
+
+Conversation invariant:
+- A conversation is created only as the server-side consequence of a valid mutual acceptance.
+- Only current participants can read the conversation and messages.
+- A client cannot create a conversation directly, assign participants, or choose the message sender.
+- Block, account suspension, request termination and other approved safety states are checked before every read/send.
+- Moderator access to message content is not a routine moderation capability.
+
+## 9. Account restriction, deletion and privacy actions
+
+- `active`: normal access subject to verification, profile and consent gates.
+- `restricted`: apply an explicit restriction matrix; do not infer unrestricted access from a generic boolean.
+- `suspended`: no discovery or new requests; existing conversations and grants follow the defined safety/legal hold policy and are not assumed open.
+- `closed`: member-facing access is disabled; deletion and legal retention workflows govern remaining records.
+
+Owner privacy actions:
+- Hide profile: remove from discovery immediately and suppress new requests.
+- Revoke photo grant: recipient loses future access immediately; already downloaded copies cannot be technically recalled and this limitation must be stated in the consent UX.
+- Delete photo: revoke grants and delete the private object under the retention policy.
+- Block member: suppress discovery and interactions in both directions; revoke incompatible grants and close or restrict pending request paths.
+- Export/delete account: authenticated, step-up protected workflows with status tracking, legal-hold rules and reprocessing after backup restore.
+- Membership code: retain only the code tombstone and minimal anti-reuse metadata after account deletion; remove the personal account link.
+
+## 10. Audit events required
+
+Record at least:
+- Profile submit, approve, request-changes, reject, publish, hide, suspend, reinstate and delete.
+- Field visibility enable/disable and any policy-driven visibility change.
+- Identity verification request, result, expiry and evidence access.
+- Photo upload, scan result, approve/reject, grant, read authorization, revoke and delete.
+- Marriage request create/accept/decline/withdraw/expire.
+- Conversation creation and exceptional access escalation.
+- Block, report, moderation action and appeal decision.
+- Export, deletion request, legal hold and retention purge.
+- Owner/security operations and privilege changes.
+
+Audit records use server timestamps and actor/resource/purpose/request IDs. Do not store secrets, raw tokens or message contents in audit metadata.
+
+## 11. API and RLS acceptance suite
+
+For every domain and endpoint, test:
+- Unauthenticated visitor.
+- Resource owner.
+- Unrelated active member.
+- Member with current grant.
+- Member after grant expiry or revocation.
+- Blocked pair in both directions.
+- Restricted and suspended accounts.
+- Unassigned moderator and assigned moderator.
+- Service operation outside its stated purpose.
+- Duplicate/replayed mutation and concurrent state transition.
+
+Tests must assert that denied responses do not reveal whether an undiscoverable resource or account exists where enumeration is a risk. Test data should include at least two unrelated users and must prove horizontal isolation.
+
+## 12. Unresolved decisions — block schema freeze
+
+1. Exact public display-name policy and any legal-name display obligation by launch jurisdiction.
+2. Per-country age threshold, supporting evidence, renewal/expiry and correction/appeal procedure.
+3. Exact required vs optional profile fields for first release.
+4. Controlled catalogues and localized values for country, city, marital status, education and occupation.
+5. Whether photos can be granted before mutual marriage-request acceptance; exact scope and expiry.
+6. Which profile edits require re-review and what risk-based review is permitted.
+7. Jurisdiction-reviewed retention periods for identity, media, reports, messages, audit logs and backups.
+8. Verification-provider coverage, data residency, support model and fallback for each launch country.
+
+Until these decisions are resolved, Phase 2 domain tables and production discovery/photo/request features remain unapproved.

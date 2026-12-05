@@ -42,6 +42,7 @@ jobs:
           test -f docs/02-architecture/SHARED_BACKEND_API_CONTRACT.md
           test -f docs/03-data/DATABASE_ERD.md
           test -f docs/03-data/PHASE2_SCHEMA_FREEZE.md
+          test -f docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md
           test -f supabase/tests/identity_and_rls.test.sql
           test -f supabase/functions/api-v1/index.ts
           test -f supabase/functions/_shared/http_test.ts
@@ -63,6 +64,9 @@ jobs:
           test -f apps/mobile/pubspec.yaml
           test -f apps/mobile/lib/main.dart
           test -f apps/mobile/lib/core/config/app_config.dart
+          test -f apps/mobile/tool/patch_android_manifest.py
+          test -f apps/mobile/tool/run_flutter_android.py
+          test -f apps/mobile/lib/features/auth/presentation/reset_password_screen.dart
           test -f apps/mobile/lib/features/auth/application/auth_state_provider.dart
           test -f apps/mobile/lib/features/auth/presentation/auth_screen.dart
           test -f apps/mobile/lib/features/auth/presentation/auth_gate.dart
@@ -202,9 +206,9 @@ jobs:
         working-directory: apps/mobile
         run: flutter test
 
-      - name: Build Android debug APK
+      - name: Build Android debug APK with pinned Gradle tooling
         working-directory: apps/mobile
-        run: flutter build apk --debug
+        run: python3 tool/run_flutter_android.py build apk --debug
 
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
