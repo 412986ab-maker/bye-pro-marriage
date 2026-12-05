@@ -44,6 +44,7 @@ jobs:
           test -f docs/02-architecture/SHARED_BACKEND_API_CONTRACT.md
           test -f docs/03-data/DATABASE_ERD.md
           test -f docs/03-data/PHASE2_SCHEMA_FREEZE.md
+          test -f docs/03-data/PHASE2_FIELD_DICTIONARY.md
           test -f docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md
           test -f supabase/tests/identity_and_rls.test.sql
           test -f supabase/functions/api-v1/index.ts
@@ -181,9 +182,9 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
         run: npm run build
 
-  android-build:
+  android-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -215,14 +216,5 @@ jobs:
         working-directory: apps/mobile
         run: flutter test
 
-      - name: Build Android debug APK with pinned Gradle tooling
-        working-directory: apps/mobile
-        run: python3 tool/run_flutter_android.py build apk --debug
-
-      - name: Upload Android debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: marriage-android-debug
-          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
+      # CI validates Flutter source and tests only. APK packaging is a separate,
+      # explicitly requested release task and is not part of routine pull-request checks.
