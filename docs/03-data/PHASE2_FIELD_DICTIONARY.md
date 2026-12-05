@@ -180,3 +180,14 @@ If the retention value is unknown, the field remains unimplemented and uncollect
 - [ ] Independent review is recorded; documentation alone is not approval.
 
 Until all mandatory checks pass, this document remains a design inventory and no Phase 2 migration is authorized.
+## 12. Marriage-request and conversation field gate
+
+The authoritative lifecycle, actor permissions, API proposal, privacy rules, event log and security tests are defined in `MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md`.
+
+Candidate fields such as request sender/recipient references, request state, transition timestamps, idempotency keys, conversation participants, message sender references, message content, attachment metadata, delivery/read markers and audit-event metadata are not approved columns. Each must receive an individual Section 2 field record, including sensitivity, readers/writers, DTO projection, country gate, retention/deletion and tests.
+
+Specific prohibitions:
+- Never accept sender/actor/participant IDs or message sender identity from client payloads as authority.
+- Never expose message content through discovery/profile DTOs or routine audit metadata.
+- Never add a client-writable conversation participant list or conversation-create field.
+- Do not collect or persist request/message data until the unresolved decisions in the contract are approved.
