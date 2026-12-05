@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Central palette for the Android application.
 /// Components must use these tokens instead of hard-coded color values.
