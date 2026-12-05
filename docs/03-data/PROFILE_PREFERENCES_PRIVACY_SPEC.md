@@ -85,3 +85,10 @@
 - سياسة احتفاظ وحذف.
 - API contract موحد للويب وAndroid.
 - لا تطلق ميزة اكتشاف أو صور قبل اجتياز مراجعة الخصوصية والأمان.
+
+
+## 9. Privacy and media access contract
+
+The normative details for field audiences, per-photo consent, grant/revocation, secure media delivery and the signed-URL revocation limitation are in `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. The existing design baseline remains: private bucket, owner-controlled access, explicit grants where needed, no permanent public URL, and metadata separated from binary objects.
+
+Do not implement the candidate `profile_photos`, `photo_access_grants` or `consent_records` tables until the new contract's decisions are closed and the field dictionary, ERD, storage design, API and retention schedule agree. Marriage-request acceptance is not consent to share photos.
