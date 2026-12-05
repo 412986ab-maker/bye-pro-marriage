@@ -9,6 +9,7 @@ import '../../../core/network/account_api.dart';
 import '../application/email_change_service.dart';
 import '../../../core/network/current_account.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../profile/presentation/profile_editor.dart';
 
 const _statusLabels = <String, String>{
   'active': 'نشط',
@@ -339,6 +340,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 );
               },
             ),
+            const SizedBox(height: 22),
+            const ProfileEditor(),
             const SizedBox(height: 22),
             _EmailSecurityPanel(
               formKey: _emailFormKey,
