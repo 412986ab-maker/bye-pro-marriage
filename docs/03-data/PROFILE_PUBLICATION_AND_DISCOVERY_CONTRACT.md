@@ -206,3 +206,10 @@ This linkage does not create an endpoint, field, database object or approval to 
 ## 15. Safety and moderation dependency
 
 The contract `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` defines block and restriction decisions consumed by publication and discovery. The server must suppress discovery for active restrictions and enforce blocks in both directions on every relevant read, cursor page and profile-detail operation. A report alone is not a finding and must not automatically suspend a profile. The exact restriction states and appeal/expiry behavior require approved policy. No report or moderation endpoint is authorized by this linkage.
+
+
+## 16. Field-level privacy and media access dependency
+
+The contract `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` governs field audiences and photo grants. Publication only makes the explicitly approved discovery projection available; it does not turn private fields or private photos into member-visible data. Discovery DTOs must omit private preferences, contact/identity data, media object keys, signed URLs, grant history and consent evidence.
+
+Photo delivery is a separate authorization operation and must re-check current grant, owner/recipient, media moderation, profile lifecycle, block, restrictions and country policy. No discovery response may contain a reusable media capability.
