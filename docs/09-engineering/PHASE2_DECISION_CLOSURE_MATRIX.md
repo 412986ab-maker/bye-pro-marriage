@@ -56,14 +56,16 @@ A decision may be marked partially resolved only if the remaining scope is expli
 
 ## 5. Current safe implementation boundary
 
-The latest recorded GitHub Actions verification is run [47575613551](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47575613551) (run 202) on commit `79f6bfed9498ca03a6fd21a719bb5f13513b9e1e`. All five jobs completed successfully:
-- `repository-checks`: required foundation files, Phase 2 decision-matrix validator tests and validation, migration naming/non-empty checks, and committed-secret guard.
+The latest recorded GitHub Actions verification is run [47576384321](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47576384321) (run 203) on commit `1352c63ca2f28c148109e1720e4b7c23d4cd9a0a`. All five jobs completed successfully:
+- `repository-checks`: required foundation files, Phase 2 decision-validator unit tests and matrix validation, migration naming/non-empty checks, and committed-secret guard.
 - `api-checks`: Edge Function type-check, HTTP routing/CORS tests, and authenticated integration-script syntax validation.
 - `web-checks`: web type-check and production build.
-- `android-checks`: Flutter analysis and tests; no APK packaging.
+- `android-checks`: Flutter analysis and tests, with Android platform shell generation; no APK packaging.
 - `database-tests`: local Supabase startup, clean migration replay, pgTAP identity/RLS tests, and authenticated Edge Function integration test.
 
-This run includes the latest account-state authorization overlay in `ACCESS_CONTROL_MATRIX.md`. It is a local/repository CI result only: it does not prove hosted Production parity, close any decision in this matrix, approve a launch country, or authorize Phase 2 data collection. No APK was packaged or uploaded, and no hosted database change, PR, merge or deployment was performed.
+Detailed evidence: `docs/09-engineering/CI_RUN_203_EVIDENCE.md`.
+
+This run validates the listed commit in CI only. It does not prove hosted Production parity, close any decision in this matrix, approve a launch country, or authorize Phase 2 data collection. No APK was packaged or uploaded; no hosted database change, PR, merge or deployment was performed.
 
 Until the relevant decision cluster is closed:
 - preserve the current physical schema and owner-only photo Storage policies;
@@ -76,6 +78,7 @@ Until the relevant decision cluster is closed:
 - `docs/01-foundation/DECISION_LOG.md`
 - `docs/09-engineering/PHASE2_SECURITY_SOURCE_REVIEW.md`
 - `docs/04-security/ACCESS_CONTROL_MATRIX.md`
+- `docs/09-engineering/CI_RUN_203_EVIDENCE.md`
 - `docs/09-engineering/CI_RUN_192_EVIDENCE.md`
 - `docs/09-engineering/PHASE2_CROSS_CONTRACT_CONSISTENCY_REVIEW.md`
 - `docs/09-engineering/CI_RUN_190_EVIDENCE.md`
