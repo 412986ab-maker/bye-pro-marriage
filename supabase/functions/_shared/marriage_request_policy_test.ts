@@ -154,10 +154,8 @@ Deno.test("only the recipient can accept or decline a pending request", () => {
       request: pendingRequest, action, actorId: "member-b",
       trustedWorkflow: false, blocked: false, policyAvailable: true,
     }, now);
-    if (!allowed.allowed || allowed.nextState !== action === false) {
-      // The explicit state check below avoids coupling tests to response object shape.
-    }
-    if (!allowed.allowed || allowed.nextState !== action) {
+    const expectedState = action === "accept" ? "accepted" : "declined";
+    if (!allowed.allowed || allowed.nextState !== expectedState) {
       throw new Error(`Recipient should be allowed to ${action}`);
     }
     const denied = evaluateRequestTransition({
