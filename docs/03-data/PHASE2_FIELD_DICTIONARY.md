@@ -230,3 +230,8 @@ Every proposed report, block, case, restriction, appeal, evidence and audit fiel
 The normative boundary is `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. This dictionary remains the only approval surface for proposed field, consent and media metadata.
 
 Any audience, consent, photo metadata or grant field must define purpose, exact resource scope, sensitivity, country/feature gate, owner/server writer, authorized reader, member-safe DTO, audit behavior, retention/deletion and revocation semantics. No field may imply that publication or marriage-request acceptance grants photo access. Signed URLs and raw object keys are capabilities/secrets and must never be stored in member-facing fields, analytics or logs.
+
+
+## 15. Data rights and retention linkage
+
+Every field approved in this dictionary must link to `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md` and specify retention start/trigger, deletion or de-identification behavior, export eligibility, correction authority, processor copies, backup expiry/replay and legal-hold scope. Missing retention/deletion decisions block collection and migration.
