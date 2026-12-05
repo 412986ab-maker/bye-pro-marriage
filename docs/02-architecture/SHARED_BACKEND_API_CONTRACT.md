@@ -229,3 +229,8 @@ The normative design is `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRAC
 Notification preferences, inbox, device endpoint registration, durable outbox and provider delivery are not implemented in the current API. Any future notification is derived from committed server-side domain events; push payloads are generic, and deep links resolve through authenticated server-side authorization. Apply `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`.
 
 Sensitive state transitions, consent and privileged reads require the actor/resource/purpose/outcome audit semantics in `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. No client may submit an authoritative audit event, actor role, consent timestamp or provider token owner.
+
+
+## 13. Abuse prevention and enforcement boundary
+
+Future anti-abuse controls must be enforced server-side and derive actor identity from validated authentication. Client-supplied risk scores, verification flags, device identities or moderator decisions are never authoritative. Anti-enumeration responses must not disclose hidden-account existence. Apply `docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`; this reference does not authorize risk fields, telemetry, enforcement endpoints or automated penalties.
