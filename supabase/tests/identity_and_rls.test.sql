@@ -462,7 +462,7 @@ do $
 begin
   begin
     insert into public.platform_owner_registry (account_id)
-    values ('10000000-0000-4000-8000-000000000002');
+    values ('10000000-0000-4000-8000-000000000001');
     raise exception 'a second platform owner was unexpectedly accepted';
   exception when unique_violation then
     null;
