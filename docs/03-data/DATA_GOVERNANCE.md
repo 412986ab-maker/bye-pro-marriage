@@ -31,3 +31,8 @@
 
 ## الحوادث
 أي وصول غير مصرح به يسجل ويحقق فيه، وتحدد إجراءات الاحتواء والإخطار وفق القوانين المنطبقة.
+
+
+## Rights, retention, export and deletion contract
+
+The normative workflow is `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Every collected category requires a country-reviewed retention schedule, deletion method, backup/restore behavior, processor deletion and legal-hold rule. No period or deadline may be guessed. Access/export/correction/deletion must be authenticated, server-authorized and audited; exports must never be raw database or bucket dumps.
