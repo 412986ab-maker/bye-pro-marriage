@@ -3,13 +3,13 @@ import "./globals.css";
 import "./auth-controls.css";
 
 export const metadata: Metadata = {
-  title: "منصة الزواج الجاد",
+  title: "ميثاق للزواج",
   description:
-    "منصة عربية للزواج الجاد، تضع الصدق والخصوصية والموافقة المتبادلة في أساس التجربة."
+    "ميثاق للزواج: مساحة عربية جادة تقوم على المودة والرحمة والخصوصية والثقة."
 };
 
 export const viewport: Viewport = {
-  themeColor: "#102F2B",
+  themeColor: "#211638",
   width: "device-width",
   initialScale: 1
 };
