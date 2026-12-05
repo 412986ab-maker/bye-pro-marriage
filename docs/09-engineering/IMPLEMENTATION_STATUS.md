@@ -359,3 +359,14 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - Added open decision D-070 to require an explicit product-owner choice of the first launch country and bounded initial cohort/feature scope. This is a prerequisite to country-specific assessment, not country approval.
 - The decision inventory now contains 18 open decisions. No launch country is presumed ready.
 - This work remains governance-only. No Phase 2 member-facing feature, migration, API route, UI, SDK, device-token collection, telemetry or new personal-data collection was implemented. No APK, PR, merge or deployment occurred.
+
+
+## Phase 2 cross-contract consistency review — 2026-12-05
+
+- أضيفت مراجعة قراءة فقط في `docs/09-engineering/PHASE2_CROSS_CONTRACT_CONSISTENCY_REVIEW.md` لمقارنة قاموس الحقول ومصفوفة الرؤية وعقود الطلبات والحظر والصور والاحتفاظ ودورة الحياة والتدقيق.
+- صححت تصنيف D-067 في مصفوفة الإغلاق: القرار يخص كتالوج المدن وترحيل `city_name` إلى `city_id` فقط، وليس مشاركة الصور. بقي D-067 ضمن مجموعة الجغرافيا والمخطط، وبقي D-021 وD-034 ضمن مجموعة الصور والحقول الخاصة.
+- أكدت المراجعة أن D-019 يظل حاجزاً مشتركاً لأثر الحظر على الطلبات والمحادثات والرسائل والمنح والإشعارات والروابط المؤقتة، وأن D-020/D-039 يمنعان جمع البيانات قبل جدول احتفاظ حسب الدولة والفئة.
+- أكدت الفرق بين عمود `user_profiles.visibility` الفيزيائي الحالي وبين الرؤية المستقبلية لكل حقل، وكذلك الفرق بين حالات دورة الحياة المفاهيمية والحالات الموجودة فعلياً في قاعدة البيانات.
+- لم تُغلق أي قرارات، ولم تُنشأ migrations أو endpoints أو UI أو SDK أو telemetry أو جمع بيانات، ولم تتغير Supabase المستضافة أو سياسات Storage. لم يُبن APK ولم يُفتح PR أو يحدث دمج أو نشر.
+- commits التوثيق: `4bb4eca9c434d703348dffd157e08e39f75604a0` (المراجعة)، ثم `abbc71a7f575f0321fe92da9b30eb7fbeadc6670` (تصحيح المصفوفة).
+- لم يُشغّل CI على هذين التحديثين بعد؛ لا يُفترض اجتيازهما للاختبارات.
