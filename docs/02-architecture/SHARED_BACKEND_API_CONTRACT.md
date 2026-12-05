@@ -203,3 +203,10 @@ The normative design is `docs/03-data/IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md`
 - pass country-specific privacy, retention, deletion, residency, security and appeal approvals before being added to OpenAPI.
 
 The staged route list above is not permission to implement verification before those approvals.
+
+
+## 9. Safety reports, blocks and moderation API boundary
+
+The normative design is `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`. The current API has no report, block, case-management, evidence, appeal or moderation-enforcement endpoint. Future routes must derive the reporter/blocker from the verified JWT, enforce bilateral blocks and current restrictions server-side, return only the caller's safe report receipt/status, and never expose reporter identity, evidence or moderator notes to the reported member.
+
+Any moderator operation requires a separately authorized, case-scoped capability and immutable audit. A report does not itself prove a violation or automatically suspend an account. Do not add routes or DTOs until country categories, staffing, evidence lifecycle, block effects, restrictions and appeal decisions are approved.
