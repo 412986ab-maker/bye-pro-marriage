@@ -204,3 +204,8 @@ Documentation completion is not feature completion or production approval.
 Apply `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` to report intake, bilateral block enforcement, restriction gates, case-scoped moderation and appeals.
 
 Every request, acceptance, decline, withdrawal, conversation read and message send must re-check current block and restriction state on the server. A block immediately suppresses future discovery and denies new interactions; the effect on already-pending/accepted requests and existing conversations/messages remains open under D-019. A report is not proof and does not automatically change request or conversation state. No moderator receives routine message access by virtue of a report.
+
+
+## 12. Independent photo consent
+
+Photo and private-field sharing are governed by `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. Sending, receiving or accepting a marriage request, creating a conversation or exchanging messages does not grant access to any photo or private profile field. The owner must explicitly select the media and recipient and confirm a separate sharing action. A message requesting photos is not a grant. Every media read re-checks current grant, block and policy state.
