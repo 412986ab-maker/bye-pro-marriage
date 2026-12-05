@@ -192,3 +192,12 @@ Apply `docs/03-data/PROFILE_PUBLICATION_AND_DISCOVERY_CONTRACT.md` with the fiel
 The contract is design-only. It does not authorize publication tables, review snapshots, search indexes, discovery endpoints, client forms or collection of search telemetry. The exact required fields, re-review behavior, public name policy, search filters/ranking, pagination/rate limits, telemetry retention, geography source and country feature split remain decisions required before implementation.
 
 A profile must remain private and undiscoverable until every server-side eligibility, country, review, owner-publication and field-visibility gate passes. Policy-service failure, unassessed country or inconsistent state means deny.
+
+
+## 10. Identity and age verification design gate
+
+`IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md` is a required companion to this freeze. It separates age eligibility, identity assurance, liveness, provider evidence, platform policy decisions and human review.
+
+No verification schema may be finalized until country-specific legal age sources/thresholds, provider coverage, accepted evidence, data minimization, validity, appeals, retention/deletion, residency and reviewer access are approved. The provider's result is not itself the platform decision. Unknown country policy or unavailable policy evaluation fails closed.
+
+The contract is design-only: it authorizes no migration, verification endpoint, callback, client form, identity-document collection or biometric processing. Any proposed field must first be approved in the field dictionary and reconciled with the lifecycle matrix, country gate, ERD and OpenAPI.
