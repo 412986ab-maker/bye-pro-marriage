@@ -227,3 +227,8 @@ This contract is complete only when country policies and decisions are evidenced
 ## 15. Safety escalation and case access linkage
 
 Suspected underage use, impersonation or identity fraud may be reported under `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`, but a report is not proof and does not authorize unrestricted access to identity evidence. Verification decisions remain within the country-aware verification workflow. Only specifically assigned, authorized reviewers may access the minimum evidence needed for a case, with purpose-bound audit. No automated risk score or report alone may make a consequential identity decision.
+
+
+## 16. Rights and evidence lifecycle dependency
+
+Verification metadata and any exceptionally approved identity evidence must follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. A deletion request, legal hold, provider-side deletion and backup restoration must be coordinated without copying raw identity evidence into general account/profile exports or audit logs. No retention interval is implied here.
