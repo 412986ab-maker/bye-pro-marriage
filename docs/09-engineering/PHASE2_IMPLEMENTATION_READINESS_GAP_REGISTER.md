@@ -150,3 +150,10 @@ Do not add provider SDKs, collect device tokens, request OS notification permiss
 `docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md` defines threat classes, privacy-safe signals, anti-enumeration, proportionate enforcement, human review and appeal requirements. The current `api-v1` does not implement identity verification, discovery, messaging, reports, moderation, risk scoring, anti-scraping or enforcement workflows.
 
 Do not close this gap by adding unapproved telemetry, device fingerprinting, risk scores, hidden restrictions, AI-only penalties or migrations. Country policy, evidence standards, operational staffing, retention and appeals must be approved first.
+
+
+## 14. Account session and recovery gap
+
+`docs/04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md` defines authentication assurance, session lifecycle, account recovery, contact changes and privileged MFA boundaries. The current API validates Supabase bearer sessions and derives the authenticated subject, but repository documentation does not establish production MFA enrollment, session inventory UI, global logout workflow, hardened lost-factor recovery or step-up enforcement for all sensitive member actions.
+
+Do not claim these capabilities or alter hosted Auth configuration until provider behavior, country requirements and cross-client tests are approved.
