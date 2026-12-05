@@ -49,6 +49,8 @@ paths:
                     $ref: "#/components/schemas/ResponseMeta"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AccountAccessDenied"
         "404":
           $ref: "#/components/responses/NotFound"
         "405":
@@ -173,6 +175,8 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AccountAccessDenied"
         "404":
           $ref: "#/components/responses/NotFound"
         "503":
@@ -245,6 +249,12 @@ components:
           schema:
             type: string
             example: "GET, PUT, OPTIONS"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    AccountAccessDenied:
+      description: The authenticated account state does not grant this operation.
       content:
         application/json:
           schema:
