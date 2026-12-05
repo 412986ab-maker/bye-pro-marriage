@@ -489,3 +489,11 @@ The following source-level components are now implemented on the Phase 2 develop
 - Deno tests for these helpers are registered in the repository quality workflow. The latest run result must still be verified before claiming they pass.
 
 Still absent are Phase 2 persistence, RLS for the new domains, transactional request/conversation operations, discovery, identity provider/manual review, report/block case workflows, messaging, media grants, notifications, audit/consent persistence and deletion workers. The pure eligibility, visibility and conversation helpers are not yet attached to member-facing routes. No Phase 2 migration has been added pending a field-by-field retention/country review and D-069 clean replay/rollback evidence. No hosted database, production deploy, PR, merge or APK was changed.
+
+
+## Phase 2 authorization hardening — 2026-12-06
+
+- Tightened field-level privacy so non-owner access requires the field to be explicitly present in a server-owned approved-shareable-field catalogue; a caller-provided audience alone cannot expose an arbitrary field.
+- Tightened marriage eligibility so missing/undefined safety state is denied, as are missing Auth, profile, identity, age, country or policy approvals.
+- Tightened conversation access to require exactly two distinct participants, current active status for both participants, an accepted originating request, an active conversation, an explicitly clear bilateral block check and an enabled country feature gate. Missing account/block/policy data denies access.
+- Added the new Deno tests to the repository quality gate. These remain reusable authorization helpers and do not yet constitute DB-backed request, chat or discovery functionality.

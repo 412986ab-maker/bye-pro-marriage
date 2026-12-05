@@ -41,13 +41,15 @@ Deno.test("profile publication, identity and age gates are independently enforce
   }
 });
 
-Deno.test("country feature and safety gates fail closed when disabled or unavailable", () => {
+Deno.test("country and safety gates fail closed when disabled or unavailable", () => {
   const cases = [
     [{ countryFeatureGate: "disabled" }, "COUNTRY_FEATURE_DISABLED"],
     [{ countryFeatureGate: "unknown" }, "COUNTRY_FEATURE_DISABLED"],
     [{ countryFeatureGate: null }, "COUNTRY_FEATURE_DISABLED"],
+    [{ countryFeatureGate: undefined }, "COUNTRY_FEATURE_DISABLED"],
     [{ safetyHold: true }, "SAFETY_HOLD"],
     [{ safetyHold: null }, "SAFETY_STATE_UNAVAILABLE"],
+    [{ safetyHold: undefined }, "SAFETY_STATE_UNAVAILABLE"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateMarriageEligibility({ ...base, ...override });

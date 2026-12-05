@@ -6,8 +6,8 @@ export type MarriageEligibilityInput = Readonly<{
   profileStatus: string | null | undefined;
   identityVerificationStatus: string | null | undefined;
   ageEligibilityStatus: string | null | undefined;
-  countryFeatureGate: "enabled" | "disabled" | "unknown" | null;
-  safetyHold: boolean | null;
+  countryFeatureGate: "enabled" | "disabled" | "unknown" | null | undefined;
+  safetyHold: boolean | null | undefined;
   policyAvailable: boolean;
 }>;
 
@@ -20,15 +20,16 @@ export type MarriageEligibilityDecision =
 
 /** All inputs must come from trusted server/provider records; missing gates deny eligibility. */
 export function evaluateMarriageEligibility(input: MarriageEligibilityInput): MarriageEligibilityDecision {
-  if (!input.policyAvailable) return { eligible: false, reason: "POLICY_UNAVAILABLE" };
-  if (!input.authUserVerified) return { eligible: false, reason: "AUTH_NOT_VERIFIED" };
+  if (input.policyAvailable !== true) return { eligible: false, reason: "POLICY_UNAVAILABLE" };
+  if (input.authUserVerified !== true) return { eligible: false, reason: "AUTH_NOT_VERIFIED" };
   const capabilities = resolveAccountCapabilities(input.accountStatus);
   if (capabilities.status !== "active") return { eligible: false, reason: "ACCOUNT_NOT_ACTIVE" };
   if (input.profileStatus !== "published") return { eligible: false, reason: "PROFILE_NOT_PUBLISHED" };
   if (input.identityVerificationStatus !== "verified") return { eligible: false, reason: "IDENTITY_NOT_VERIFIED" };
   if (input.ageEligibilityStatus !== "eligible") return { eligible: false, reason: "AGE_NOT_ELIGIBLE" };
   if (input.countryFeatureGate !== "enabled") return { eligible: false, reason: "COUNTRY_FEATURE_DISABLED" };
-  if (input.safetyHold === null) return { eligible: false, reason: "SAFETY_STATE_UNAVAILABLE" };
-  if (input.safetyHold) return { eligible: false, reason: "SAFETY_HOLD" };
+  if (input.safetyHold !== false) {
+    return { eligible: false, reason: input.safetyHold === true ? "SAFETY_HOLD" : "SAFETY_STATE_UNAVAILABLE" };
+  }
   return { eligible: true };
 }
