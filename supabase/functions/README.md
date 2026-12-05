@@ -5,7 +5,9 @@
 The first versioned function is `api-v1`. It exposes these authenticated routes:
 
 - `GET /functions/v1/api-v1/me`
-- `GET /functions/v1/api-v1/me/membership-code`\n- `GET /functions/v1/api-v1/me/profile`\n- `PUT /functions/v1/api-v1/me/profile`
+- `GET /functions/v1/api-v1/me/membership-code`
+- `GET /functions/v1/api-v1/me/profile`
+- `PUT /functions/v1/api-v1/me/profile`
 
 Both endpoints require a valid Supabase Auth user access token. The handler verifies the token with `supabase.auth.getUser(accessToken)`, then creates a per-request Supabase JS client that forwards that exact token to Postgres. Existing PostgreSQL RLS policies apply to every query.
 
