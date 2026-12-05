@@ -1,30 +1,62 @@
-# PHASE 1 — SECURITY REVIEW NOTES
-Review date: 2026-12-05
-Scope: static review of the three identity migrations, the earlier 23-assertion pgTAP suite, and the subsequently added 27-assertion test changes. The expanded suite is awaiting CI; do not treat its new assertions as passed until the latest workflow is green.
-Status: preliminary review; not a production security certification.
+# PHASE 1 — SECURITY REVIEW
 
-## Verified by source inspection
-- All three application tables enable row-level security.
-- No public/member-wide profile discovery policy exists in this phase.
-- Client grants are narrower than table ownership: account and membership rows are read-only; profile updates are column-limited.
-- Account/profile creation is trigger-driven; clients receive no INSERT or DELETE grants on these tables.
-- Membership code has a UNIQUE constraint and its account reference uses ON DELETE SET NULL.
-- The account deletion trigger marks the code reserved before the FK action detaches it.
-- The SECURITY DEFINER functions use an empty search_path and schema-qualified object references.
-- Execution on the trigger/helper functions is revoked from PUBLIC, anon and authenticated.
-- The code alphabet contains 32 symbols, so byte modulo 32 introduces no modulo bias. Eight symbols provide 40 random bits; uniqueness is enforced by the database, not by probability alone.
-- GitHub Actions run 47521880033 completed successfully for the earlier 23-assertion suite. The expanded 27-assertion suite is under a new workflow run and has not yet been confirmed green.
+Review date: 2026-12-05  
+Scope: static review of the three identity migrations, the 27-assertion pgTAP suite, and the Phase 1 GitHub Actions run.  
+Status: Phase 1 database quality gate passed. This is not a production security certification.
 
-## Remaining verification gaps
-1. The expanded 27-assertion suite now forces a deterministic membership-code collision and verifies the retry branch assigns the next unique candidate.
-2. The suite now forces a membership-code generator failure during signup and verifies the Auth user, application account and profile rows all roll back. The test also exercises transaction atomicity; the code row is never inserted because failure occurs before allocation completes.
-3. A local CI pass is not a substitute for review of the eventual hosted project's grants, Auth settings, Storage policies, network restrictions, backups, and secrets.
-4. Membership-code lookup must be implemented behind a rate-limited server-side endpoint. The code is an identifier, never an authentication factor; responses must not expose private profile or account-existence details.
-5. No discovery, photo, verification, marriage-request, conversation, or messaging permissions are implemented. Do not add client-facing access until each domain has its own threat model, RLS matrix and negative tests.
-6. Review deletion/retention obligations by target jurisdiction before retaining any verification, report, or audit metadata.
+## 1. CI evidence
 
-## Gate decision
-Phase 1 database CI: PASS for commit 716df3255f41a7855018b4f23223399c48439ad4.
-Preliminary static SQL review: no immediate unsafe search_path or broad client grant found in the reviewed migrations.
-Production readiness: NOT APPROVED. No hosted database has been configured, and the verification gaps above remain open.
-Next engineering task: finalize the profile/preferences/photo ERD, field-level visibility matrix, retention schedule and shared API contract before writing the next migration. Re-run CI after the new deterministic collision and rollback tests before accepting the expanded suite.
+- GitHub Actions workflow run: 47523915419.
+- Tested commit: a15ed6606f18303b3bf91454d53b32ac63d5d148.
+- `repository-checks`: PASS.
+- `database-tests`: PASS.
+- Supabase local stack started successfully.
+- All migrations applied to a clean local database.
+- pgTAP output: `All tests successful`, `Files=1, Tests=27`, `Result: PASS`.
+- The expanded suite includes deterministic membership-code collision retry and signup rollback assertions.
+
+## 2. Verified by source inspection
+
+- `user_accounts`, `membership_codes` and `user_profiles` have RLS enabled.
+- There is no public/member-wide profile-discovery policy in Phase 1.
+- Client grants are narrow: account and membership rows are read-only; profile updates are column-limited.
+- Account/profile/code creation is trigger-driven; clients cannot insert or delete these rows directly.
+- Membership codes have a database UNIQUE constraint; collision retry is enforced by `ON CONFLICT (code) DO NOTHING` in the signup trigger.
+- On account deletion, the membership code becomes ownerless and reserved; the tombstone prevents code reuse.
+- SECURITY DEFINER functions use an empty `search_path` and schema-qualified object references.
+- Execution on privileged helper/trigger functions is revoked from PUBLIC, anon and authenticated.
+- The code alphabet contains 32 symbols. Eight symbols provide 40 random bits; uniqueness is enforced by the database constraint and retry loop, not probability alone.
+- Membership codes remain identifiers only; they are not authentication credentials.
+
+## 3. Test coverage confirmed
+
+The 27 assertions cover:
+- Auth signup creates the application account, profile and membership code.
+- Membership-code format and uniqueness across fixture accounts.
+- Owner-only reads under authenticated RLS.
+- Cross-account profile/account/code isolation.
+- Allowed owner profile update and denial of cross-account update.
+- Client grants do not permit privileged account, status or membership-code mutation.
+- Anonymous access is not granted.
+- Account deletion reserves the existing membership code.
+- A deterministic collision forces the allocation retry branch and assigns a fresh unique code.
+- A forced generator error rolls back the Auth user, application account and profile rows.
+
+## 4. Remaining security and production gaps
+
+1. No hosted Supabase project or production database is configured or approved.
+2. Hosted Auth settings, OTP provider, redirect allowlists, password policy, rate limits and abuse controls have not been verified.
+3. Storage buckets, upload validation, malware/content scanning, private object policies and signed URL expiry are not implemented.
+4. Profile discovery, private identity, partner preferences, verification, marriage requests, conversations, messages, reports and moderator workflows are design-only.
+5. Membership-code lookup must be implemented through a rate-limited server-side operation. It must not reveal private profile or account-existence details.
+6. The profile dictionary, ERD, retention schedule, jurisdiction rules and API DTOs still need product/legal/security approval before further domain migrations.
+7. Backup expiry, deletion replay, incident response, monitoring, key rotation and operational access controls remain unverified.
+8. A passing local CI suite proves the tested migration and assertions work in that runner; it does not certify all hosted configuration or production operation.
+
+## 5. Gate decision
+
+- Phase 1 database CI: **PASS** for commit `a15ed6606f18303b3bf91454d53b32ac63d5d148`.
+- Preliminary static SQL review: no immediate broad client grant or unsafe SECURITY DEFINER search_path found in the reviewed migrations.
+- Production readiness: **NOT APPROVED**.
+- Next engineering task: resolve the documented profile/identity/privacy decisions and reconcile controlled geography, field visibility, retention and API contracts before writing new migrations.
+- Do not expose profile discovery, photo access or private interactions until their dedicated authorization and negative tests pass.
