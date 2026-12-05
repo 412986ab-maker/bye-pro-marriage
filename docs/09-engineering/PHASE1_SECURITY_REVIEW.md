@@ -1,6 +1,6 @@
 # PHASE 1 — SECURITY REVIEW NOTES
 Review date: 2026-12-05
-Scope: static review of the three identity migrations and the 23-assertion pgTAP suite at commit 716df3255f41a7855018b4f23223399c48439ad4.
+Scope: static review of the three identity migrations and the 27-assertion pgTAP suite at commit 716df3255f41a7855018b4f23223399c48439ad4.
 Status: preliminary review; not a production security certification.
 
 ## Verified by source inspection
@@ -16,8 +16,8 @@ Status: preliminary review; not a production security certification.
 - The latest GitHub Actions run 47521880033 completed successfully. Both repository-checks and database-tests succeeded; the latter started the local Supabase stack, applied all migrations from a clean database, and ran pgTAP successfully.
 
 ## Remaining verification gaps
-1. The current test suite proves uniqueness for two fixture signups, but does not force a deterministic collision to exercise the retry branch in handle_new_auth_user.
-2. Signup-trigger rollback is not explicitly asserted. Add a controlled failure test proving that account/profile/code writes roll back together with the Auth insert.
+1. The expanded 27-assertion suite now forces a deterministic membership-code collision and verifies the retry branch assigns the next unique candidate.
+2. The suite now forces a membership-code generator failure during signup and verifies the Auth user, application account and profile rows all roll back. The test also exercises transaction atomicity; the code row is never inserted because failure occurs before allocation completes.
 3. A local CI pass is not a substitute for review of the eventual hosted project's grants, Auth settings, Storage policies, network restrictions, backups, and secrets.
 4. Membership-code lookup must be implemented behind a rate-limited server-side endpoint. The code is an identifier, never an authentication factor; responses must not expose private profile or account-existence details.
 5. No discovery, photo, verification, marriage-request, conversation, or messaging permissions are implemented. Do not add client-facing access until each domain has its own threat model, RLS matrix and negative tests.
@@ -27,4 +27,4 @@ Status: preliminary review; not a production security certification.
 Phase 1 database CI: PASS for commit 716df3255f41a7855018b4f23223399c48439ad4.
 Preliminary static SQL review: no immediate unsafe search_path or broad client grant found in the reviewed migrations.
 Production readiness: NOT APPROVED. No hosted database has been configured, and the verification gaps above remain open.
-Next engineering task: finalize the profile/preferences/photo ERD, field-level visibility matrix, retention schedule and shared API contract before writing the next migration.
+Next engineering task: finalize the profile/preferences/photo ERD, field-level visibility matrix, retention schedule and shared API contract before writing the next migration. Re-run CI after the new deterministic collision and rollback tests before accepting the expanded suite.
