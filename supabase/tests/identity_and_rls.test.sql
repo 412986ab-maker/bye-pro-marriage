@@ -322,7 +322,7 @@ create temporary table phase1_invalid_lifecycle_candidate(code text) on commit d
 insert into phase1_invalid_lifecycle_candidate(code)
 values (public.generate_membership_code());
 
-do $
+do $$
 declare
   invalid_code text;
 begin
@@ -338,7 +338,7 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 select ok(not exists (
   select 1
@@ -470,7 +470,7 @@ select is((select count(*)::int
    and mc.reserved_at is not null),
   1, 'The owner original generated code remains reserved after branded-code assignment');
 
-do $
+do $$
 begin
   begin
     insert into public.platform_owner_registry (account_id)
@@ -480,7 +480,7 @@ begin
     null;
   end;
 end;
-$;
+$$;
 
 select is((select count(*)::int from public.platform_owner_registry), 1,
   'Database singleton constraint prevents a second platform owner');
