@@ -261,3 +261,8 @@ This contract is complete only when the country-specific retention schedule and 
 ## 15. Notification, audit and consent retention dependency
 
 Notification history, device/browser endpoints, delivery metadata, audit events, consent evidence and notice versions are personal/security data. Their export, deletion, retention, legal-hold and backup behavior must be defined under the same country/category schedule. Apply `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`; do not assume audit or consent records are retained indefinitely or deleted automatically.
+
+
+## 13. Account and profile deletion lifecycle dependency
+
+Use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` to distinguish account closure, profile `deletion_pending`, profile `deleted`, retained membership-code tombstones and legally retained records. A member-facing closed account does not prove that every processor, cache, backup or legal-hold copy has expired. Do not claim deletion completion without the evidence and restore-replay controls required by this contract.
