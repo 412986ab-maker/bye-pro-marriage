@@ -433,3 +433,13 @@ Not implemented or activated:
 - GitHub Actions did not return a workflow run for commit `990a7f586738621c39694afb865f4a7f877aa980`; tests are not claimed as executed or passed.
 
 Next safe implementation gate: design and test the audited owner backend boundary, including exact Supabase AAL2 verification behavior and trusted registry lookup, before exposing even read-only owner console data.
+
+
+## Owner backend implementation boundary — 2026-12-06
+
+- Refined `evaluateOwnerAccess` so a missing owner-registry row returns the distinct `OWNER_NOT_PROVISIONED` denial rather than being conflated with a UUID mismatch; updated the Deno test accordingly.
+- Added the owner authorization test to the existing API CI job so the pure gate is checked by the repository workflow.
+- A read-only owner Edge Function was not registered. The audit contract explicitly prohibits audit-store migrations/endpoints until the action catalogue, integrity model, read permissions, retention and related decisions are approved. The owner-control-plane contract also requires access attempts to be durably audited and to fail closed if audit persistence is unavailable.
+- Therefore the current implementation remains a pure authorization helper plus tests. There is no owner API, owner console, audit table, privileged data access, or hosted configuration change. This avoids introducing an endpoint that cannot satisfy the approved audit requirement.
+- Next prerequisite: close the owner-access audit decisions in the audit contract and decision log; then implement the audit store and owner endpoint together with integration tests.
+- CI has not yet been confirmed for the latest commits; no test pass is claimed.
