@@ -1,6 +1,6 @@
 # Mithaq AI Owner Control Plane
 
-Status: Approved governance/design specification — not implemented
+Status: Approved governance/design specification; authorization helper implemented; owner endpoint not activated
 Date: 2026-12-06
 Decision references: D-071, D-072
 
@@ -158,6 +158,13 @@ Design only. No owner console UI, owner API, MCP server, provider connection, se
 
 ## 11. First implementation increment — owner gate foundation
 
-Added a pure, fail-closed authorization decision module at `supabase/functions/_shared/owner_control.ts` with focused Deno tests in `owner_control_test.ts`. It allows access only when the caller has already been verified by Supabase Auth, the verified JWT subject exactly matches the trusted owner-registry UUID, the verified assurance claim is `aal2`, and the server-read account state is `active`.
+Added a pure, fail-closed authorization decision module at `supabase/functions/_shared/owner_control.ts` with focused Deno tests in `owner_control_test.ts`. It allows access only when the caller has already been verified by Supabase Auth, the verified JWT subject exactly matches the trusted owner-registry UUID, the verified assurance claim is `aal2`, and the server-read account state is `active`. Missing owner provisioning is distinguished from a mismatched owner UUID.
 
 Important boundary: the helper does not itself verify JWT signatures, fetch the owner registry, establish MFA, write audit events, or expose an API. Callers must obtain all inputs through trusted server-side operations. It is not wired to a route and grants no access by itself. The owner control plane remains unavailable until the audited backend service, owner provisioning, MFA enrollment/verification, and negative integration tests are implemented.
+
+
+## 12. Backend endpoint gate
+
+A read-only owner endpoint was considered but deliberately not registered or deployed. The audit contract at `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md` explicitly blocks audit-store migrations/endpoints until the action catalogue, integrity model, read roles, retention and related decisions are approved. Because owner access must fail closed when required audit persistence is unavailable, adding an endpoint before those decisions would either create a broken route or weaken the approved security contract.
+
+The next backend increment is therefore gated on approval of the owner-access audit event catalogue and storage/read boundary. Until then, the shared pure authorization helper and its tests are the only code-level owner-control increment; no owner route is configured.
