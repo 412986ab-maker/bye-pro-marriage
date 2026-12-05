@@ -24,8 +24,8 @@ void main() {
       ),
     );
 
-    TextFormField field() => tester.widget<TextFormField>(
-          find.byType(TextFormField),
+    TextFormField field() => tester.widget<EditableText>(
+          find.byType(EditableText),
         );
 
     expect(field().obscureText, isTrue);
