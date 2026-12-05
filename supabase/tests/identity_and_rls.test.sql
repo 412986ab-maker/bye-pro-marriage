@@ -317,21 +317,33 @@ select ok(not exists (
 ), 'Database constraint rejects malformed membership-code format');
 
 -- A reserved code must have no account owner and must have a reservation time.
-do $$
+-- Generate a fresh, guaranteed-unused numeric candidate so this test is deterministic.
+create temporary table phase1_invalid_lifecycle_candidate(code text) on commit drop;
+insert into phase1_invalid_lifecycle_candidate(code)
+values (public.generate_membership_code());
+
+do $
+declare
+  invalid_code text;
 begin
+  select candidate.code into invalid_code
+    from pg_temp.phase1_invalid_lifecycle_candidate candidate
+   limit 1;
+
   begin
     insert into public.membership_codes (account_id, code, code_status, reserved_at)
-    values (null, 'MRG-1111-2222', 'reserved', null);
+    values (null, invalid_code, 'reserved', null);
     raise exception 'inconsistent membership-code lifecycle was accepted';
   exception when check_violation then
     null;
   end;
 end;
-$$;
+$;
 
 select ok(not exists (
-  select 1 from public.membership_codes
-   where code = 'MRG-1111-2222'
+  select 1
+    from public.membership_codes mc
+    join phase1_invalid_lifecycle_candidate candidate on candidate.code = mc.code
 ), 'Database constraint rejects an incomplete reserved-code state');
 
 -- City input is bounded during the transitional free-text phase.
