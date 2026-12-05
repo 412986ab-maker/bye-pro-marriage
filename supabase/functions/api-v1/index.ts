@@ -1,4 +1,5 @@
 import { createSupabaseContext } from "npm:@supabase/server@1.10.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 
 import {
@@ -10,10 +11,13 @@ import {
   successResponse,
 } from "../_shared/http.ts";
 
-type RequestContext = NonNullable<
-  Awaited<ReturnType<typeof createSupabaseContext>>["data"]
+type UserScopedSupabase = SupabaseClient<
+  any,
+  "public",
+  "public",
+  any,
+  any
 >;
-type UserScopedSupabase = RequestContext["supabase"];
 
 type AccountRow = {
   account_status: string;
