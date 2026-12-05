@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(11);
+select plan(12);
 
 select ok((
   select relrowsecurity
@@ -57,5 +57,21 @@ $$;
 select is((select reason_code from public.platform_owner_audit_events
   where request_id = '20000000-0000-4000-8000-000000000001'),
   'AUTHENTICATION_REQUIRED', 'Audit update trigger preserves original event');
+
+do $
+begin
+  begin
+    delete from public.platform_owner_audit_events;
+    raise exception 'expected audit delete rejection did not occur';
+  exception when others then
+    if sqlerrm <> 'platform_owner_audit_events_are_immutable' then
+      raise;
+    end if;
+  end;
+end;
+$;
+
+select is((select count(*)::int from public.platform_owner_audit_events), 1,
+  'Audit delete trigger preserves the original event');
 
 rollback;
