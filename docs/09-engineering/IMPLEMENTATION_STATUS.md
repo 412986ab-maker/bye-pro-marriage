@@ -17,11 +17,11 @@ Phase 1 — تأسيس قاعدة البيانات والهوية واختبار
 - وثائق أولية لفصل الهوية عن الملف والتفضيلات والخصوصية والحوكمة وERD.
 
 ## نتائج التحقق المؤكدة
-- Workflow run 47521880033 on commit 716df3255f41a7855018b4f23223399c48439ad4: success for the earlier 23-assertion suite.
-- The new 27-assertion suite adds deterministic collision-retry and signup-rollback coverage.
-- Workflow run 47523199533 was still running against commit d6b085284e3c3758c605755e868f281fbe808021 at last check; its repository-checks job succeeded, while database-tests had not completed.
-- Workflow run 47523244650 was queued for the latest ERD commit a588d0e59e27f4754e51b9671f93b8dea130adb9.
-- Therefore, the expanded 27-assertion suite is NOT yet marked as passed.
+- Workflow run 47521880033 على commit 716df3255f41a7855018b4f23223399c48439ad4 نجح للمجموعة السابقة ذات 23 assertion.
+- أضيفت لاحقاً اختبارات حتمية لمسار تصادم كود العضوية واختبارات rollback للتسجيل الفاشل؛ أصبحت الخطة 27 assertion.
+- Workflow run 47523290924 على commit f9fa55da2b93ccf04c0eef1b65f47ec7648800d2: repository-checks نجح، وdatabase-tests كان في حالة queued عند آخر فحص.
+- تشغيلات CI الوسيطة ألغيت تلقائياً بسبب concurrency عند وصول commits أحدث؛ لا تعد نجاحاً أو فشلاً للاختبارات.
+- لذلك لم يتم بعد تأكيد نجاح المجموعة الموسعة ذات 27 assertion.
 - لم يتم ربط مشروع Supabase مستضاف أو نشر قاعدة بيانات إنتاجية.
 
 ## مراجعة الأمان الأولية
