@@ -18,13 +18,13 @@ Never grant or remove owner permissions by comparing an incoming email address, 
 
 The designated code is:
 
-`MRG-ABDU-ALSA`
+`MRG-PRO-0000`
 
-The Phase 2 owner-foundation migration reserves this exact code in `membership_codes` as an ownerless tombstone. The random membership-code generator cannot claim it because the code is already unique and reserved.
+Migration `20261205000700_numeric_membership_codes_and_owner_code.sql` reserves this exact code in `membership_codes` as an ownerless tombstone. Ordinary member codes contain digits only, so the member-code generator cannot generate or claim the owner's alphabetic code.
 
 During trusted owner provisioning:
 1. The regular random code created at signup for the owner account is detached and permanently reserved.
-2. The reserved `MRG-ABDU-ALSA` row is linked to the verified owner account and becomes active.
+2. The reserved `MRG-PRO-0000` row is linked to the verified owner account and becomes active.
 3. The owner registry and dedicated owner-page record are inserted in the same database transaction.
 
 The distinguished code is an identifier only. It is not a password, OTP, login token, proof of identity, or authorization secret. Support and lookup APIs must still rate-limit access and must not reveal private account details.
@@ -122,7 +122,7 @@ begin
      set account_id = v_owner_id,
          code_status = 'active',
          reserved_at = null
-   where code = 'MRG-ABDU-ALSA'
+   where code = 'MRG-PRO-0000'
      and account_id is null
      and code_status = 'reserved'
      and reserved_at is not null;
@@ -140,7 +140,7 @@ end;
 $$;
 ~~~
 
-The block is atomic: if any step fails, all changes roll back. Confirm afterward that exactly one registry row exists, its UUID matches the intended Auth account, the code `MRG-ABDU-ALSA` is active and linked to that account, and the previous random code is reserved.
+The block is atomic: if any step fails, all changes roll back. Confirm afterward that exactly one registry row exists, its UUID matches the intended Auth account, the code `MRG-PRO-0000` is active and linked to that account, and the previous random code is reserved.
 
 Do not put the owner email or UUID in client configuration, source code, screenshots, public documentation, or a public profile response.
 
@@ -154,7 +154,7 @@ Ownership transfer is not a self-service email change and must never be inferred
 
 Implemented in the owner-foundation migration:
 - single-row private owner registry keyed by account UUID;
-- unique, permanently reserved `MRG-ABDU-ALSA` code;
+- unique, permanently reserved `MRG-PRO-0000` code;
 - separate owner-page metadata table;
 - no direct anonymous or authenticated-client table access;
 - service-role read access for a future trusted backend.
