@@ -127,42 +127,42 @@ test "$returned_code" = "$member_code"
 
 # The profile API is owner-scoped, private by default, and accepts only its field allowlist.
 profile_status="$(
-  curl --silent --show-error \\
-    -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \\
-    -H "apikey: $PUBLISHABLE_KEY" \\
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
     -H "Authorization: Bearer $access_token"
 )"
 test "$profile_status" = "200"
 jq -e '.data.profile.visibility == "private" and .data.profile.profile_status == "draft"' "$body_file" >/dev/null
 
 update_status="$(
-  curl --silent --show-error \\
-    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \\
-    -H "apikey: $PUBLISHABLE_KEY" \\
-    -H "Authorization: Bearer $access_token" \\
-    -H "Content-Type: application/json" \\
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
     --data '{"display_name":"Member Test","country_code":"ly","city_name":"Tripoli","visibility":"members"}'
 )"
 test "$update_status" = "200"
 jq -e '.data.profile.display_name == "Member Test" and .data.profile.country_code == "LY" and .data.profile.city_name == "Tripoli" and .data.profile.visibility == "members" and .data.profile.profile_status == "draft"' "$body_file" >/dev/null
 
 invalid_profile_status="$(
-  curl --silent --show-error \\
-    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \\
-    -H "apikey: $PUBLISHABLE_KEY" \\
-    -H "Authorization: Bearer $access_token" \\
-    -H "Content-Type: application/json" \\
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
     --data '{"profile_status":"published"}'
 )"
 test "$invalid_profile_status" = "400"
 jq -e '.error.code == "INVALID_PROFILE_FIELDS" and (has("data") | not)' "$body_file" >/dev/null
 
 city_without_country_status="$(
-  curl --silent --show-error \\
-    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \\
-    -H "apikey: $PUBLISHABLE_KEY" \\
-    -H "Authorization: Bearer $access_token" \\
-    -H "Content-Type: application/json" \\
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
     --data '{"country_code":null,"city_name":"Tripoli"}'
 )"
 test "$city_without_country_status" = "400"
