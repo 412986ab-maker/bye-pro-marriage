@@ -39,7 +39,7 @@ A still-authenticated account whose status is `restricted` or `suspended` may co
 This is an authorization-policy gap in the current implementation boundary, not evidence of cross-account data access or privilege escalation. The exact capabilities permitted for `restricted`, `suspended`, and `closed` accounts are not yet approved.
 
 **Decision dependency**
-The lifecycle contract explicitly leaves capability-level semantics for `restricted` and `suspended` open (D-062), and requires account-state effects to be reconciled with sessions, profile access, requests, conversations, media grants and notifications. Do not invent a blanket denial or a partial-access policy before that decision is approved.
+The lifecycle contract explicitly leaves capability-level semantics for `restricted`, `suspended` and `closed` open (D-061), and requires account-state effects to be reconciled with sessions, profile access, requests, conversations, media grants and notifications. Do not invent a blanket denial or a partial-access policy before that decision is approved.
 
 **Required closure**
 1. Approve a state-by-capability matrix for all member routes and client capabilities, including behavior during session refresh and after status changes.
@@ -74,10 +74,10 @@ The lifecycle contract explicitly leaves capability-level semantics for `restric
 
 - This source review is not a penetration test, legal assessment, hosted-production audit or proof of provider-wide session revocation.
 - The hosted Preview catalog was previously inspected read-only; this review did not repeat hosted catalog queries.
-- No decision was closed. D-062 remains an explicit blocker for account-status capability semantics.
+- No decision was closed. D-061 remains an explicit blocker for account-status capability semantics; D-062 concerns published-version behavior during review and is separate.
 - No Phase 2 tables, endpoints, UI, SDKs, telemetry, device tokens, personal-data collection or hosted changes were introduced.
 - No APK was built; no PR was opened; no merge or deployment occurred.
 
 ## 5. Conclusion
 
-The existing implementation has sound baseline boundaries for Auth UUID derivation, owner-scoped RLS, restricted column grants, private owner tables, private owner-only photo storage and exact-origin CORS. The key actionable gap is the absence of an explicit account-status authorization gate on the current self-service API and corresponding status-specific tests. Resolve D-062 before implementing the gate so the behavior is deliberate, consistent and testable rather than guessed.
+The existing implementation has sound baseline boundaries for Auth UUID derivation, owner-scoped RLS, restricted column grants, private owner tables, private owner-only photo storage and exact-origin CORS. The key actionable gap is the absence of an explicit account-status authorization gate on the current self-service API and corresponding status-specific tests. Resolve D-061 before implementing the gate so the behavior is deliberate, consistent and testable rather than guessed.
