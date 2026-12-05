@@ -1,0 +1,228 @@
+name: Repository Quality Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Keep only the newest validation run for this branch/PR to avoid wasting CI resources.
+concurrency:
+  group: quality-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify required foundation files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f README.md
+          test -f docs/01-foundation/PROJECT_MASTER_PLAN.md
+          test -f docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md
+          test -f docs/04-security/SECURITY_ARCHITECTURE.md
+          test -f supabase/config.toml
+          test -f supabase/migrations/20261205180249_initial_identity_and_profiles.sql
+          test -f supabase/migrations/20261205180251_reserve_membership_codes_on_delete.sql
+          test -f supabase/migrations/20261205180254_harden_membership_code_concurrency.sql
+          test -f supabase/migrations/20261205180256_bound_membership_code_retries.sql
+          test -f supabase/migrations/20261205180301_enforce_identity_data_invariants.sql
+          test -f supabase/migrations/20261205180303_platform_owner_foundation.sql
+          test -f supabase/migrations/20261205180305_numeric_membership_codes_and_owner_code.sql
+          test -f docs/01-foundation/DECISION_LOG.md
+          test -f docs/01-foundation/PLATFORM_OWNER_ACCOUNT_SPEC.md
+          test -f docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md
+          test -f docs/02-architecture/SHARED_BACKEND_API_CONTRACT.md
+          test -f docs/03-data/DATABASE_ERD.md
+          test -f docs/03-data/PHASE2_SCHEMA_FREEZE.md
+          test -f docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md
+          test -f supabase/tests/identity_and_rls.test.sql
+          test -f supabase/functions/api-v1/index.ts
+          test -f supabase/functions/_shared/http_test.ts
+          test -f supabase/functions/api-v1/integration_test.sh
+          test -f docs/02-architecture/OPENAPI.yaml
+          test -f apps/web/package.json
+          test -f apps/web/app/page.tsx
+          test -f apps/web/app/register/page.tsx
+          test -f apps/web/app/login/page.tsx
+          test -f apps/web/app/account/page.tsx
+          test -f apps/web/app/forgot-password/page.tsx
+          test -f apps/web/app/reset-password/page.tsx
+          test -f apps/web/app/_components/forgot-password-form.tsx
+          test -f apps/web/app/_components/reset-password-form.tsx
+          test -f apps/web/app/_components/password-field.tsx
+          test -f apps/web/app/_components/copy-membership-code.tsx
+          test -f apps/web/app/auth-controls.css
+          test -f apps/web/app/_components/change-email-form.tsx
+          test -f apps/web/app/auth/callback/route.ts
+          test -f apps/web/proxy.ts
+          test -f apps/web/lib/supabase/server.ts
+          test -f apps/mobile/pubspec.yaml
+          test -f apps/mobile/lib/main.dart
+          test -f apps/mobile/lib/core/config/app_config.dart
+          test -f apps/mobile/tool/patch_android_manifest.py
+          test -f apps/mobile/tool/run_flutter_android.py
+          test -f apps/mobile/lib/features/auth/presentation/reset_password_screen.dart
+          test -f apps/mobile/lib/features/auth/application/auth_state_provider.dart
+          test -f apps/mobile/lib/features/auth/presentation/auth_screen.dart
+          test -f apps/mobile/lib/features/auth/presentation/password_visibility_field.dart
+          test -f apps/mobile/test/password_visibility_field_test.dart
+          test -f apps/mobile/lib/features/auth/presentation/auth_gate.dart
+          test -f apps/mobile/lib/features/auth/presentation/account_screen.dart
+          test -f apps/mobile/lib/features/auth/application/email_change_service.dart
+          test -f apps/mobile/test/email_change_service_test.dart
+          test -f apps/mobile/lib/core/network/account_api.dart
+          test -f apps/mobile/test/widget_test.dart
+          test -f apps/mobile/test/current_account_test.dart
+
+      - name: Check migration naming and non-empty files
+        shell: bash
+        run: |
+          set -euo pipefail
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' | while read -r file; do
+            basename "$file" | grep -Eq '^[0-9]{14}_[a-z0-9_]+\.sql$'
+            test -s "$file"
+          done
+
+          numeric_codes_migration="supabase/migrations/20261205180305_numeric_membership_codes_and_owner_code.sql"
+          grep -Fq "MRG-PRO-0000" "$numeric_codes_migration"
+          grep -Fq "MRG-[0-9]{4}-[0-9]{4}" "$numeric_codes_migration"
+
+      - name: Prevent committed environment secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$|(^|/)\.env\.template$'; then
+            echo "Potential environment secret file is tracked."
+            exit 1
+          fi
+
+  api-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+
+      - name: Type-check Edge Function
+        run: deno check supabase/functions/api-v1/index.ts
+
+      - name: Test HTTP routing and CORS rules
+        run: deno test supabase/functions/_shared/http_test.ts
+
+      - name: Validate authenticated API integration script syntax
+        run: bash -n supabase/functions/api-v1/integration_test.sh
+
+  database-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.1
+
+      - name: Start local Supabase stack
+        run: supabase start
+
+      - name: Apply all migrations from a clean database
+        run: supabase db reset
+
+      - name: Run pgTAP identity and RLS tests
+        run: supabase test db
+
+      - name: Run authenticated Edge Function integration test
+        run: bash supabase/functions/api-v1/integration_test.sh
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
+  web-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check web
+        working-directory: apps/web
+        run: npm run typecheck
+
+      - name: Build web
+        working-directory: apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: npm run build
+
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Generate Android platform shell
+        working-directory: apps/mobile
+        run: flutter create --platforms=android --org com.byepro --project-name marriage_mobile .
+
+      - name: Configure Supabase email-confirmation deep link
+        working-directory: apps/mobile
+        run: python3 tool/patch_android_manifest.py android/app/src/main/AndroidManifest.xml com.byepro.marriage
+
+      - name: Resolve Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Analyze Flutter
+        working-directory: apps/mobile
+        run: flutter analyze --fatal-infos
+
+      - name: Test Flutter
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Build Android debug APK with pinned Gradle tooling
+        working-directory: apps/mobile
+        run: python3 tool/run_flutter_android.py build apk --debug
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: marriage-android-debug
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,78 @@
+/* Shared authentication controls */
+.password-field {
+  display: grid;
+  gap: 10px;
+}
+.password-field > label {
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.password-input-wrap input {
+  padding-inline-end: 58px;
+}
+.password-visibility-action {
+  position: absolute;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--brand);
+  cursor: pointer;
+  font: inherit;
+  font-size: 19px;
+}
+.password-visibility-action:focus-visible,
+.membership-copy-action:focus-visible {
+  outline: 3px solid rgba(181, 138, 82, 0.55);
+  outline-offset: 2px;
+}
+.membership-code-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.membership-code-value strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+}
+.membership-copy-action {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(232, 217, 191, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 254, 250, 0.1);
+  color: var(--surface);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.membership-copy-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.membership-copy-status {
+  grid-column: 1 / -1;
+  min-height: 18px;
+  color: var(--accent-soft);
+  font-size: 11px;
+}
+@media (max-width: 620px) {
+  .membership-code-value strong { font-size: 21px; }
+  .membership-copy-action { min-height: 38px; padding-inline: 11px; }
+}

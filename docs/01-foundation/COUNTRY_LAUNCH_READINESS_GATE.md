@@ -1,0 +1,178 @@
+# COUNTRY LAUNCH READINESS GATE
+Version: 0.1-draft
+Status: mandatory operational and legal gate; no country is pre-approved
+
+## 1. Purpose
+
+The platform is designed for Arabic-speaking members across multiple countries, but it must not assume that one legal, identity, privacy or safety policy applies everywhere.
+
+This gate gives every country a separately reviewed launch record. A country cannot move into public registration or profile publication merely because the website and Android app support its language or catalogue entry.
+
+This document is an operational control, not legal advice and not a statement that any country's laws have already been assessed.
+
+## 2. Country lifecycle
+
+Each country record follows one controlled lifecycle:
+
+`not_assessed → assessment_in_progress → ready_for_staging → approved_for_limited_launch → active`
+
+Additional states:
+- `paused`: temporarily disable new registration, profile publication or selected features while an issue is reviewed.
+- `rejected`: do not offer the service in the country under the current product/legal model.
+- `retired`: country was previously enabled but has been removed from active service.
+
+Only an authorized country-configuration workflow can change these states. A client cannot choose or override a country readiness state.
+
+### State meanings
+
+| State | Registration | Profile publication | Discovery and requests |
+|---|---|---|---|
+| not_assessed | blocked | blocked | blocked |
+| assessment_in_progress | blocked | blocked | blocked |
+| ready_for_staging | staging/test accounts only | staging only | staging only |
+| approved_for_limited_launch | limited, allowlisted cohort | only eligible reviewed members | limited, risk-monitored |
+| active | enabled under approved rules | enabled under approved rules | enabled under approved rules |
+| paused | policy-defined; default block new signups | hidden or restricted as required | new interactions paused by default |
+| rejected | blocked | blocked | blocked |
+| retired | blocked | blocked | blocked |
+
+A country that cannot establish an applicable age or data-protection rule remains blocked. There is no “best guess” fallback.
+
+## 3. Mandatory readiness evidence
+
+Each gate below must have an owner, reviewer, evidence reference, policy version, decision date and next review date. Evidence itself may be confidential; the country readiness record stores a reference and decision, not unrestricted copies of legal or identity documents.
+
+### 3.1 Legal operating scope
+
+- Document the service model and the exact features enabled in the country.
+- Obtain a country-specific legal review of online matchmaking/marriage-related services, advertising, consumer obligations, terms, consent and complaint handling.
+- Identify any licensing, registration, local representative or regulator-notification requirement that applies to the actual service model.
+- Define prohibited activity, notice requirements and the local process for lawful requests.
+- Record explicit feature-level restrictions; do not rely on a generic “country enabled” boolean.
+
+### 3.2 Age and identity eligibility
+
+- Record the legal and product age threshold approved for the country and its authoritative legal source/version.
+- Platform minimum is 18. If an applicable launch-country rule or approved platform rule requires a higher threshold, use the higher threshold.
+- Record how age eligibility is checked, which evidence is accepted, what result is retained, the validity period, correction route and appeal route.
+- Verify identity using a method actually available and suitable for the country. Do not claim coverage before provider testing and security review.
+- Store the minimum result needed for eligibility. Do not expose date of birth, identity document contents or provider evidence in discovery.
+- Define what happens when identity data is inconclusive, expired, inconsistent or suspected to be fraudulent.
+
+**Fail-closed rule:** if the applicable age threshold, accepted verification method or review process is unknown, registration requiring that check and all public profile publication remain blocked for the country.
+
+### 3.3 Privacy and personal-data governance
+
+- Identify the data controller/operator roles and any processors used for Auth, hosting, analytics, email, identity verification, media scanning and support.
+- Map data categories, purposes, lawful basis/consent requirements, data subjects' rights and contact channel.
+- Assess data residency, cross-border transfer, subcontractors and onward-transfer restrictions.
+- Set retention and deletion periods separately for identity cases, photos, reports, messages, audit/security records, backups and support tickets.
+- Define export, correction, deletion, objection and consent-withdrawal workflows.
+- Review incident/breach notification duties, required records and responsible contacts.
+- Verify that the country-specific privacy notice and terms are available in understandable Arabic and any required additional language.
+
+### 3.4 Safety, moderation and support
+
+- Provide report and block paths, accessible help text and a tested response process.
+- Define escalation for threats, coercion, blackmail, impersonation, underage concerns and imminent safety risks.
+- Record whether local emergency or support contacts are needed; do not invent emergency numbers or promise a response capability that does not exist.
+- Define human-review coverage, moderator training, evidence handling and confidentiality.
+- Make consequential moderation decisions reviewable and appealable.
+- Keep AI signals as triage only; legal eligibility, identity approval, suspension and other consequential outcomes require the appropriate trusted workflow and human review.
+
+### 3.5 Identity, messaging and media operations
+
+- Verify that email delivery, account recovery and deep-link redirects function in the target country and device conditions.
+- Verify any phone/SMS provider's coverage, deliverability, sender registration and privacy terms before enabling phone-based flows.
+- Test private image upload, quarantine, malware/content scanning, approval, short-lived access, revocation and deletion.
+- Confirm that photo permissions are explicit, scoped and revocable.
+- Ensure conversations are unavailable until the platform's mutual-acceptance rule is satisfied.
+- Validate abuse rate limits and support procedures with the real provider environment.
+
+### 3.6 Local catalogues and product wording
+
+- Validate the country's ISO code and Arabic/English display labels.
+- Validate supported cities from a documented, maintainable source; city availability must not expose precise location.
+- Review country-specific labels and marriage-related terminology with native-language reviewers.
+- Avoid inferring religion, ethnicity, legal status, income or other sensitive traits from country/city.
+- Any culturally specific optional field must have a stated purpose, controlled visibility and a policy review.
+
+## 4. Required approval record
+
+A country cannot proceed to `ready_for_staging` until every mandatory item has:
+- status `pass`, `not_applicable_with_reason` or `blocked`;
+- named accountable owner and independent reviewer;
+- evidence reference and policy version;
+- date reviewed and next review date;
+- documented mitigations and residual risks.
+
+`not_applicable` must include a reason and reviewer; it is not an unchecked shortcut.
+
+A country can proceed to `approved_for_limited_launch` only after:
+1. All legal, age, privacy, security and operational critical gates pass.
+2. The relevant country-specific terms, privacy notice and consent screens are published.
+3. A production-like staging test verifies signup, confirmation, account recovery, age/identity gating, privacy controls, report/block, deletion and support.
+4. RLS/API authorization tests include members in that country and cross-country negative cases.
+5. Rollback and pause controls have been exercised.
+6. An authorized independent reviewer records the limited-launch decision.
+
+Full `active` status additionally requires limited-launch monitoring and documented sign-off.
+
+## 5. Feature-level country controls
+
+Country readiness is not a universal permission to enable every feature. Each feature needs its own allow/deny configuration:
+
+| Feature | Country gate |
+|---|---|
+| Registration | legal operating scope, minimum age, privacy notice and available Auth channels |
+| Profile publication | verified eligibility, approved fields, local policy and moderation capacity |
+| Discovery | published eligible profiles, approved field projection and rate limits |
+| Photo sharing | approved private storage, consent, scanning, grants and revocation |
+| Marriage requests | approved request rules, age/identity gates, abuse prevention and support |
+| Messaging | valid mutual acceptance, participant isolation, block and safety controls |
+| Verification | confirmed provider coverage, transfer assessment and evidence retention |
+| Account export/deletion | local rights and retention/legal-hold process |
+| Analytics/notifications | purpose, consent/notice, vendor and transfer assessment |
+
+If a country is paused, feature configuration defaults to the safer state. Existing accounts and records follow the country's documented continuity, notice, deletion and legal-hold rules; do not silently migrate users into another country's policy.
+
+## 6. Enforcement architecture
+
+- Country catalogues and launch status are server-owned.
+- The server resolves a member's relevant country from verified account/profile data according to an approved rule; it does not trust arbitrary client flags.
+- Each endpoint that creates, publishes, discovers, uploads, grants, requests or messages evaluates the required country and feature gates server-side.
+- API responses must not expose internal readiness notes, legal analysis or provider secrets.
+- RLS remains the data access boundary; country gating does not replace ownership, consent, block, resource state or audience checks.
+- Administrative changes require an authorized owner/admin identity, a reason, policy version, timestamp and audit event.
+- If the country policy service is unavailable or the country state is unknown, sensitive operations fail closed.
+
+## 7. Reassessment triggers
+
+A country must return to `assessment_in_progress` or `paused` when:
+- relevant law, regulator guidance or court interpretation changes;
+- identity, hosting, email/SMS, analytics or storage provider changes;
+- a material privacy/security incident occurs;
+- verification coverage or support capacity is lost;
+- the platform changes the data fields, publication flow, media grants or messaging scope;
+- an audit finds that an approval was incomplete or its evidence expired.
+
+Review intervals must be set by the responsible legal/privacy reviewers, not invented as a universal legal period.
+
+## 8. Initial rollout rule
+
+- All countries start as `not_assessed`.
+- No Arabic-speaking country is presumed approved.
+- Staging may use synthetic accounts and non-production test data only.
+- The first live country must complete the full readiness record before registration or profile publication is enabled.
+- Country expansion is one reviewed country at a time; it is not activated by adding a row to the country catalogue.
+
+## 9. Open decisions before database freeze
+
+1. Who provides and maintains the country-specific legal review and authoritative age-rule source.
+2. Which identity provider(s) can lawfully and operationally serve each launch country.
+3. Data-hosting region, processor contracts and transfer mechanism for each country.
+4. Retention periods and legal-hold rules by data category and jurisdiction.
+5. Support coverage, escalation model and required local contacts by country.
+6. Which features, if any, will be disabled in a country even after registration opens.
+
+Until these are decided and evidenced, the country remains unavailable for live member registration and profile publication.

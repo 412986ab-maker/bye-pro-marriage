@@ -1,49 +1,115 @@
 # DATABASE ERD
-الإصدار: 1.0-draft
+الإصدار: 1.1-draft
 
-هذا نموذج علاقات أولي للنقاش، وليس migration جاهزاً. يجب اعتماد أنواع الحقول والقيود وسياسات الحذف قبل التنفيذ.
+هذا النموذج يحدد حدود المجالات والعلاقات المقترحة. ليس migration جاهزاً. لا تنشأ الجداول التالية قبل اعتماد قاموس الحقول ومصفوفة الصلاحيات وسياسة الاحتفاظ وعقود API.
 
-```mermaid
+## 1. ERD المقترح
+
+~~~mermaid
 erDiagram
-  USER_ACCOUNT ||--|| USER_PROFILE : owns
-  USER_ACCOUNT ||--o{ MEMBERSHIP_CODE : assigned
-  USER_ACCOUNT ||--o{ PARTNER_PREFERENCE : defines
+  AUTH_USER ||--|| USER_ACCOUNT : provisions
+  USER_ACCOUNT ||--o| USER_PROFILE : owns
+  USER_ACCOUNT ||--o| MEMBERSHIP_CODE : receives
+  USER_ACCOUNT ||--o| PRIVATE_IDENTITY_RECORD : controls
+  USER_ACCOUNT ||--o| PARTNER_PREFERENCES : configures
   USER_ACCOUNT ||--o{ PROFILE_PHOTO : uploads
+  USER_ACCOUNT ||--o{ CONSENT_RECORD : grants
   USER_ACCOUNT ||--o{ VERIFICATION_CASE : requests
+
+  USER_PROFILE ||--o{ PROFILE_ATTRIBUTE : contains
+  USER_PROFILE }o--|| COUNTRY : located_in
+  USER_PROFILE }o--o| CITY : located_in
+  PROFILE_PHOTO ||--o{ PHOTO_ACCESS_GRANT : governed_by
+  USER_ACCOUNT ||--o{ PHOTO_ACCESS_GRANT : receives_or_grants
+
   USER_ACCOUNT ||--o{ MARRIAGE_REQUEST : sends
   USER_ACCOUNT ||--o{ MARRIAGE_REQUEST : receives
-  MARRIAGE_REQUEST ||--o{ REQUEST_EVENT : records
+  MARRIAGE_REQUEST ||--o{ MARRIAGE_REQUEST_EVENT : records
   MARRIAGE_REQUEST ||--o| CONVERSATION : may_create
-  CONVERSATION ||--o{ CONVERSATION_MEMBER : contains
-  USER_ACCOUNT ||--o{ CONVERSATION_MEMBER : joins
+  CONVERSATION ||--|{ CONVERSATION_MEMBER : contains
+  USER_ACCOUNT ||--o{ CONVERSATION_MEMBER : participates
   CONVERSATION ||--o{ MESSAGE : contains
   USER_ACCOUNT ||--o{ MESSAGE : authors
-  USER_ACCOUNT ||--o{ USER_BLOCK : blocks
+
+  USER_ACCOUNT ||--o{ USER_BLOCK : creates
   USER_ACCOUNT ||--o{ REPORT : submits
-  REPORT ||--o| MODERATION_CASE : creates
+  REPORT ||--o| MODERATION_CASE : may_open
   MODERATION_CASE ||--o{ MODERATION_ACTION : records
-  MODERATION_CASE ||--o{ APPEAL : receives
-  USER_ACCOUNT ||--o{ AUDIT_EVENT : subject
-  USER_ACCOUNT ||--o{ CONSENT_RECORD : grants
+  MODERATION_CASE ||--o{ APPEAL : may_receive
+  USER_ACCOUNT ||--o{ AUDIT_EVENT : subject_or_actor
   USER_ACCOUNT ||--o{ NOTIFICATION_EVENT : receives
-```
+~~~
 
-## قواعد العلاقات
-- معرفات الحسابات الداخلية UUID.
-- كود العضوية مستقل وله قيد UNIQUE وسجل منع إعادة الاستخدام.
-- لا تكرر بيانات الملف داخل طلب الزواج إلا إذا كان هناك snapshot له مبرر واضح وسياسة احتفاظ.
-- الرسائل مرتبطة بمحادثة وبمرسل عضو فيها.
-- يجب التحقق من membership في المحادثة عند القراءة والإرسال.
-- لا ينشأ conversation إلا نتيجة قبول متبادل صحيح.
-- سجل التدقيق append-oriented ومحمي من التعديل غير المصرح.
-- أدلة التحقق لا تكون في profile أو storage عام.
+## 2. Domain boundaries and invariants
 
-## ما يجب حسمه قبل migrations
-1. سياسة حذف الحساب والاحتفاظ بالبلاغات.
-2. هل يسمح بأكثر من طلب نشط بين الشخصين؟
-3. سياسة الطلبات المنتهية وإعادة الإرسال.
-4. قواعد تعدد الصور ومنح الوصول.
-5. نطاق البيانات التي تظهر في البحث.
-6. سياسة حذف الرسائل وإنهاء المحادثات.
-7. الفصل بين الهوية القانونية والاسم المعروض.
-8. متطلبات إقامة البيانات حسب الدول المستهدفة.
+Before authorizing any domain migration, apply `PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md` for state transitions, role scopes, field visibility and negative tests.
+
+### Account and membership
+- Auth provider owns credentials and login identities.
+- user_accounts is the private application account keyed by Auth UUID.
+- `membership_codes` has at most one active code per account and a globally unique code.
+- Ordinary member codes use exactly `MRG-NNNN-NNNN`, where each `N` is a decimal digit (`0–9`); example: `MRG-4827-1936`.
+- The sole reserved platform-owner exception is `MRG-PRO-0000`; ordinary signup generation cannot produce it.
+- On account deletion, the membership code becomes ownerless/reserved; retain only the code and minimum anti-reuse metadata. Never recycle a reserved code.
+- Membership code is an identifier only, never an authentication secret, password, OTP, or bearer token.
+
+### Private identity and verification
+- private_identity_records is isolated from profile/discovery queries.
+- Store age-eligibility outcome and minimal verification references where possible; avoid retaining raw identity-document images.
+- verification_cases stores workflow state and provider reference, not public profile fields.
+- Only a narrowly scoped verification service can set verified outcomes.
+
+### Profile and preferences
+- user_profiles stores publication state and owner-controlled profile summary.
+- profile_attributes stores only approved optional attributes with explicit data types; avoid an unbounded JSON blob for fields requiring visibility or validation.
+- partner_preferences is private to its owner and matching service; never return it as part of a profile response.
+- Country/city use controlled catalog IDs; do not store precise home addresses for discovery.
+
+### Photos and grants
+- profile_photos stores object metadata, never public permanent URLs or binary payloads.
+- Object storage bucket remains private.
+- photo_access_grants must include grantor, grantee, scope, status, created_at, expires_at and revoked_at where the product policy requires explicit approval.
+- Every photo read checks ownership or a valid grant, profile state, block state, moderation approval and expiry.
+- Deleting/replacing a photo revokes outstanding grants and invalidates future access.
+
+### Requests and conversations
+- Marriage requests have sender, recipient, state and timestamps; enforce no self-request and define duplicate-active-request uniqueness.
+- Request events are append-oriented history; only the server performs state transitions.
+- A conversation can be created only from a valid mutually accepted request.
+- Conversation membership is explicit; message reads and writes require current membership.
+- Blocks and account/profile suspension are checked on every relevant operation, not only at conversation creation.
+
+### Safety and governance
+- Reports, moderation cases, actions and appeals are separate records with restricted roles.
+- Admin access is permission-scoped and audited; no blanket moderator access to private conversations.
+- Audit events exclude secrets and message contents.
+- Consent records retain purpose, notice version, granted/withdrawn timestamps and source context.
+
+## 3. Referential and deletion rules
+- Auth deletion cascades operational account/profile data only according to the approved deletion workflow.
+- Membership-code tombstone is retained without a personal account link.
+- Identity and verification records follow a separate, jurisdiction-reviewed retention policy; do not cascade raw evidence into long-lived tables.
+- Reports, appeals and audit records may have justified legal/safety retention; use pseudonymization and restricted access where possible.
+- Photo deletion removes storage objects, metadata as policy permits, and all active grants.
+- Conversation/message deletion semantics must be explicit before implementation; do not silently erase evidence needed for a valid safety process.
+
+## 4. Constraints to define before migrations
+1. One profile per account or multiple profiles (default proposal: one).
+2. One permanent membership code per account (implemented in Phase 1).
+3. Maximum active marriage requests per sender/recipient pair and resend cooldown.
+4. Request expiry and terminal-state behavior.
+5. Whether photo access requires a separate explicit grant and its scope/expiry.
+6. Which fields are required for publication, if any, by launch jurisdiction.
+7. Deletion and retention behavior for reports, messages, verification metadata and backups.
+8. Geographic catalogue versioning and country-specific vocabularies.
+9. Whether city-level discovery is available in every launch country.
+10. Moderator and verification role separation.
+
+## 5. Required gates before next migrations
+- Approved field dictionary with purpose, type, nullability, sensitivity and retention.
+- Field-level visibility and role matrix enforced server-side.
+- Final FK/cardinality/delete behavior.
+- RLS positive and negative tests for owner, other member, visitor, approved connection and privileged roles.
+- Private Storage policies and signed URL expiry tests.
+- Shared API DTOs and state transition contracts.
+- CI tests from an empty database.
