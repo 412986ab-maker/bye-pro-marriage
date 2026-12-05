@@ -5,7 +5,8 @@ import { getSupabasePublicConfig } from "../../lib/supabase/config";
 import { createClient } from "../../lib/supabase/server";
 import { signOutAction } from "./actions";
 import { ChangeEmailForm } from "../_components/change-email-form";
-import { CopyMembershipCode } from "../_components/copy-membership-code";\nimport { ProfileEditor } from "./profile-editor";
+import { CopyMembershipCode } from "../_components/copy-membership-code";
+import { ProfileEditor } from "./profile-editor";
 
 type AccountResponse = {
   data?: {
@@ -14,6 +15,14 @@ type AccountResponse = {
       created_at?: string;
     };
     membership_code?: string;
+  };
+  profile?: {
+    display_name: string | null;
+    country_code: string | null;
+    city_name: string | null;
+    profile_status: string;
+    visibility: "private" | "members" | "approved_connections";
+    updated_at: string;
   };
 };
 
