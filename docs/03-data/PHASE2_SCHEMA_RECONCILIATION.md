@@ -2,7 +2,7 @@
 
 Version: 0.1-draft  
 Date: 2026-12-05  
-Status: verified repository-source inventory; design-only; no live database introspection and no migration authorization
+Status: repository inventory and read-only Supabase Preview catalog verified; design-only; no migration authorization
 
 ## 1. Purpose and authority
 
@@ -10,9 +10,9 @@ This document reconciles three different things that must never be conflated:
 
 1. **Physical repository schema** — SQL migrations and Storage policies actually committed on the inspected branch.
 2. **Conceptual target model** — candidate entities and relationships in `DATABASE_ERD.md`, field dictionary and domain contracts.
-3. **Live hosted schema** — the deployed Supabase project's current state, which is not established by reading repository files.
+3. **Live hosted schema** — read-only catalog evidence from the configured Supabase Preview project, checked against the migration chain on 2026-12-05.
 
-For this review, repository files are the evidence source. No claim is made that the hosted Supabase Preview database exactly matches the migration chain. A read-only live catalog inspection is still required before any migration plan is approved.
+The Preview catalog was inspected read-only. Its five public tables, column constraints, RLS state, migration history, bucket definition and policy inventory match the eight repository migrations reviewed here. This is a point-in-time Preview verification, not a Production claim; repeat it before every future migration plan.
 
 This is a reconciliation record, not a schema freeze approval, implementation instruction, migration, or authorization to collect data.
 
@@ -64,6 +64,21 @@ The migrations define or replace:
 
 The migration chain bounds generation/allocation retries and reserves a member code when the account is deleted. The owner account registry uses UUID identity, not email identity.
 
+### 3.4 Read-only Supabase Preview verification — 2026-12-05
+
+The connected Preview project catalog reports the same five public tables and physical columns described above. All five have RLS enabled. The database migration history contains the same eight versions listed in section 2, in the same order.
+
+The live `pg_policies` inventory confirms:
+- `user_accounts`: authenticated owner SELECT only.
+- `membership_codes`: authenticated owner SELECT only.
+- `user_profiles`: authenticated owner SELECT and UPDATE, with ownership enforced in both `USING` and `WITH CHECK`.
+- `platform_owner_registry` and `platform_owner_public_profile`: no row policies are present; RLS is enabled and the repository grants service-role-only access.
+- `storage.objects`: four authenticated owner-path policies for INSERT, SELECT, UPDATE and DELETE; no cross-member read policy.
+
+The live `profile-photos` bucket is private, has a 10 MiB limit and allows JPEG, PNG, WebP and AVIF, matching the migration. The inspected trigger inventory also matches the repository design for account deletion reservation and updated-at triggers on accounts, profiles and the owner public profile.
+
+This verification was read-only. No SQL writes, policy changes, migrations, Storage changes or row-content reads were performed. It does not replace a clean local `supabase db reset` replay or a pre-migration recheck.
+
 ## 4. Physical-to-conceptual mapping
 
 | Conceptual domain/entity | Repository physical evidence | Reconciliation status |
@@ -110,8 +125,8 @@ The private bucket is an owner-only upload/read foundation. It is not a member-f
 ### R-007 — Owner registry must remain outside member discovery
 Owner authority and the official owner-page record are separate from matrimonial member profiles. Their private RLS and service-role-only grants must not be weakened or folded into public discovery. Any future public owner-page projection requires a separate explicit server-side contract.
 
-### R-008 — Hosted schema parity is unverified
-Migration files show intended repository history, not the exact current state of the Supabase Preview project. Before migration planning, capture read-only catalog evidence for tables, columns, constraints, triggers, policies, grants, functions and Storage bucket policies; compare it to a clean local `supabase db reset`. Do not apply, repair or alter the hosted database during this evidence-gathering step.
+### R-008 — Hosted schema parity is verified at a point in time; local replay remains outstanding
+The read-only Supabase Preview catalog and migration history matched the eight repository migrations on 2026-12-05, including tables, columns, constraints, RLS policies and Storage bucket configuration. A clean local `supabase db reset` replay and a pre-change recheck are still required before migration planning. Do not apply, repair or alter the hosted database during evidence gathering.
 
 ## 6. Required canonical ERD structure
 
@@ -132,8 +147,8 @@ No conceptual entity may be promoted to implemented based solely on a Mermaid re
 
 Before a Phase 2 migration plan can be reviewed:
 
-- [ ] Read-only hosted Supabase catalog snapshot captured and compared with repository migrations.
-- [ ] Clean local migration replay result recorded.
+- [x] Read-only Supabase Preview catalog and migration history captured and compared with repository migrations on 2026-12-05.
+- [ ] Clean local migration replay compared with the hosted Preview snapshot.
 - [ ] Physical ERD checked against every migration, trigger, grant, RLS policy and Storage policy.
 - [ ] Conceptual ERD linked to the approved field dictionary and domain contracts.
 - [ ] Country and city catalogue source, localization, update owner and alias strategy approved.
