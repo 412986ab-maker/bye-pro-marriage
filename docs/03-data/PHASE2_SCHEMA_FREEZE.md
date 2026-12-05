@@ -18,9 +18,13 @@ The tested database currently contains only:
 
 All three tables have RLS enabled. There is no public discovery policy, no photo storage policy and no messaging access in Phase 1. The current columns must not be silently treated as the final profile schema.
 
-## 2A. Mandatory field visibility and lifecycle control
+## 2A. Mandatory field visibility, lifecycle and dictionary control
 
-Before finalizing this schema, apply `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md` to every profile, identity, verification, photo, request and conversation field/state. It sets the private-by-default baseline, actor scopes, lifecycle transitions and required negative tests. Any conflict must be resolved in the final decision log before a migration is authorized.
+Before finalizing this schema, apply both:
+- `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md` to every profile, identity, verification, photo, request and conversation field/state. It sets the private-by-default baseline, actor scopes, lifecycle transitions and required negative tests.
+- `docs/03-data/PHASE2_FIELD_DICTIONARY.md` to every proposed field. It requires a documented purpose, type, sensitivity, audience, writer, API projection, retention/deletion rule, country gate and approval record.
+
+Any conflict must be resolved in the final decision log before a migration is authorized. A field absent from the approved dictionary is not permitted in a migration or API DTO.
 
 Country-specific legal, privacy and operational launch approval is governed by `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`. All countries remain unavailable until their own readiness record passes.
 
