@@ -39,7 +39,7 @@ export function buildCorsHeaders(
 
   // Do not keep the SDK's default wildcard. Browser access is exact-origin only.
   headers.delete("Access-Control-Allow-Origin");
-  headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+  headers.set("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
   headers.set(
     "Access-Control-Allow-Headers",
     "authorization, x-client-info, apikey, content-type",
@@ -58,10 +58,6 @@ export function buildCorsHeaders(
 
 export function buildCorsRejectionHeaders(): Headers {
   const headers = new Headers();
-  // This is a best-effort function-level deny origin. The local Kong gateway
-  // may overwrite it with its own permissive CORS header. Security does not rely
-  // on this header: the handler returns 403 before authentication or data access,
-  // while JWT validation and RLS protect every allowed request.
   headers.set("Access-Control-Allow-Origin", "https://cors-denied.invalid");
   headers.set("Vary", "Origin");
   return headers;
