@@ -168,6 +168,17 @@ city_without_country_status="$(
 test "$city_without_country_status" = "400"
 jq -e '.error.code == "COUNTRY_REQUIRED"' "$body_file" >/dev/null
 
+country_removal_status="$(
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"country_code":null}'
+)"
+test "$country_removal_status" = "400"
+jq -e '.error.code == "CITY_MUST_BE_CLEARED"' "$body_file" >/dev/null
+
 method_status="$(
   curl --silent --show-error \
     -X POST -o "$body_file" -w '%{http_code}' "$base_url/me" \
