@@ -249,3 +249,8 @@ This contract is complete only when country policy and staffing are evidenced, d
 ## 15. Private media and case-scoped evidence linkage
 
 Apply `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` to profile photos and media delivery. A report or moderation assignment does not create general gallery access. If a specific photo is necessary evidence for an assigned case, the evidence-access policy must separately authorize that exact resource, purpose and reviewer, record the access and respect the evidence retention/deletion rules. Moderator, support and owner roles have no routine access to private member galleries.
+
+
+## 16. Reports and evidence retention dependency
+
+Report metadata, attachments, moderator notes, actions, appeals and audit events follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. A valid scoped legal hold may preserve only the identified records; it does not authorize broad moderator access or indefinite retention of all account data. Country-specific retention and appeal timelines remain open until approved.
