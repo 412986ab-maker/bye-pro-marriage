@@ -13,7 +13,7 @@ This document is the mandatory design gate between the tested Phase 1 identity f
 The tested database currently contains only:
 
 - `user_accounts`: Auth UUID, private account status and timestamps.
-- `membership_codes`: permanent unique `MRG-XXXX-XXXX` identifier, owner reference and reserved tombstone state.
+- `membership_codes`: permanent unique numeric member identifier `MRG-NNNN-NNNN` (with the reserved platform-owner exception `MRG-PRO-0000`), owner reference and reserved tombstone state.
 - `user_profiles`: minimal owner profile with `display_name`, `country_code char(2)`, `city_name`, `profile_status`, `visibility` and timestamps.
 
 All three tables have RLS enabled. There is no public discovery policy, no photo storage policy and no messaging access in Phase 1. The current columns must not be silently treated as the final profile schema.
