@@ -94,7 +94,7 @@ export default async function AccountPage() {
     <main className="account-page site-shell">
       <header className="account-header">
         <a className="brand" href="/">
-          <span className="brand-mark">MRG</span>
+          <span className="brand-mark" aria-hidden="true">م</span>
           <span className="brand-name">
             <strong>ميثاق للزواج</strong>
             <small>مساحة حسابك</small>
