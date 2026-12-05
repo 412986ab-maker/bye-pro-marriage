@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
+import 'password_visibility_field.dart';
 
 enum AuthMode { login, register, recover }
 
@@ -62,7 +63,6 @@ class _AuthScreenState extends State<AuthScreen> {
           email,
           redirectTo: AppConfig.authRedirectUrl,
         );
-        // Keep the response neutral to avoid revealing registered addresses.
         _showMessage(
           'إذا كان البريد مؤهلاً للاستعادة، ستصلك رسالة برابط آمن. '
           'افتح الرابط من هذا الهاتف لإعادة تعيين كلمة المرور.',
@@ -73,7 +73,6 @@ class _AuthScreenState extends State<AuthScreen> {
           password: password,
           emailRedirectTo: AppConfig.authRedirectUrl,
         );
-
         if (response.session == null) {
           _showMessage(
             'إذا كان العنوان صالحاً للتسجيل، ستصلك رسالة تأكيد. '
@@ -83,10 +82,7 @@ class _AuthScreenState extends State<AuthScreen> {
           _showMessage('تم إنشاء الحساب. جارٍ فتح مساحة حسابك.');
         }
       } else {
-        await auth.signInWithPassword(
-          email: email,
-          password: password,
-        );
+        await auth.signInWithPassword(email: email, password: password);
         _showMessage('تم تسجيل الدخول.');
       }
     } on AuthException {
@@ -99,13 +95,17 @@ class _AuthScreenState extends State<AuthScreen> {
         isError: true,
       );
     } catch (_) {
-      _showMessage(
-        'تعذّر الاتصال بخدمة الحساب. حاول مجدداً لاحقاً.',
-        isError: true,
-      );
+      _showMessage('تعذّر الاتصال بخدمة الحساب. حاول مجدداً لاحقاً.', isError: true);
     } finally {
       if (mounted) setState(() => _pending = false);
     }
+  }
+
+  String? _validatePassword(String? value) {
+    if ((value ?? '').length < 12) {
+      return 'يجب ألا تقل كلمة المرور عن 12 حرفاً.';
+    }
+    return null;
   }
 
   @override
@@ -155,10 +155,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           SizedBox(height: 3),
                           Text(
                             'علاقة تبدأ بالوضوح',
-                            style: TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: AppColors.muted, fontSize: 11),
                           ),
                         ],
                       ),
@@ -222,38 +219,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18),
                           if (!_isRecover) ...[
-                            const Text(
-                              'كلمة المرور',
-                            style: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: true,
-                            autofillHints: _isRegister
-                                ? const [AutofillHints.newPassword]
-                                : const [AutofillHints.password],
-                            decoration: const InputDecoration(
-                              hintText: '12 حرفاً على الأقل',
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (value) {
-                              if ((value ?? '').length < 12) {
-                                return 'يجب ألا تقل كلمة المرور عن 12 حرفاً.';
-                              }
-                              return null;
-                            },
-                          ),
-                          if (_isRegister) ...[
                             const SizedBox(height: 18),
                             const Text(
-                              'تأكيد كلمة المرور',
+                              'كلمة المرور',
                               style: TextStyle(
                                 color: AppColors.ink,
                                 fontSize: 12,
@@ -261,20 +230,36 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _confirmationController,
-                              obscureText: true,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                              ),
-                              validator: (value) {
-                                if (value != _passwordController.text) {
-                                  return 'كلمتا المرور غير متطابقتين.';
-                                }
-                                return null;
-                              },
+                            PasswordVisibilityField(
+                              controller: _passwordController,
+                              autofillHints: _isRegister
+                                  ? const [AutofillHints.newPassword]
+                                  : const [AutofillHints.password],
+                              hintText: '12 حرفاً على الأقل',
+                              validator: _validatePassword,
                             ),
-                          ],
+                            if (_isRegister) ...[
+                              const SizedBox(height: 18),
+                              const Text(
+                                'تأكيد كلمة المرور',
+                                style: TextStyle(
+                                  color: AppColors.ink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              PasswordVisibilityField(
+                                controller: _confirmationController,
+                                autofillHints: const [AutofillHints.newPassword],
+                                validator: (value) {
+                                  if (value != _passwordController.text) {
+                                    return 'كلمتا المرور غير متطابقتين.';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ],
                           ],
                           if (_message != null) ...[
                             const SizedBox(height: 16),
