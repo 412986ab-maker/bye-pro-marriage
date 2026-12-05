@@ -209,3 +209,8 @@ Every request, acceptance, decline, withdrawal, conversation read and message se
 ## 12. Independent photo consent
 
 Photo and private-field sharing are governed by `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. Sending, receiving or accepting a marriage request, creating a conversation or exchanging messages does not grant access to any photo or private profile field. The owner must explicitly select the media and recipient and confirm a separate sharing action. A message requesting photos is not a grant. Every media read re-checks current grant, block and policy state.
+
+
+## 13. Requests and conversation data lifecycle dependency
+
+Request events, conversation membership, messages and attachments must follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Their deletion, de-identification, export and legal-hold effects remain explicit decisions; do not infer cascade behavior or retention periods from account deletion.
