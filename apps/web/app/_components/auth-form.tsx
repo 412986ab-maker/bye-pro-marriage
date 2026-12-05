@@ -152,6 +152,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           {isRegister ? "تسجيل الدخول" : "إنشاء حساب"}
         </Link>
       </p>
+      {!isRegister ? (
+        <p className="auth-switch">
+          <Link href="/forgot-password">نسيت كلمة المرور؟</Link>
+        </p>
+      ) : null}
 
       <p className="auth-footnote">
         رمز العضوية للتعريف بالحساب فقط، وليس كلمة مرور أو وسيلة دخول. التحقق من

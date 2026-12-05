@@ -3,10 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
 
 function safeNextPath(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
     return "/account";
   }
-  return value;
+
+  try {
+    const base = "https://same-origin.invalid";
+    const target = new URL(value, base);
+    if (target.origin !== base) return "/account";
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return "/account";
+  }
 }
 
 export async function GET(request: NextRequest) {

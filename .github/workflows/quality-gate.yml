@@ -52,6 +52,10 @@ jobs:
           test -f apps/web/app/register/page.tsx
           test -f apps/web/app/login/page.tsx
           test -f apps/web/app/account/page.tsx
+          test -f apps/web/app/forgot-password/page.tsx
+          test -f apps/web/app/reset-password/page.tsx
+          test -f apps/web/app/_components/forgot-password-form.tsx
+          test -f apps/web/app/_components/reset-password-form.tsx
           test -f apps/web/app/_components/change-email-form.tsx
           test -f apps/web/app/auth/callback/route.ts
           test -f apps/web/proxy.ts

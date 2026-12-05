@@ -8,7 +8,7 @@ Arabic-first Next.js website with cookie-backed Supabase Auth.
 - React 19.3.1
 - TypeScript
 - `@supabase/ssr` 0.12.7
-- `@supabase/supabase-js` 2.122.1
+- `@supabase/supabase-js` 2.120.0
 - Centralized CSS design tokens in `app/globals.css`
 
 ## Local setup
@@ -24,7 +24,9 @@ npm run dev
 Routes:
 - `/register` — email/password registration with confirmation email.
 - `/login` — email/password sign-in.
-- `/account` — cookie-authenticated account page; obtains the current account only from the shared Edge Function.
+- `/account` — cookie-authenticated account page; obtains the current account only from the shared Edge Function and can request an email change through Supabase Auth.
+- `/forgot-password` — sends a neutral password-recovery response and a time-limited reset link.
+- `/reset-password` — requires a verified recovery session before accepting a new password.
 
 The auth callback is `/auth/callback`. For local use, add this redirect to the local Supabase Auth redirect allowlist.
 
