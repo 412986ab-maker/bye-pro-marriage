@@ -38,7 +38,7 @@ class LandingScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(15),
                             ),
                             child: const Text(
-                              'MRG',
+                              'م',
                               style: TextStyle(
                                 color: AppColors.surface,
                                 fontSize: 12,
@@ -52,7 +52,7 @@ class LandingScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'منصة الزواج',
+                                'ميثاق للزواج',
                                 style: TextStyle(
                                   color: AppColors.ink,
                                   fontSize: 15,
