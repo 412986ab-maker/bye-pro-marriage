@@ -237,6 +237,61 @@ owner_profile_status="$(
 test "$owner_profile_status" = "200"
 jq -e '.data.profile.display_name == "Member Test"' "$body_file" >/dev/null
 
+# Account status is changed only with the local service-role key. The API itself
+# still receives the ordinary member bearer token and must enforce the gate.
+set_account_status() {
+  local next_status="$1"
+  curl --silent --show-error --fail-with-body \
+    -X PATCH "$API_URL/rest/v1/user_accounts?id=eq.$test_user_id" \
+    -H "apikey: $SERVICE_ROLE_KEY" \
+    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+    -H "Content-Type: application/json" \
+    -H "Prefer: return=minimal" \
+    --data "$(jq -n --arg status "$next_status" '{account_status:$status}')" >/dev/null
+}
+
+set_account_status restricted
+restricted_read_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$restricted_read_status" = "200"
+restricted_write_status="$(
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"display_name":"Must Not Change"}'
+)"
+test "$restricted_write_status" = "403"
+jq -e '.error.code == "PROFILE_UPDATE_NOT_ALLOWED"' "$body_file" >/dev/null
+
+set_account_status suspended
+suspended_write_status="$(
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"display_name":"Must Still Not Change"}'
+)"
+test "$suspended_write_status" = "403"
+jq -e '.error.code == "PROFILE_UPDATE_NOT_ALLOWED"' "$body_file" >/dev/null
+
+set_account_status closed
+closed_read_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$closed_read_status" = "403"
+jq -e '.error.code == "ACCOUNT_ACCESS_DISABLED"' "$body_file" >/dev/null
+set_account_status active
+
 method_status="$(
   curl --silent --show-error \
     -X POST -o "$body_file" -w '%{http_code}' "$base_url/me" \
