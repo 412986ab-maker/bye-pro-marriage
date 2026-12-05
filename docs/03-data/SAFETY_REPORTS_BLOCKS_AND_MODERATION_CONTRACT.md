@@ -254,3 +254,8 @@ Apply `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` to profile photos and media 
 ## 16. Reports and evidence retention dependency
 
 Report metadata, attachments, moderator notes, actions, appeals and audit events follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. A valid scoped legal hold may preserve only the identified records; it does not authorize broad moderator access or indefinite retention of all account data. Country-specific retention and appeal timelines remain open until approved.
+
+
+## 17. Notification and audit controls
+
+Safety notifications must follow `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`: no reporter identity, evidence, private narratives or internal investigation details in push payloads. Moderator/case access, block/restriction changes and exceptional reads must be covered by `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`, with case-scoped authority and no broad audit browsing.
