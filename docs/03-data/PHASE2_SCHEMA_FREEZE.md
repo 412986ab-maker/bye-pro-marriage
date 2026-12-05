@@ -208,3 +208,10 @@ The contract is design-only: it authorizes no migration, verification endpoint, 
 `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` is a required design companion before proposing safety-domain schema or API work. It defines reporter confidentiality, block enforcement, case-scoped evidence access, proportionate restrictions, appeals and audit requirements.
 
 No report, block, case, evidence, restriction or appeal migration/endpoint/UI is authorized until country-specific categories and notice rules, moderator staffing, evidence/retention/deletion/legal-hold policy, restriction authority/expiry, appeals, block effects on existing requests/conversations and operational escalation are approved. A report is not an automatic finding; AI triage cannot independently impose severe penalties.
+
+
+## 13. Privacy, consent and media-grant freeze gate
+
+`PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` is a required companion to this freeze. Before schema/API/UI work, decide field-level audiences, per-photo versus collection scope, grant expiry/renewal/revocation, signed URL versus proxy delivery, download expectations, consent evidence, moderation, retention/deletion, backups, residency and legal hold.
+
+No cross-member Storage SELECT policy, public bucket, media metadata/grant/consent migration, signed-media route or proxy endpoint is authorized by this contract. The existing private owner-only Storage policy remains the baseline. A marriage request or acceptance never implies photo consent.
