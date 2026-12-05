@@ -239,3 +239,8 @@ Future anti-abuse controls must be enforced server-side and derive actor identit
 ## 14. Authentication and session boundary
 
 Every protected route validates the provider session and derives the Auth UUID server-side. Client-supplied subject, role, MFA flag, verification flag or membership code is never authoritative. Sensitive routes re-check current account state and required assurance. Apply `../04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`; do not add custom recovery/session routes before provider behavior and policy are approved.
+
+
+## 15. Lifecycle mutation boundary
+
+Future lifecycle mutations must be explicit server-side commands, not generic row updates. Derive actor from validated JWT, validate current/expected state and resource scope, re-evaluate policy and country gates, apply idempotency/concurrency controls, and emit minimized audit events. Apply `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`; no lifecycle endpoint is authorized by this reference.
