@@ -86,3 +86,6 @@ python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2
 
 
 مرجع حقوق البيانات والتصدير والتصحيح والحذف والاحتفاظ والنسخ الاحتياطية والاستثناءات القانونية: `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. لا تُفترض مدد احتفاظ أو مهلة استجابة قبل اعتمادها لكل دولة وفئة بيانات.
+
+
+مرجع الإشعارات الموحدة وتفضيلاتها وحماية محتوى شاشة القفل: `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`. مرجع سجل التدقيق والموافقات وإصدارات الإشعارات والسحب: `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. الوثيقتان حوكميتان ولا تفعّلان جمع رموز الأجهزة أو إرسال الإشعارات أو التقاط الموافقات.
