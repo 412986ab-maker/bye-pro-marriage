@@ -63,3 +63,10 @@
 The normative design is `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`. Reports are allegations for review, not automatic findings. Reporter identity and case evidence are confidential; moderator access is assigned-case-only, least-privilege and audited. Blocks are enforced server-side across all relevant resource operations and suppress future discovery/new interactions in both directions. The effect on existing requests and conversations remains an explicit open decision (D-019).
 
 No AI-only signal may independently impose a severe or consequential penalty. Owner status does not grant routine access to reports, identity evidence, private photos or messages. Do not collect report evidence or enable moderator operations until country-specific legal, staffing, retention, appeal, escalation and security controls are approved.
+
+
+## Privacy fields and media capabilities
+
+The normative contract is `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. Private-by-default and field-level allowlists apply to every profile response. A marriage request is not consent to photos. Cross-member media access requires an exact server-authorized grant and a current check of account, profile, moderation, block and country policy.
+
+Keep Storage private and owner-scoped. Never add broad authenticated read policies or public object URLs to enable sharing. A signed URL is a bearer capability until expiry; use a per-read authorization gateway if immediate revocation is required. Keep signing secrets server-only and exclude URLs/object secrets from logs.
