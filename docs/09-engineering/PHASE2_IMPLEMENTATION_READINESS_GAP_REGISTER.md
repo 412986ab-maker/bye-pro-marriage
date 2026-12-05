@@ -164,3 +164,10 @@ Do not claim these capabilities or alter hosted Auth configuration until provide
 `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` reconciles conceptual account and profile states and separates them from verification, media, request and conversation lifecycles. Current documentation does not prove implementation of state-transition services, immutable review snapshots, review queues, account restriction matrices, deletion workers, cross-domain side effects or full audit coverage.
 
 No status schema, endpoints, jobs or UI should be added until open decisions (including D-019) are resolved and the final ERD/field dictionary/API contract is approved.
+
+
+## 16. Verified lifecycle schema/API reconciliation
+
+Inspection of the initial migration confirms the current constrained account states are `active/restricted/suspended/closed`, while profile states are `draft/pending_review/published/hidden/suspended`. The conceptual lifecycle target includes additional states not represented in the current schema. The current API only reads account/membership/profile and updates owner profile basics; no review/publication/deletion orchestration was found in the inspected Edge Function.
+
+This is a documented gap, not permission to extend the schema. Any future migration must include a backward-compatible data mapping, client/API versioning, rollback plan and approved ERD. Until then, preserve the existing physical constraints and do not surface proposed states as implemented UI.
