@@ -7,9 +7,9 @@ The first versioned function is `api-v1`. It intentionally exposes only:
 - `GET /functions/v1/api-v1/me`
 - `GET /functions/v1/api-v1/me/membership-code`
 
-Both endpoints require a valid Supabase Auth user JWT. They use the request-scoped `ctx.supabase` client from `@supabase/server`, so the existing PostgreSQL RLS policies apply to every query.
+Both endpoints require a valid Supabase Auth user access token. The handler verifies the token with `supabase.auth.getUser(accessToken)`, then creates a per-request Supabase JS client that forwards that exact token to Postgres. Existing PostgreSQL RLS policies apply to every query.
 
-The function does not create a service-role/admin client, does not accept caller-supplied account IDs, and does not expose the private owner registry or owner profile.
+The function does not create a service-role/admin client, does not accept caller-supplied account IDs, and does not expose the private owner registry or owner profile. It uses `SUPABASE_PUBLISHABLE_KEY` or `SUPABASE_ANON_KEY` only as the project API key; authorization comes from the caller's validated access token.
 
 Unsupported endpoints return `404`; unsupported methods return `405`. No registration, profile editing, search, marriage request, messaging or owner-console route is considered implemented yet.
 

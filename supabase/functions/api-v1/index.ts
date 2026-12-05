@@ -1,5 +1,7 @@
-import { createSupabaseContext } from "npm:@supabase/server@1.10.0";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import {
+  createClient,
+  type SupabaseClient,
+} from "npm:@supabase/supabase-js@2.120.0";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 
 import {
@@ -38,6 +40,38 @@ function unavailable(requestId: string, cors: Headers | null): Response {
     requestId,
     cors,
   );
+}
+
+function getBearerToken(request: Request): string | null {
+  const authorization = request.headers.get("Authorization");
+  if (!authorization) return null;
+
+  const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
+  return match?.[1] ?? null;
+}
+
+function createUserScopedClient(
+  accessToken: string,
+): UserScopedSupabase | null {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const publishableKey =
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
+    Deno.env.get("SUPABASE_ANON_KEY");
+
+  if (!supabaseUrl || !publishableKey) return null;
+
+  return createClient(supabaseUrl, publishableKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  });
 }
 
 async function loadAccount(supabase: UserScopedSupabase, accountId: string) {
@@ -110,17 +144,51 @@ Deno.serve(async (request: Request): Promise<Response> => {
     );
   }
 
-  const { data: context, error: authError } = await createSupabaseContext(
-    request,
-    { auth: "user" },
+  const accessToken = getBearerToken(request);
+  if (!accessToken) {
+    return errorResponse(
+      401,
+      "UNAUTHENTICATED",
+      "A valid signed-in session is required.",
+      requestId,
+      cors,
+    );
+  }
+
+  const supabase = createUserScopedClient(accessToken);
+  if (!supabase) {
+    console.error("api-v1 Supabase environment is incomplete", {
+      hasUrl: Boolean(Deno.env.get("SUPABASE_URL")),
+      hasPublishableKey: Boolean(
+        Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
+          Deno.env.get("SUPABASE_ANON_KEY")
+      ),
+    });
+    return errorResponse(
+      503,
+      "SERVICE_CONFIGURATION_ERROR",
+      "The account service is temporarily unavailable.",
+      requestId,
+      cors,
+    );
+  }
+
+  // Ask Supabase Auth to validate the supplied access token with the Auth service.
+  // The same token remains attached to every Postgres request, so database RLS
+  // scopes reads to this user. Never use email or client-provided account IDs.
+  const { data: authData, error: authError } = await supabase.auth.getUser(
+    accessToken,
   );
 
-  if (authError || !context) {
-    console.error("api-v1 auth context rejected", {
-      code: authError?.code ?? "NO_CONTEXT",
-      message: authError?.message ?? "Authenticated context was not created.",
-      status: authError?.status ?? 401,
+  if (authError || !authData.user) {
+    const status = authError?.status ?? 401;
+    console.error("api-v1 access token validation failed", {
+      code: authError?.code ?? "NO_AUTH_USER",
+      status,
     });
+
+    if (status >= 500) return unavailable(requestId, cors);
+
     return errorResponse(
       401,
       "UNAUTHENTICATED",
@@ -130,27 +198,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     );
   }
 
-  // The Auth JWT subject is the authoritative, immutable account UUID.
-  // Never derive authorization from an email, display name, user metadata or membership code.
-  const accountId = typeof context.jwtClaims?.sub === "string"
-    ? context.jwtClaims.sub
-    : null;
-
-  if (!accountId) {
-    console.error("api-v1 JWT subject missing", {
-      claimKeys: Object.keys(context.jwtClaims ?? {}),
-    });
-    return errorResponse(
-      401,
-      "UNAUTHENTICATED",
-      "A valid signed-in session is required.",
-      requestId,
-      cors,
-    );
-  }
+  const accountId = authData.user.id;
 
   if (route === "/me/membership-code") {
-    const membership = await loadMembershipCode(context.supabase, accountId);
+    const membership = await loadMembershipCode(supabase, accountId);
 
     if (membership.failed) return unavailable(requestId, cors);
     if (!membership.row) {
@@ -171,8 +222,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   const [account, membership] = await Promise.all([
-    loadAccount(context.supabase, accountId),
-    loadMembershipCode(context.supabase, accountId),
+    loadAccount(supabase, accountId),
+    loadMembershipCode(supabase, accountId),
   ]);
 
   if (account.failed || membership.failed) return unavailable(requestId, cors);

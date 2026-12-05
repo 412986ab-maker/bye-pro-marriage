@@ -133,7 +133,22 @@ method_status="$(
 )"
 test "$method_status" = "405"
 
-unknown_status="$(
+missing_token_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY"
+)"
+test "$missing_token_status" = "401"
+
+invalid_token_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer invalid-test-token"
+)"
+test "$invalid_token_status" = "401"
+
+unknown_status="
   curl --silent --show-error \
     -o "$body_file" -w '%{http_code}' "$base_url/owner/console" \
     -H "apikey: $PUBLISHABLE_KEY" \
@@ -155,4 +170,4 @@ if grep -qi '^access-control-allow-origin: \*' "$headers_file"; then
   exit 1
 fi
 
-echo "API integration passed: /me, /me/membership-code, 405, 404 and exact-origin CORS."
+echo "API integration passed: authenticated member reads, missing/invalid token rejection, 405, 404 and exact-origin CORS."

@@ -6,9 +6,9 @@ The website (Next.js) and Android application (Flutter) must call the same versi
 
 ## 2. Proposed deployment boundary
 - Supabase Auth issues access tokens.
-- Supabase Edge Functions host the shared server-side API. The local `api-v1` function uses Supabase's request-scoped `@supabase/server` context.
-- The implemented member routes use `auth: 'user'` and a caller-scoped `ctx.supabase` client. PostgreSQL RLS remains the row-level authorization boundary.
-- The current function does not instantiate a service-role/admin client and does not need a service-role key.
+- Supabase Edge Functions host the shared server-side API. Each `api-v1` request creates a fresh, user-scoped `@supabase/supabase-js` client using the caller's bearer token.
+- The implemented member routes validate the bearer token with `supabase.auth.getUser(accessToken)` against the Supabase Auth service, then use that same token in the request-scoped Postgres client. PostgreSQL RLS remains the row-level authorization boundary.
+- The current function does not instantiate a service-role/admin client and does not need a service-role key. The publishable key (or legacy anon key) only identifies the project; the user's access token provides the database role and row-level identity.
 - Service-role/secret keys must never be shipped to browser/mobile clients. Any future privileged function must independently validate identity, role, purpose, ownership, block state and consent, and emit audit events.
 - Public client access to profile, verification, photos, requests and messages is denied until the corresponding endpoint and policy are implemented.
 - API responses use explicit DTO projections; never serialize whole database rows.
