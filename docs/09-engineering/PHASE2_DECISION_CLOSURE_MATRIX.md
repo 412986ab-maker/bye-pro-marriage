@@ -1,0 +1,80 @@
+# PHASE 2 — DECISION CLOSURE MATRIX
+
+Date: 2026-12-05  
+Status: governance tracker; no product, legal, privacy or security decision is implied by this document.
+
+## 1. Purpose and rules
+
+This matrix consolidates the open decisions that block Phase 2 schema, API, collection or feature activation. It is an index and closure checklist, not a substitute for the owning contract or a decision-log approval.
+
+Rules:
+- Do not infer an approval from documentation, CI success, a technical preference or silence.
+- Do not invent country laws, age thresholds, retention periods, timeouts, rate limits, provider coverage, staffing or appeal deadlines.
+- A decision closes only when its exact scope, rationale, evidence, accountable approvers and consequences are recorded in `docs/01-foundation/DECISION_LOG.md`, and all affected contracts/field dictionary/ERD/API are reconciled.
+- If a required country, provider, operational owner or legal source is unknown, keep the affected country/feature fail-closed.
+- No migration, endpoint, UI, SDK, telemetry or collection is authorized by this matrix.
+
+## 2. Blocking decision clusters
+
+| Cluster | Open decision IDs | Required decision scope | Required evidence / review | Blocks |
+|---|---|---|---|---|
+| Marriage requests and conversations | D-018, D-019 | Expiry; active limits and rate limits; duplicate/opposite-direction requests; cooldown and re-request; pending and accepted request effects; existing conversation/message behavior under block, restriction, suspension, closure and deletion | Product + privacy/legal + security + engineering; explicit transition matrix and race/replay implications | Request/conversation schema, mutations, UI, messaging |
+| Message, evidence and audit retention | D-020, D-039 | Category-specific retention/deletion, backups, legal hold, provider deletion, export, country-specific rights and response duties | Country legal/privacy review; processor and backup evidence; operational ownership; restore/replay design | Message/report collection, retention jobs, deletion claims, audit/consent storage |
+| Photo and private-field sharing | D-021, D-034, D-067 | Whether grants are offered; audience and resource scope; expiry/revocation; delivery and download behavior; controlled geography source and legacy city mapping | Product/privacy/security review; lawful basis and consent; delivery threat model; approved catalogue source, aliases and loss-aware backfill | Cross-member media, visibility expansion, city_id migration |
+| Moderator and safety operations | D-022, D-029 | Exceptional content access; report categories; evidence handling; staffing and language coverage; restrictions; appeals; emergency escalation; owner break-glass and oversight | Country-specific legal/operational evidence; separation of duties; case-scoped access and audit review | Reports, evidence intake, moderator console, enforcement |
+| Verification and identity data | D-025 | Any exception to not retaining raw identity documents, full DOB or biometric templates | Demonstrated legal necessity; data minimization; isolation/access; retention/deletion; privacy/security approval | Identity evidence storage or collection beyond approved minimum |
+| Abuse and fraud signals | D-051 | Signal sources, reliability, thresholds, telemetry scope, human review and retention | Threat model, false-positive/bias assessment, privacy/legal approval, operational appeal capability | Risk telemetry, scoring, anti-abuse enforcement |
+| Authentication and account recovery | D-056 | Token/session policy, MFA assurance, recovery and attempt limits | Supabase/provider behavior verified; security review; web/Android cross-client tests | Hosted Auth changes, privileged step-up and new recovery flows |
+| Account/profile lifecycle | D-061, D-062, D-064 | Exact states and restricted capabilities; closure/deletion sequence; edits during review; published-version behavior; appeals; compatibility and rollback | Product/security/privacy/legal approval; mapping of existing physical states; ERD/API/client compatibility; concurrency and rollback tests | Lifecycle migrations, review/publish/delete services and UI |
+| Geography and schema migration | D-067, D-069 | Country/city catalogue, localization, update owner, aliases, legacy mapping, hosted/local parity and rollback | Approved authoritative catalogue; unmatched-value handling; pre-change hosted recheck; clean local replay; compatibility and rollback evidence | Any Phase 2 migration plan |
+
+## 3. Cross-contract dependencies
+
+The following dependencies must be checked together; closing one decision does not silently close another:
+
+1. D-019 must be reconciled across request/conversation, safety/block, account/profile lifecycle, media grants, notifications and data-rights contracts.
+2. D-020 and D-039 must align across messages, reports, media, notifications, consent, audit, processors and backups.
+3. D-021 and D-034 must align with field-level visibility, explicit consent, grant revocation, block checks and the actual media delivery guarantee.
+4. D-022 and D-029 must align with case-scoped access, evidence storage, moderator staffing, audit oversight and appeals.
+5. D-061/D-062/D-064 must align with physical database states, conceptual lifecycle, API versioning, client compatibility and deletion semantics.
+6. D-067/D-069 must be closed before proposing a city-catalogue or other Phase 2 schema migration.
+
+## 4. Evidence required to close a decision
+
+For each decision-log entry, record:
+- exact decision text and bounded scope (country, feature, data category and actor);
+- alternatives considered and reason for selection;
+- authoritative source or operational evidence, with date and reviewer where applicable;
+- explicit product, privacy/legal, security and engineering approvals as relevant;
+- effects on field dictionary, lifecycle/visibility matrix, ERD, API/OpenAPI, tests and user notices;
+- unresolved exceptions and fail-closed behavior;
+- migration compatibility, rollback and deployment gate where schema/runtime changes are later proposed.
+
+A decision may be marked partially resolved only if the remaining scope is explicit and still blocks the affected feature. Do not relabel an open decision as approved merely because a generic contract exists.
+
+## 5. Current safe implementation boundary
+
+CI run 47568525488 proves the current committed migration chain can be replayed on a clean local Supabase stack and its existing pgTAP/API checks pass. It does not close any row in this matrix, approve a launch country, prove Production parity, or authorize Phase 2 data collection.
+
+Until the relevant decision cluster is closed:
+- preserve the current physical schema and owner-only photo Storage policies;
+- keep discovery, publication, verification, requests, conversations, messaging, reports and cross-member media sharing unimplemented;
+- keep countries/features unassessed or disabled unless independently approved;
+- continue only documentation, source inspection and non-sensitive engineering verification.
+
+## 6. Owning references
+
+- `docs/01-foundation/DECISION_LOG.md`
+- `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`
+- `docs/03-data/PHASE2_FIELD_DICTIONARY.md`
+- `docs/03-data/PHASE2_SCHEMA_FREEZE.md`
+- `docs/03-data/PHASE2_SCHEMA_RECONCILIATION.md`
+- `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md`
+- `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`
+- `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`
+- `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`
+- `docs/03-data/IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md`
+- `docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`
+- `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`
+- `docs/04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`
+- `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`
