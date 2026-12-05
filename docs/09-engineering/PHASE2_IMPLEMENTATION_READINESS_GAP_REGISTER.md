@@ -129,3 +129,10 @@ Repository evidence:
 - There is no approved media metadata/grant/consent migration or member-facing sharing flow.
 
 Do not close the media-access gap or authorize implementation from documentation alone. Decisions remain open for field audiences, grant scope/expiry, signed URL versus proxy, download expectations, consent evidence, moderation, retention/deletion, residency and legal hold. Preserve the private owner-only Storage baseline.
+
+
+## 11. Data rights and retention contract review
+
+`docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md` defines the future access/export/correction/deletion and retention boundary. The current API has no rights-request workflow, export generator, deletion orchestration, legal-hold API or deletion replay process. General governance documentation is not implementation evidence.
+
+Do not close this gap or create retention jobs until country-specific rights, category schedules, provider deletion, backup expiry/replay, legal-hold authority and domain deletion semantics are approved and tested.
