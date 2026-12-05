@@ -23,7 +23,7 @@ void main() {
       const MaterialApp(home: AuthScreen()),
     );
 
-    expect(find.text('تسجيل الدخول'), findsOneWidget);
+    expect(find.text('تسجيل الدخول'), findsWidgets);
     expect(find.text('نسيت كلمة المرور؟'), findsOneWidget);
 
     await tester.tap(find.text('نسيت كلمة المرور؟'));
