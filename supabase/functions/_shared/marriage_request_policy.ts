@@ -4,6 +4,8 @@ export type ExistingPairRequest = Readonly<{
   senderId: string;
   recipientId: string;
   state: RequestState;
+  /** Required for declined/expired records so the pair cooldown can be evaluated safely. */
+  terminalAt?: string | null;
 }>;
 
 export type RequestCreationInput = Readonly<{
@@ -33,6 +35,7 @@ export type RequestCreationDecision =
 
 /** Approved product policy: no numeric request cap; each request expires after 30 days. */
 export const MARRIAGE_REQUEST_TTL_DAYS = 30;
+export const MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -67,6 +70,29 @@ export function evaluateRequestCreation(
       reason: "PAIR_ALREADY_PENDING",
       existingDirection: pending.senderId === input.senderId ? "outgoing" : "incoming",
     };
+  }
+
+  const pairCooldownRecords = input.existingRequests.filter((request) =>
+    (request.senderId === input.senderId && request.recipientId === input.recipientId) ||
+    (request.senderId === input.recipientId && request.recipientId === input.senderId)
+  ).filter((request) => request.state === "declined" || request.state === "expired");
+
+  let latestCooldownAt = Number.NEGATIVE_INFINITY;
+  for (const request of pairCooldownRecords) {
+    if (!request.terminalAt) {
+      return { allowed: false, reason: "POLICY_UNAVAILABLE" };
+    }
+    const terminalTime = Date.parse(request.terminalAt);
+    if (!Number.isFinite(terminalTime) || terminalTime > now.getTime()) {
+      return { allowed: false, reason: "POLICY_UNAVAILABLE" };
+    }
+    latestCooldownAt = Math.max(latestCooldownAt, terminalTime);
+  }
+
+  const pairCooldownMs = MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS * DAY_MS;
+  if (latestCooldownAt !== Number.NEGATIVE_INFINITY &&
+      now.getTime() - latestCooldownAt < pairCooldownMs) {
+    return { allowed: false, reason: "COOLDOWN_ACTIVE" };
   }
 
   return {
