@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(27);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -125,6 +125,103 @@ select is(
      and mc.reserved_at is not null),
   1, 'Deleted account leaves its membership code permanently reserved'
 );
+
+
+-- Deterministically exercise the collision-retry path. The first candidate is
+-- an existing code; the second is a fresh code generated before replacing the
+-- helper for this isolated test transaction.
+create temporary table phase1_collision_candidate(code text) on commit drop;
+insert into phase1_collision_candidate(code)
+values (public.generate_membership_code());
+create temporary sequence phase1_collision_attempts start 1;
+
+create or replace function public.generate_membership_code()
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $
+declare
+  attempt_no bigint;
+  result text;
+begin
+  attempt_no := nextval('pg_temp.phase1_collision_attempts'::regclass);
+  if attempt_no = 1 then
+    select mc.code into result
+      from public.membership_codes mc
+     order by mc.created_at, mc.id
+     limit 1;
+  else
+    select candidate.code into result
+      from pg_temp.phase1_collision_candidate candidate
+     limit 1;
+  end if;
+  return result;
+end;
+$;
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at
+) values (
+  '10000000-0000-4000-8000-000000000003',
+  'authenticated', 'authenticated', 'phase1-user-three@example.invalid', '',
+  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+  now(), now()
+);
+
+select is(
+  (select mc.code
+     from public.membership_codes mc
+    where mc.account_id = '10000000-0000-4000-8000-000000000003'),
+  (select candidate.code from phase1_collision_candidate candidate),
+  'Concurrent-code collision retries and assigns a fresh unique code'
+);
+
+-- A failure after account/profile inserts must roll back the entire Auth signup.
+create or replace function public.generate_membership_code()
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $
+begin
+  raise exception 'phase1_forced_generator_failure';
+end;
+$;
+
+do $
+begin
+  begin
+    insert into auth.users (
+      id, aud, role, email, encrypted_password,
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      created_at, updated_at
+    ) values (
+      '10000000-0000-4000-8000-000000000004',
+      'authenticated', 'authenticated', 'phase1-user-four@example.invalid', '',
+      now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+      now(), now()
+    );
+    raise exception 'expected signup trigger failure did not occur';
+  exception when others then
+    if sqlerrm <> 'phase1_forced_generator_failure' then
+      raise;
+    end if;
+  end;
+end;
+$;
+
+select is((select count(*)::int from auth.users
+  where id = '10000000-0000-4000-8000-000000000004'), 0,
+  'Failed signup rolls back the Auth user row');
+select is((select count(*)::int from public.user_accounts
+  where id = '10000000-0000-4000-8000-000000000004'), 0,
+  'Failed signup rolls back the application account row');
+select is((select count(*)::int from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000004'), 0,
+  'Failed signup rolls back the profile row');
 
 select * from finish();
 rollback;
