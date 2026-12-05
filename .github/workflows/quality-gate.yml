@@ -2,8 +2,9 @@ name: Repository Quality Gate
 
 on:
   pull_request:
+    branches: [main]
   push:
-    branches: [main, "implementation/**"]
+    branches: [main]
 
 permissions:
   contents: read
