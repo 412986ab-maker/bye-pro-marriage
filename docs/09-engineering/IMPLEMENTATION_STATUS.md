@@ -304,3 +304,12 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - فُحص catalog مشروع Supabase Preview للقراءة فقط بتاريخ 2026-12-05؛ الجداول الخمسة وRLS والسياسات ومخزن الصور وسجل migrations تطابق ملفات SQL الثمانية في الفرع. لم تُفحص Production، ولم يُسجّل بعد replay محلي نظيف.
 - لم تُنشأ migrations أو endpoints أو واجهات، ولم تُغيّر سياسات Storage أو RLS، ولم يُشغّل CI أو APK.
 
+## تغطية اختبارات مخزن الصور الخاص — 2026-12-05
+
+- أضيفت 4 assertions إلى `supabase/tests/identity_and_rls.test.sql`، وأصبح عددها المخطط 55 بدلاً من 51.
+- تغطي الاختبارات خصوصية bucket `profile-photos` وحد الحجم وأنواع MIME، وعدد سياسات المالك الأربع، وربط كل سياسة بـ`auth.uid()` ومسار المالك والـbucket، وعدم وجود سياسة للـanon.
+- تمت مطابقة تعبيرات هذه assertions باستعلام قراءة فقط على Supabase Preview وكانت النتائج: bucket match = 1، owner policies = 4، جميعها owner-scoped = true، وسياسات anon = 0.
+- لم يتم تشغيل pgTAP أو `supabase db reset` محلياً في هذه الجولة؛ الاختبارات مضافة لكنها غير مثبتة بالتنفيذ بعد.
+- تم توسيع push trigger في quality gate ليشمل `implementation/**` مستقبلاً. لم يظهر Workflow run للفرع الحالي؛ لا نعلن نجاح CI.
+- لا APK build أو artifact في workflow.
+
