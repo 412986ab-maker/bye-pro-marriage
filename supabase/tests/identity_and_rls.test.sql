@@ -140,7 +140,7 @@ returns text
 language plpgsql
 volatile
 set search_path = ''
-as $
+as $$
 declare
   attempt_no bigint;
   result text;
@@ -158,7 +158,7 @@ begin
   end if;
   return result;
 end;
-$;
+$$;
 
 insert into auth.users (
   id, aud, role, email, encrypted_password,
@@ -185,13 +185,13 @@ returns text
 language plpgsql
 volatile
 set search_path = ''
-as $
+as $$
 begin
   raise exception 'phase1_forced_generator_failure';
 end;
-$;
+$$;
 
-do $
+do $$
 begin
   begin
     insert into auth.users (
@@ -211,7 +211,7 @@ begin
     end if;
   end;
 end;
-$;
+$$;
 
 select is((select count(*)::int from auth.users
   where id = '10000000-0000-4000-8000-000000000004'), 0,
