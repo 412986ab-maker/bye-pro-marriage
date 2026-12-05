@@ -1,0 +1,199 @@
+# MARRIAGE REQUEST & CONVERSATION SECURITY CONTRACT
+
+Version: 0.1-draft  
+Status: mandatory product/security design contract; not an implementation or migration authorization  
+Scope: shared backend used by the Arabic web platform and Android application
+
+## 1. Authority and invariants
+
+This contract is subordinate to the country launch gate, profile visibility/lifecycle matrix, Phase 2 field dictionary, schema freeze and shared API contract. If rules conflict, implementation is blocked until the decision log resolves the conflict.
+
+Non-negotiable invariants:
+
+1. A marriage request is a consent request, not a chat invitation.
+2. A conversation does not exist until the server has committed a valid acceptance by the request recipient.
+3. No client, moderator UI or ordinary owner UI may create a conversation or choose its participants.
+4. Authenticated identity comes only from the verified JWT subject. Sender, actor and participant identities are never trusted from request JSON.
+5. Every operation re-evaluates account eligibility, profile discoverability, jurisdiction feature gate, block state and current request/conversation state.
+6. Unknown, unavailable or errored policy/country gates fail closed. Do not fall back to permissive defaults.
+7. Web and Android use the same versioned API, DTOs, state transitions and authorization rules.
+
+## 2. Marriage-request state machine
+
+Allowed states:
+
+- `pending`: created by the server after all creation checks pass.
+- `accepted`: recipient accepted while the request was pending; terminal.
+- `declined`: recipient declined while pending; terminal.
+- `withdrawn`: sender withdrew while pending; terminal.
+- `expired`: trusted server process expired the request under a future approved expiry policy; terminal.
+
+Allowed transitions:
+
+| Current state | Command | Authorized actor | Next state |
+|---|---|---|---|
+| none | create | authenticated sender | pending |
+| pending | accept | recipient only | accepted |
+| pending | decline | recipient only | declined |
+| pending | withdraw | sender only | withdrawn |
+| pending | expire | trusted expiry worker only | expired |
+| terminal | any transition | nobody | denied |
+
+Rules:
+
+- No self-request.
+- Sender and recipient are derived/validated server-side. Recipient must resolve to a currently discoverable, eligible profile; do not accept arbitrary account IDs as a way to address hidden accounts.
+- The recipient cannot accept or decline a request they sent. The sender cannot accept or decline their own outgoing request.
+- The sender cannot withdraw after any terminal transition.
+- A terminal request is immutable. Never reopen or mutate its terminal state; any later request is a new resource subject to the unresolved duplicate/cooldown policy.
+- Only a trusted server workflow can set `expired`. Clients cannot supply expiry timestamps or set state fields.
+- Acceptance is a single atomic transition. A repeated identical command with the same idempotency key returns the original outcome; a conflicting replay returns a generic conflict without changing state.
+- Concurrent accept/decline/withdraw/expire attempts must produce at most one committed terminal transition.
+- All state changes use server timestamps and append-only transition events. Clients cannot backdate, reorder or delete events.
+
+## 3. Request creation gate
+
+Before creating a request, the backend must verify all of the following in one authoritative operation:
+
+- Valid authenticated session and active account.
+- Sender and recipient are distinct.
+- Recipient profile is published, discoverable and eligible for the sender under the current policy.
+- Both accounts pass required verification/age eligibility and country launch/feature gates.
+- Neither account is suspended or subject to a restriction that prohibits requests.
+- No block exists in either direction.
+- No applicable safety hold or policy denial exists.
+- Request rate/duplicate policy is configured and available.
+- Any required consent/notice version is current.
+
+If a required check cannot be completed, deny creation without exposing hidden-account existence or the internal reason. Do not create a partial request.
+
+The following are intentionally NOT assigned defaults: duplicate-request behavior, maximum active requests, per-period rate limits, cooldown after decline/withdrawal, and whether a request may be re-sent after decline. Until product/security/legal approval defines them, request creation remains disabled in the affected flow. Do not invent numbers or durations.
+
+## 4. Conversation creation and membership
+
+- A conversation is created server-side only as part of the successful, atomic `pending → accepted` transition.
+- The conversation must be uniquely linked to the accepted request. The transaction must guarantee one conversation at most for that request, including retries and concurrent requests.
+- There is no public/client `POST /conversations` or equivalent create endpoint.
+- The participant set is exactly the sender and recipient from the accepted request. It is immutable; no client may add, remove or replace participants.
+- The acceptance response may return a conversation reference only after the transaction commits.
+- A failed conversation write must roll back the acceptance transition, or use an equally strong transactional/outbox design that cannot leave an accepted request without its required conversation.
+- A conversation is not evidence of consent to reveal photos, contact details or any field outside the separately approved grant policy.
+
+## 5. Read and send authorization
+
+Every conversation list, conversation read, message list, message send, attachment read and notification deep-link resolution must re-check:
+
+1. Verified JWT subject is one of the immutable participants.
+2. Account is currently allowed to use the relevant feature.
+3. Neither participant is blocked from the other under the current block policy.
+4. The conversation has not been restricted, closed or placed on a safety/legal hold.
+5. Country/jurisdiction policy and feature gate are available and permit the operation.
+6. The requested resource belongs to that conversation and is within its approved lifecycle.
+
+The server derives message sender identity from the JWT subject. Reject client-supplied sender, owner, participant, role, delivery/read timestamp or moderation status fields. Message mutations must be bounded, validated, rate-limited and idempotent where retries can duplicate effects.
+
+A notification is only a pointer to re-authorize the resource. It must not contain private message text or grant access by itself.
+
+## 6. Blocks, restrictions and suspension
+
+- A block is mutual for interaction: suppress discovery and prevent new requests in both directions.
+- Pending requests involving a newly blocked pair must no longer be actionable. The exact terminal state/event and user-facing wording require product approval; do not silently label it declined.
+- An existing conversation between a newly blocked pair must become unavailable for new reads/sends according to a defined policy gate. Whether it is hidden, read-only, or closed is a decision required before implementation.
+- Restricted accounts follow an explicit capability matrix. A generic `restricted=true` flag is insufficient.
+- Suspended accounts cannot discover profiles, create requests, accept/decline/withdraw requests or send messages. Treatment of existing conversations, evidence preservation and appeal access must follow the approved suspension policy.
+- Reinstatement never replays queued sends or automatically restores revoked access without a fresh authorization check.
+- Deletion/closure must not cascade-delete legally required audit evidence or silently retain message content forever. The retention/legal-hold decision governs each data class.
+
+## 7. Privacy, enumeration and API errors
+
+- Hidden, unpublished, suspended or otherwise undiscoverable accounts must not be confirmable through request endpoints.
+- Use a generic not-found/denied response where revealing resource existence is unsafe. Keep external status and response shape consistent for equivalent hidden/ineligible cases.
+- Do not return private profile fields, partner preferences, verification evidence, risk scores, block reasons, reporter identity or internal policy signals.
+- Error messages must not disclose whether a target account exists, is blocked, is suspended, has a pending request or failed a country gate.
+- Apply per-account and risk-aware rate limiting. Do not rely on IP alone to identify a member.
+- Responses are no-store and include a server request ID, not sensitive policy details.
+
+## 8. Audit and moderator boundary
+
+Append-only server audit/event records must capture request creation and transitions, conversation creation, authorization denials that indicate abuse, block/restriction changes, exceptional access and administrative actions. Store actor/resource/purpose/request IDs, policy version and server timestamp; do not copy message bodies, passwords, tokens or identity documents into audit metadata.
+
+Moderators have no routine access to conversation content. Any exceptional access requires a documented legal/safety purpose, case assignment, least-privilege scope, time-bounded approval, separate audit event and review. Platform-owner status alone does not grant routine message browsing. AI signals may prioritize a case but cannot independently grant content access or impose a consequential sanction.
+
+## 9. Proposed API surface — not yet implemented
+
+These routes are design proposals only and must remain unavailable until all gates are approved and tested:
+
+- `POST /marriage-requests` — create a request; actor derived from JWT; recipient resolved only through an eligible discovery target.
+- `GET /me/marriage-requests` — list only the caller's incoming/outgoing requests with bounded cursor pagination.
+- `POST /marriage-requests/{request_id}/accept` — recipient-only atomic acceptance and server-side conversation creation.
+- `POST /marriage-requests/{request_id}/decline` — recipient-only terminal decline.
+- `POST /marriage-requests/{request_id}/withdraw` — sender-only withdrawal while pending.
+- `GET /me/conversations` — conversations where JWT subject is an active participant.
+- `GET /conversations/{conversation_id}/messages` — participant-only bounded message projection.
+- `POST /conversations/{conversation_id}/messages` — participant-only send; sender derived from JWT.
+
+There must be no client conversation-creation endpoint. The route catalogue, request/response schemas, status mapping and idempotency behavior must be reflected in the shared OpenAPI 3.1 document before client work. These proposals do not authorize exposing IDs or enabling endpoints now.
+
+## 10. Required security and concurrency test matrix
+
+Positive tests:
+
+- Eligible sender creates one request to an eligible published recipient.
+- Only recipient can accept or decline.
+- Only sender can withdraw a pending request.
+- Successful acceptance creates exactly one conversation with exactly two immutable participants.
+- Both participants can read/send while all gates remain valid.
+- Same idempotency key replay returns the same committed result without duplicates.
+
+Negative tests:
+
+- Anonymous request and every anonymous read/send.
+- Self-request; sender attempts accept/decline; recipient attempts withdraw.
+- Unrelated third member reads conversation/messages or sends into it.
+- Client spoofs sender, recipient, actor, participant list, status, timestamps or conversation ID.
+- Hidden/draft/unpublished profile, unverified/ineligible account, unapproved country, unavailable country policy service.
+- Block in either direction; restricted or suspended sender/recipient.
+- Terminal-state replay, conflicting idempotency key, duplicate create, expired request and stale notification link.
+- Direct client conversation creation and participant mutation.
+- Moderator without assignment; assigned moderator attempting routine message browsing.
+- Resource-ID enumeration across unrelated accounts.
+
+Concurrency/replay tests must race accept vs decline, accept vs withdraw, duplicate accepts, duplicate create, and concurrent conversation creation. Assert exactly one terminal transition, no orphan accepted request, no duplicate conversation and no unauthorized disclosure. Tests must run against clean local database state and authenticated API sessions for at least three unrelated users.
+
+## 11. Decisions required before schema/API implementation
+
+The following decisions remain open and must be recorded in the decision log with product, privacy/legal, security and engineering approval:
+
+1. Request expiry duration and whether expiry is enabled in the first release.
+2. Maximum active incoming/outgoing requests and rate-limit thresholds.
+3. Duplicate request policy, including same pair and opposite-direction requests.
+4. Cooldown after decline, withdrawal, expiry or block removal.
+5. Whether a new request is permitted after a decline or withdrawal.
+6. Whether acceptance is always a single explicit recipient action; no partial/conditional acceptance is assumed.
+7. Exact behavior for pending requests when either member blocks the other.
+8. Existing conversation behavior after block: hidden, read-only or closed.
+9. Existing request/conversation behavior during restriction, suspension, account closure and deletion.
+10. Message retention, attachment retention, deletion, legal hold, backup replay and export rules by jurisdiction.
+11. Whether photo grants are available only after mutual acceptance, and their scope, expiry and revocation.
+12. Message attachment types, size limits, scanning, reporting and exceptional review process.
+13. Notification content and privacy-safe preview behavior.
+14. Exceptional moderator access criteria, approver roles, duration and appeal/review mechanism.
+
+Until these decisions are approved, the safe state is: no request creation, no conversation creation, no message endpoint, no new domain migration and no collection of request/message fields. Existing account/profile functionality remains separate.
+
+## 12. Release gate
+
+Before enabling any request or conversation feature:
+
+- [ ] All decisions in Section 11 are resolved and logged.
+- [ ] Field dictionary rows for every stored field are approved.
+- [ ] Final ERD and lifecycle matrix match this contract.
+- [ ] Shared API and OpenAPI DTOs are versioned and reviewed.
+- [ ] RLS and server authorization enforce every actor/state rule.
+- [ ] Country feature gates fail closed and are tested under timeout/error.
+- [ ] Positive, negative, race and replay tests pass from a clean database.
+- [ ] Privacy/legal review and country launch gate are complete.
+- [ ] Moderator access and audit design are independently reviewed.
+- [ ] Web and Android consume the same API contract.
+
+Documentation completion is not feature completion or production approval.
