@@ -237,3 +237,11 @@ Verification metadata and any exceptionally approved identity evidence must foll
 ## 17. Fraud and impersonation dependency
 
 Identity misuse, duplicate evidence and impersonation triage follow `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. Verification provider output remains evidence input, not a guilt or fraud verdict. Shared devices, networks, VPNs, travel or privacy choices alone must not establish identity fraud or trigger consequential penalties. Identity decisions remain country-aware and appealable.
+
+
+
+## 18. Selected identity-document verification policy — D-025 (2026-12-06)
+
+The product requires a photo of an official identity document and verification of the relevant identity/age data before any feature that requires verified identity/age is enabled. Prefer provider-side document processing with a minimal result returned to Mithaq; do not retain raw document images in Mithaq storage by default. Do not collect biometric templates or facial-recognition embeddings as a default step. If a provider or country requires Mithaq to retain a raw document, collection remains disabled until a separate documented necessity, isolation, access, retention, deletion and appeal approval exists. Provider output is evidence input only; the platform's server-side country/feature policy makes the eligibility decision.
+
+No identity document may be collected until provider coverage, country law, cross-border processing, contract/security review, human review, appeal and retention/deletion behavior are evidenced. This is not permission to add an upload flow or provider integration.
