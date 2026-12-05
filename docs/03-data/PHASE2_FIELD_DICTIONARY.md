@@ -191,3 +191,14 @@ Specific prohibitions:
 - Never expose message content through discovery/profile DTOs or routine audit metadata.
 - Never add a client-writable conversation participant list or conversation-create field.
 - Do not collect or persist request/message data until the unresolved decisions in the contract are approved.
+
+## 13. Profile publication and discovery field gate
+
+The lifecycle, publication gates, discovery query constraints, DTO boundaries and required tests are defined in `PROFILE_PUBLICATION_AND_DISCOVERY_CONTRACT.md`.
+
+Candidate fields such as publication state, review snapshot/version, country-feature policy version, discovery cursor metadata and profile projection references are not approved columns. Each needs an individual field record under Section 2. In particular:
+- No profile field is discoverable by default.
+- Publication state and verification/eligibility outcomes are server-owned.
+- Search DTOs must never expose Auth UUID, membership code, contact details, private preferences, identity evidence or internal risk signals.
+- Discovery telemetry and profile-version history remain uncollected until purpose and retention are approved.
+- The current free-form city field is not interchangeable with a controlled city catalogue identifier.
