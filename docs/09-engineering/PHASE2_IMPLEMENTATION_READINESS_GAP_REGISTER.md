@@ -176,9 +176,14 @@ This is a documented gap, not permission to extend the schema. Any future migrat
 
 `docs/03-data/PHASE2_SCHEMA_RECONCILIATION.md` records the eight migration files present on the inspected branch and separates repository physical schema from conceptual entities and unverified hosted state. It identifies the owner registry/public-page tables and private profile-photo bucket omitted from the abbreviated initial schema inventory, plus the unresolved free-form city-to-catalogue migration.
 
-This is documentation evidence only. A read-only Supabase Preview catalog and migration-history inspection on 2026-12-05 matched the eight repository migrations, including five public tables, RLS policies, owner-only Storage policies and the private photo bucket. A clean local migration replay, future pre-migration recheck, data backfill, compatibility and rollback review remain outstanding. No Phase 2 domain gap is closed by this evidence.
+This is documentation and verification evidence, not Phase 2 feature implementation. A read-only Supabase Preview catalog and migration-history inspection on 2026-12-05 matched the eight repository migrations, including five public tables, RLS policies, owner-only Storage policies and the private photo bucket. A clean local migration replay passed in CI run 47568525488 (commit `0a8669207d51a70a6914a6c82db5c1dc69e4a51e`). Future pre-migration recheck, data backfill, compatibility and rollback review remain outstanding. Production parity remains unverified. No Phase 2 domain gap is closed by this evidence.
 
 ## 18. Storage policy regression coverage
 
-Four pgTAP assertions now cover the private `profile-photos` bucket configuration, exact owner-policy count, owner-path predicates and absence of anonymous policies. The corresponding read-only Preview catalog expression returned the expected values on 2026-12-05. These assertions have not yet been executed through `supabase test db`; clean local migration replay and pgTAP execution remain open. No member-to-member photo sharing is implemented or authorized.
+Four pgTAP assertions cover the private `profile-photos` bucket configuration, exact owner-policy count, owner-path predicates and absence of anonymous policies. The corresponding read-only Preview catalog expression returned the expected values on 2026-12-05. The full 55-assertion pgTAP identity/RLS suite passed in CI run 47568525488 after a clean local migration replay. No member-to-member photo sharing is implemented or authorized.
 
+
+
+## 19. Current CI verification evidence — 2026-12-05
+
+GitHub Actions run [47568525488](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47568525488), commit `0a8669207d51a70a6914a6c82db5c1dc69e4a51e`, completed successfully across all five jobs: repository, API, web, Android and database. The database job completed a clean local Supabase migration replay, pgTAP identity/RLS tests and authenticated Edge Function integration. Android analyze/tests and web type-check/build passed. No APK was packaged or uploaded. This is CI evidence for this commit only; it does not close any Phase 2 product-domain gap, certify Production, or authorize deployment/hosted schema changes.
