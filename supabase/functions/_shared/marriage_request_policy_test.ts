@@ -1,6 +1,7 @@
 import {
   evaluateRequestCreation,
   MARRIAGE_REQUEST_TTL_DAYS,
+  MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS,
   type RequestCreationInput,
 } from "./marriage_request_policy.ts";
 
@@ -71,4 +72,69 @@ Deno.test("terminal requests do not block a new request", () => {
     existingRequests: [{ senderId: "member-a", recipientId: "member-b", state: "declined" }],
   }, now);
   if (!result.allowed) throw new Error(`Terminal request incorrectly blocked creation: ${result.reason}`);
+});
+
+
+Deno.test("declined and expired requests impose the approved 30-day pair cooldown in either direction", () => {
+  for (const state of ["declined", "expired"] as const) {
+    const result = evaluateRequestCreation({
+      ...base,
+      existingRequests: [{
+        senderId: "member-b",
+        recipientId: "member-a",
+        state,
+        terminalAt: "2026-12-01T00:00:00.000Z",
+      }],
+    }, now);
+    if (!result.allowed && result.reason !== "COOLDOWN_ACTIVE") {
+      throw new Error(`Expected pair cooldown for ${state}, received ${result.reason}`);
+    }
+    if (result.allowed) throw new Error(`Expected pair cooldown for ${state}`);
+  }
+});
+
+Deno.test("pair cooldown expires exactly after 30 days", () => {
+  const boundary = new Date("2026-12-31T00:00:00.000Z");
+  const result = evaluateRequestCreation({
+    ...base,
+    existingRequests: [{
+      senderId: "member-a",
+      recipientId: "member-b",
+      state: "declined",
+      terminalAt: "2026-12-01T00:00:00.000Z",
+    }],
+  }, boundary);
+  if (!result.allowed) throw new Error(`Expected cooldown to expire after ${MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS} days, received ${result.reason}`);
+});
+
+Deno.test("withdrawal and block terminal states do not invent a pair cooldown", () => {
+  for (const state of ["withdrawn", "blocked"] as const) {
+    const result = evaluateRequestCreation({
+      ...base,
+      existingRequests: [{
+        senderId: "member-a",
+        recipientId: "member-b",
+        state,
+        terminalAt: "2026-12-05T00:00:00.000Z",
+      }],
+    }, now);
+    if (!result.allowed) throw new Error(`Unexpected cooldown after ${state}: ${result.reason}`);
+  }
+});
+
+Deno.test("missing or invalid terminal timestamp fails closed", () => {
+  for (const terminalAt of [null, "not-a-date", "2026-12-07T00:00:00.000Z"]) {
+    const result = evaluateRequestCreation({
+      ...base,
+      existingRequests: [{
+        senderId: "member-a",
+        recipientId: "member-b",
+        state: "declined",
+        terminalAt,
+      }],
+    }, now);
+    if (result.allowed || result.reason !== "POLICY_UNAVAILABLE") {
+      throw new Error(`Expected fail-closed policy result, received ${JSON.stringify(result)}`);
+    }
+  }
 });
