@@ -150,8 +150,8 @@ The private bucket is an owner-only upload/read foundation. It is not a member-f
 ### R-007 — Owner registry must remain outside member discovery
 Owner authority and the official owner-page record are separate from matrimonial member profiles. Their private RLS and service-role-only grants must not be weakened or folded into public discovery. Any future public owner-page projection requires a separate explicit server-side contract.
 
-### R-008 — Hosted schema parity is verified at a point in time; local replay remains outstanding
-The read-only Supabase Preview catalog and migration history matched the eight repository migrations on 2026-12-05, including tables, columns, constraints, RLS policies and Storage bucket configuration. A clean local `supabase db reset` replay and a pre-change recheck are still required before migration planning. Do not apply, repair or alter the hosted database during evidence gathering.
+### R-008 — Hosted schema parity is verified at a point in time; clean local replay passed
+The read-only Supabase Preview catalog and migration history matched the eight repository migrations on 2026-12-05, including tables, columns, constraints, RLS policies and Storage bucket configuration. A clean local `supabase db reset` replay, the pgTAP identity/RLS suite and the authenticated Edge Function integration test passed in GitHub Actions run [47568525488](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47568525488), commit `0a8669207d51a70a6914a6c82db5c1dc69e4a51e`. This validates the committed migration chain in the CI local stack only; it does not prove Production parity or authorize hosted changes. Do not apply, repair or alter the hosted database during evidence gathering.
 
 ## 6. Required canonical ERD structure
 
@@ -173,7 +173,7 @@ No conceptual entity may be promoted to implemented based solely on a Mermaid re
 Before a Phase 2 migration plan can be reviewed:
 
 - [x] Read-only Supabase Preview catalog and migration history captured and compared with repository migrations on 2026-12-05.
-- [ ] Clean local migration replay compared with the hosted Preview snapshot.
+- [x] Clean local migration replay completed successfully in CI run 47568525488; hosted Preview remains a point-in-time read-only comparison.
 - [ ] Physical ERD checked against every migration, trigger, grant, RLS policy and Storage policy.
 - [ ] Conceptual ERD linked to the approved field dictionary and domain contracts.
 - [ ] Country and city catalogue source, localization, update owner and alias strategy approved.
