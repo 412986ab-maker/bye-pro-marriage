@@ -232,3 +232,8 @@ No hosted owner provisioning, owner console or production activation is authoriz
 ## Audit and consent boundary
 
 All privileged owner/control-plane actions must follow `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. The owner control plane must not treat a platform-owner role as blanket access to audit content, member consent evidence, private photos, identity evidence or conversations. Each exceptional read/action requires a distinct capability, purpose, scope, approval where required and auditable outcome.
+
+
+## Session and recovery dependency
+
+Owner authentication, MFA assurance, step-up, session revocation and loss-of-factor recovery must conform to `../04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`. Email control or a membership code never grants owner authority. No support bypass or owner transfer is allowed outside a separately reviewed and audited procedure.
