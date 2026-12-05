@@ -263,3 +263,11 @@ The candidate field inventory must be read alongside `PHASE2_SCHEMA_RECONCILIATI
 
 A candidate field or entity in this dictionary is not implemented merely because it appears here. No proposed field may be added to a migration, API DTO, analytics event, log or client form until its full record and approvals are complete. The Supabase Preview catalog and migration history were checked read-only on 2026-12-05 and matched the eight committed migrations. This is point-in-time Preview evidence, not Production parity; repeat the check before any migration.
 
+
+
+
+## Selected field privacy and geography policy — D-034 / D-067 (2026-12-06)
+
+Every member-visible field must have an explicit field-level audience allowlist, with private as the default. Supported audience options are private, verified eligible members, and a member with whom the owner has a mutually accepted marriage request, but only where the individual field classification allows that audience. Identity documents, full birth date, contact details, credentials, reports, risk indicators, moderation notes and internal/system fields are non-shareable and cannot be overridden by a user setting. The field dictionary must explicitly mark non-shareable fields and permitted audiences; a generic profile visibility flag is not sufficient.
+
+Nationality and residence are separate concepts and must never be inferred from each other, IP address or device locale. Country/city values are to use a controlled, localized catalogue with stable identifiers and aliases. The authoritative catalogue provider, licence, update owner and legacy city mapping are not yet selected; do not add city identifiers or migrate free-form values until those are documented and a loss-aware backfill/rollback plan is approved.
