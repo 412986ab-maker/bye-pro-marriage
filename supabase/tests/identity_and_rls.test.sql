@@ -29,7 +29,7 @@ insert into auth.users (
 select is((
   select count(*)::int
     from public.membership_codes
-   where code = 'MRG-BYPR-1111'
+   where code = 'MRG-BYPR-2222'
      and account_id is null
      and code_status = 'reserved'
      and reserved_at is not null
@@ -422,7 +422,7 @@ update public.membership_codes
    set account_id = '10000000-0000-4000-8000-000000000003',
        code_status = 'active',
        reserved_at = null
- where code = 'MRG-BYPR-1111'
+ where code = 'MRG-BYPR-2222'
    and account_id is null
    and code_status = 'reserved';
 
@@ -441,7 +441,7 @@ select is((select account_id::text from public.platform_owner_registry),
   'Platform ownership is bound to the stable account UUID');
 select is((select code from public.membership_codes
   where account_id = '10000000-0000-4000-8000-000000000003'),
-  'MRG-BYPR-1111', 'Owner receives the reserved distinctive membership code');
+  'MRG-BYPR-2222', 'Owner receives the reserved distinctive membership code');
 select is((select display_title from public.platform_owner_public_profile),
   'مالك ومدير المنصة', 'Owner receives a dedicated official page profile');
 select is((select email from auth.users
