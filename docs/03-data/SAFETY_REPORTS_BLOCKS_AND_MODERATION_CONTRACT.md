@@ -259,3 +259,8 @@ Report metadata, attachments, moderator notes, actions, appeals and audit events
 ## 17. Notification and audit controls
 
 Safety notifications must follow `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`: no reporter identity, evidence, private narratives or internal investigation details in push payloads. Moderator/case access, block/restriction changes and exceptional reads must be covered by `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`, with case-scoped authority and no broad audit browsing.
+
+
+## 18. Abuse and fraud policy dependency
+
+Use `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md` for threat taxonomy, signal reliability, proportionate enforcement, human review, anti-report-abuse safeguards and appeals. A report count, allegation, shared IP/device or AI score is not proof and must not independently trigger a consequential penalty. This linkage does not create operational moderation or risk-scoring capability.
