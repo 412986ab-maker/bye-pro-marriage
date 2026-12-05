@@ -204,7 +204,7 @@ Candidate fields such as publication state, review snapshot/version, country-fea
 - The current free-form city field is not interchangeable with a controlled city catalogue identifier.
 
 
-## 12. Identity and age-verification contract linkage
+## 14. Identity and age-verification contract linkage
 
 The normative workflow boundary is defined in `IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md`. This dictionary remains the approval surface for every proposed verification field.
 
@@ -218,37 +218,37 @@ Before any verification field is collected or persisted, its record must specify
 Do not add full date of birth, document number/images, biometric template or raw provider payload to the general account/profile domain by default. The new contract is design-only and does not approve any field or collection.
 
 
-## 13. Safety reports, blocks and moderation linkage
+## 15. Safety reports, blocks and moderation linkage
 
 The normative workflow boundary is `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`. This document does not approve physical fields or evidence collection.
 
 Every proposed report, block, case, restriction, appeal, evidence and audit field must specify purpose, sensitivity, country scope, authorized writer/reader, member-safe projection, retention/deletion/legal-hold behavior and whether it contains third-party personal data. Reporter identity, moderator notes, evidence references and internal risk signals are never discovery/member DTO fields. Do not add report narratives or evidence to general profile/chat tables by default.
 
 
-## 14. Privacy and media-access grant linkage
+## 16. Privacy and media-access grant linkage
 
 The normative boundary is `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. This dictionary remains the only approval surface for proposed field, consent and media metadata.
 
 Any audience, consent, photo metadata or grant field must define purpose, exact resource scope, sensitivity, country/feature gate, owner/server writer, authorized reader, member-safe DTO, audit behavior, retention/deletion and revocation semantics. No field may imply that publication or marriage-request acceptance grants photo access. Signed URLs and raw object keys are capabilities/secrets and must never be stored in member-facing fields, analytics or logs.
 
 
-## 15. Data rights and retention linkage
+## 17. Data rights and retention linkage
 
 Every field approved in this dictionary must link to `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md` and specify retention start/trigger, deletion or de-identification behavior, export eligibility, correction authority, processor copies, backup expiry/replay and legal-hold scope. Missing retention/deletion decisions block collection and migration.
 
 
-## 16. Notifications, consent and audit linkage
+## 18. Notifications, consent and audit linkage
 
 Notification endpoint/preferences/outbox fields and audit/consent ledger fields are governed by `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. No device token, preference, consent, notification, audit or outbox field is approved for collection by these references alone. Each candidate field needs purpose, sensitivity, actor/writer, readers, country scope, DTO projection, retention/deletion and access audit.
 
 
-## 17. Abuse, fraud and platform-integrity linkage
+## 19. Abuse, fraud and platform-integrity linkage
 
 The normative boundary is `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. No risk score, device fingerprint, behavioral telemetry, reputation field, model output or enforcement field is approved by this reference. Every future signal/evidence field requires source, purpose, reliability, country scope, sensitivity, access, member-safe projection, correction/appeal, retention/deletion and audit definition before schema approval.
 
-## 12. Physical-schema reconciliation note — 2026-12-05
+## 20. Physical-schema reconciliation note — 2026-12-05
 
 The candidate field inventory must be read alongside `PHASE2_SCHEMA_RECONCILIATION.md`. Repository migrations currently establish a free-form `user_profiles.city_name` (not `city_id`), a single profile-level `visibility` value (not per-field visibility), and only the physical account/profile states documented in the initial migration. The owner registry and owner public-page tables also exist physically, while the conceptual photo metadata/grant entities do not.
 
-A candidate field or entity in this dictionary is not implemented merely because it appears here. No proposed field may be added to a migration, API DTO, analytics event, log or client form until its full record and approvals are complete. Live hosted schema parity remains unverified.
+A candidate field or entity in this dictionary is not implemented merely because it appears here. No proposed field may be added to a migration, API DTO, analytics event, log or client form until its full record and approvals are complete. The Supabase Preview catalog and migration history were checked read-only on 2026-12-05 and matched the eight committed migrations. This is point-in-time Preview evidence, not Production parity; repeat the check before any migration.
 
