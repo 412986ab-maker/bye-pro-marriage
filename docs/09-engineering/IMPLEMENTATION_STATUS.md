@@ -466,3 +466,13 @@ The product owner delegated selection of appropriate defaults for the 17 Phase 2
 - Product-policy selection is not runtime implementation. Country-specific legal evidence, providers, staffing, retention schedules, backup/restore behavior, field-by-field mapping, capability tests and fresh schema parity/rollback evidence remain blockers.
 - No migrations, endpoints, UI, SDKs, telemetry, provider connections, deletion jobs, device-token collection, member-data collection or hosted Supabase changes were made. No APK was packaged, PR opened, merge performed or deployment made.
 - Documentation commits in this reconciliation have not been validated by a new CI run. Earlier CI run 243 remains evidence only for its recorded code commit, not these later documentation commits.
+
+
+## Phase 2 — بدء التنفيذ بعد اعتماد مالك المنتج (2026-12-06)
+
+- اعتمد مالك المنتج السياسات الأساسية للقرارات D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067 وD-069.
+- أضيفت وحدة سياسة خادمية نقية `supabase/functions/_shared/marriage_request_policy.ts`: لا تفرض سقفاً عددياً، تمنع وجود طلب معلّق مكرر بين الطرفين بأي اتجاه، وتحدد انتهاء الطلب بعد 30 يوماً، وتغلق عند غياب السياسة أو الأهلية أو وجود حظر/تهدئة.
+- أضيفت اختبارات Deno للوحدة وربطت في Quality Gate. هذه وحدة سياسة فقط؛ لم تُوصل بمسار API أو قاعدة البيانات، ولا تنشئ طلبات فعلية.
+- لم تتغير قاعدة البيانات المستضافة، ولم تُنشأ migrations أو endpoints أو واجهات Phase 2، ولم تُجمع بيانات أعضاء.
+- حالة الاختبارات: يُنتظر التحقق من CI على commit التنفيذ؛ لا يُعلن نجاح قبل ظهور نتيجة GitHub Actions.
+- تبقى بوابات القانون، مزود التحقق/الإشعارات، فريق الإشراف، الاحتفاظ والنسخ الاحتياطية، كتالوج المدن وتطابق المخطط قبل التفعيل.
