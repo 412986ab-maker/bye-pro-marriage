@@ -28,6 +28,7 @@ jobs:
           set -euo pipefail
           test -f README.md
           test -f docs/01-foundation/PROJECT_MASTER_PLAN.md
+          test -f docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md
           test -f docs/04-security/SECURITY_ARCHITECTURE.md
           test -f supabase/config.toml
           test -f supabase/migrations/20261205000100_initial_identity_and_profiles.sql

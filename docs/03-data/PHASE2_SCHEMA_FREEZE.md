@@ -22,6 +22,8 @@ All three tables have RLS enabled. There is no public discovery policy, no photo
 
 Before finalizing this schema, apply `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md` to every profile, identity, verification, photo, request and conversation field/state. It sets the private-by-default baseline, actor scopes, lifecycle transitions and required negative tests. Any conflict must be resolved in the final decision log before a migration is authorized.
 
+Country-specific legal, privacy and operational launch approval is governed by `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`. All countries remain unavailable until their own readiness record passes.
+
 ## 3. Reconciliation decisions required
 
 ### 3.1 Geographic catalogue

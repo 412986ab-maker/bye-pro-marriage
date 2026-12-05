@@ -75,3 +75,6 @@ python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2
 
 
 مرجع بيانات المرحلة الثانية: `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md`، وهو تصميم فقط ولا يسمح بإنشاء migrations قبل اعتماد بوابة تجميد المخطط.
+
+
+إتاحة المنصة في كل بلد تخضع لبوابة جاهزية مستقلة قبل التسجيل أو نشر الملفات: `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`.

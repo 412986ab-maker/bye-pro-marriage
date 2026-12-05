@@ -88,3 +88,9 @@ Membership، Authentication، Platform Owner، Owner Console، Profile، Prefere
 
 ## 13. حالة الوثيقة
 هذه وثيقة تأسيسية. التفاصيل القانونية والتشغيلية لكل دولة تحتاج مراجعة مختصة قبل إتاحة الخدمة فيها.
+
+## Country-by-country launch control
+- Arabic language support and a country catalogue do not imply legal/service availability in that country.
+- Every country starts as `not_assessed`; registration and profile publication remain blocked until its country readiness record is approved.
+- The mandatory launch procedure is documented in `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`.
+- The first launch is limited to one approved country/cohort; later countries are assessed individually. No country-specific age or privacy rule is guessed or copied from another country.
