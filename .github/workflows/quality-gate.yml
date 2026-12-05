@@ -43,6 +43,8 @@ jobs:
           test -f supabase/functions/_shared/owner_control_test.ts
           test -f supabase/functions/_shared/account_capabilities.ts
           test -f supabase/functions/_shared/account_capabilities_test.ts
+          test -f supabase/functions/_shared/profile_field_visibility.ts
+          test -f supabase/functions/_shared/profile_field_visibility_test.ts
           test -f supabase/functions/_shared/marriage_request_policy.ts
           test -f supabase/functions/_shared/marriage_request_policy_test.ts
           test -f docs/01-foundation/DECISION_LOG.md
@@ -157,6 +159,9 @@ jobs:
 
       - name: Test central account capabilities
         run: deno test supabase/functions/_shared/account_capabilities_test.ts
+
+      - name: Test field-level profile visibility
+        run: deno test supabase/functions/_shared/profile_field_visibility_test.ts
 
       - name: Test marriage request policy
         run: deno test supabase/functions/_shared/marriage_request_policy_test.ts
