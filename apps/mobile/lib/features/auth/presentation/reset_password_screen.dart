@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
+import 'password_visibility_field.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -64,6 +65,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
   }
 
+  String? _validatePassword(String? value) {
+    if ((value ?? '').length < 12) {
+      return 'يجب ألا تقل كلمة المرور عن 12 حرفاً.';
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -107,19 +115,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          TextFormField(
+                          PasswordVisibilityField(
                             controller: _passwordController,
-                            obscureText: true,
                             autofillHints: const [AutofillHints.newPassword],
-                            validator: (value) {
-                              if ((value ?? '').length < 12) {
-                                return 'يجب ألا تقل كلمة المرور عن 12 حرفاً.';
-                              }
-                              return null;
-                            },
-                            decoration: const InputDecoration(
-                              border: OutlineInputBorder(),
-                            ),
+                            validator: _validatePassword,
                           ),
                           const SizedBox(height: 18),
                           const Text(
@@ -131,18 +130,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          TextFormField(
+                          PasswordVisibilityField(
                             controller: _confirmationController,
-                            obscureText: true,
+                            autofillHints: const [AutofillHints.newPassword],
                             validator: (value) {
                               if (value != _passwordController.text) {
                                 return 'كلمتا المرور غير متطابقتين.';
                               }
                               return null;
                             },
-                            decoration: const InputDecoration(
-                              border: OutlineInputBorder(),
-                            ),
                           ),
                           if (_message != null) ...[
                             const SizedBox(height: 16),
