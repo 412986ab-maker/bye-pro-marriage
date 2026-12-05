@@ -117,3 +117,15 @@ These are design-only requirements. No provider, legal threshold, evidence type,
 The design contract `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` is now the required reference for future safety-domain design. The current API implementation/OpenAPI still has no report intake, block mutation, moderator case workflow, evidence storage/access, appeal or restriction enforcement.
 
 Do not close GAP-09 or authorize implementation from documentation alone. Blockers include country-specific report categories/notices, actual moderation staffing, evidence storage and retention, restriction/appeal authority, owner break-glass controls and the unresolved effect of blocking on existing requests/conversations (D-019). Closure requires approved field records, country evidence, server-side enforcement, audit controls and negative/cross-account/race tests.
+
+
+## 10. Privacy and media access review
+
+The design contract `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` now defines field-level visibility, explicit recipient-specific photo grants, revocation, secure storage delivery and privacy test requirements.
+
+Repository evidence:
+- A private `profile-photos` bucket exists with owner-folder Storage RLS for owner upload/read/update/delete.
+- There is no cross-member media grant, consent workflow, signing route or authenticated media proxy in the current API.
+- There is no approved media metadata/grant/consent migration or member-facing sharing flow.
+
+Do not close the media-access gap or authorize implementation from documentation alone. Decisions remain open for field audiences, grant scope/expiry, signed URL versus proxy, download expectations, consent evidence, moderation, retention/deletion, residency and legal hold. Preserve the private owner-only Storage baseline.
