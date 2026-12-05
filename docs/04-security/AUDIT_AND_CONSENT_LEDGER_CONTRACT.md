@@ -200,3 +200,8 @@ Until decisions are approved:
 - do not enable break-glass operations or claim audit coverage.
 
 This contract is complete only when the action catalogue, consent purposes/notices, storage integrity, role separation, retention/legal rules and atomic audit coverage are approved, field dictionary/ERD/API align, and tamper/IDOR/withdrawal/restore tests pass.
+
+
+## 14. Authentication and recovery audit linkage
+
+Credential recovery, contact-method changes, factor enrollment/removal, session revocation, role changes and privileged step-up outcomes must be included in the approved security action catalogue. Record server-derived actor, safe outcome and policy reference only; never log passwords, OTPs, reset tokens, cookies, access tokens or full authorization headers. Apply `ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`.
