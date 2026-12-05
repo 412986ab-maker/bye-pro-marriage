@@ -98,3 +98,10 @@ Until the relevant decision cluster is closed:
 - `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`
 - `docs/04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`
 - `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`
+
+
+## 7. Owner-exclusive Mithaq AI administration — D-072
+
+D-072 is approved as a governance direction: only the verified platform owner may administer Mithaq AI integrations and their MCP/provider scopes. The detailed owner control-plane design is `docs/05-ai/MITHAQ_AI_OWNER_CONTROL_PLANE.md`; the central runtime direction remains `docs/05-ai/MITHAQ_AI_CENTRAL_ARCHITECTURE.md` (D-071).
+
+This approval does not close unrelated Phase 2 data/security decisions and does not authorize external provider calls, paid API usage, member-data transfer, or production activation. External providers remain disconnected by default; the internal AI and deterministic safety path remain primary. Owner content access is not blanket access; exceptional access remains purpose-bound, case-scoped and audited. No implementation or CI success is implied.
