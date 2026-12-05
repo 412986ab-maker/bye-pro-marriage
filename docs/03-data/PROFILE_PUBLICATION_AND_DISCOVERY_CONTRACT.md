@@ -213,3 +213,8 @@ The contract `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` defines block an
 The contract `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` governs field audiences and photo grants. Publication only makes the explicitly approved discovery projection available; it does not turn private fields or private photos into member-visible data. Discovery DTOs must omit private preferences, contact/identity data, media object keys, signed URLs, grant history and consent evidence.
 
 Photo delivery is a separate authorization operation and must re-check current grant, owner/recipient, media moderation, profile lifecycle, block, restrictions and country policy. No discovery response may contain a reusable media capability.
+
+
+## 17. Platform integrity dependency
+
+Discovery and publication must apply the abuse/anti-enumeration boundary in `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`: minimized DTOs, server-side controls, cursor protections and non-differentiating responses for hidden/restricted/nonexistent accounts. Risk signals and internal enforcement rationale are never member discovery fields. This linkage does not authorize telemetry, risk scoring or new enforcement endpoints.
