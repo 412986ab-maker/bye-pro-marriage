@@ -321,8 +321,8 @@ select ok(not exists (
 -- Choose the first unused numeric code directly, independent of that test double.
 create temporary table phase1_invalid_lifecycle_candidate(code text) on commit drop;
 insert into phase1_invalid_lifecycle_candidate(code)
-select 'MRG-' || substr(lpad(candidate::text, 8, '0'), 1, 4)
-       || '-' || substr(lpad(candidate::text, 8, '0'), 5, 4)
+select 'MRG-' || substr(lpad(candidate_value::text, 8, '0'), 1, 4)
+       || '-' || substr(lpad(candidate_value::text, 8, '0'), 5, 4)
   from generate_series(0, 99999999) as series(candidate_value)
  where not exists (
    select 1
