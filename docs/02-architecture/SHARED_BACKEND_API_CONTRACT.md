@@ -97,6 +97,18 @@ Standard status mapping:
 - POST /conversations/{id}/messages — verify mutual acceptance, membership, block state and safety limits.
 - Conversation creation is a server-side consequence of valid mutual acceptance, not a client-created resource.
 
+### Platform owner control plane
+
+- Every `/owner/*` operation requires the backend to resolve the current authenticated Auth UUID and match it against the private singleton `platform_owner_registry`.
+- Never authorize through an email address, JWT email claim, display name, client-provided role, profile flag, or membership code.
+- `GET /owner/console` — owner-only dashboard summary and operational queues.
+- `GET /owner/public-profile` and `PUT /owner/public-profile` — retrieve/update the dedicated official owner page, with server-side field allowlists.
+- `POST /owner/security/email-change` — start the Supabase Auth email-change flow; confirm the new address and keep the same Auth UUID and owner state.
+- `GET /owner/audit-events` — retrieve scoped owner-visible audit events; the endpoint must not reveal secrets or routine private message contents.
+- Future account, verification, moderation, catalog and platform-configuration operations must be separately scoped and audited. Ownership does not remove the need for purpose, reason, state validation, and traceable records.
+- The `service_role` key is server-only and must never be shipped to Next.js browser bundles, Flutter builds, or user devices.
+- The owner public page is a separate official identity, not automatically a matrimonial discovery profile. It uses an explicit public DTO; owner settings and the registry remain private.
+
 ### Safety
 - POST /reports — submit a report with category and optional evidence reference.
 - POST /blocks and DELETE /blocks/{target_id} — manage blocks.
