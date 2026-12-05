@@ -120,3 +120,17 @@ Before authorizing any domain migration, apply `PROFILE_VISIBILITY_AND_LIFECYCLE
 The photo, consent and grant relationships in this ERD remain conceptual only and are governed by `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. A `PHOTO_ACCESS_GRANT` must be bound to a grantor, one authenticated grantee, exact media scope, purpose/notice version and current validity/revocation state. Do not infer a grant from a marriage request or conversation.
 
 Storage objects remain private; media metadata never stores permanent public URLs or binary payloads. Any future signed URL is a short-lived bearer capability whose residual access after grant revocation must be explicitly accepted and tested. If immediate revocation is required, use a server authorization-checking media gateway. No ERD relationship here authorizes a migration.
+
+## 6. Physical baseline versus conceptual target (2026-12-05)
+
+This ERD is a conceptual target and must not be read as a complete inventory of deployed tables. The migration-derived physical inventory is maintained separately in `PHASE2_SCHEMA_RECONCILIATION.md`.
+
+The committed migration chain currently establishes:
+- `user_accounts`, `membership_codes`, `user_profiles`;
+- `platform_owner_registry` and `platform_owner_public_profile`;
+- private Storage bucket `profile-photos` with owner-only object policies.
+
+The owner registry and owner public-page metadata are not member-discovery profile records. Preserve their private access boundary. The Storage bucket is not a relational `profile_photos` metadata table and does not implement cross-member photo grants.
+
+All other entities in the conceptual ERD remain design-only unless backed by a migration, tests and an implementation-readiness record. Use the status labels `implemented`, `partial`, `design_only`, and `blocked` in the reconciliation document. See `PHASE2_SCHEMA_RECONCILIATION.md` for the full migration inventory, field mapping and blockers.
+
