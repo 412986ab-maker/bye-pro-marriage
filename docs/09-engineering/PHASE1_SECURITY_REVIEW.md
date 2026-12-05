@@ -1,62 +1,67 @@
 # PHASE 1 — SECURITY REVIEW
 
 Review date: 2026-12-05  
-Scope: static review of the three identity migrations, the 27-assertion pgTAP suite, and the Phase 1 GitHub Actions run.  
-Status: Phase 1 database quality gate passed. This is not a production security certification.
+Scope: identity, membership-code allocation, RLS, data-integrity migrations, platform-owner registry/page foundation and the verified CI runs.  
+Status: earlier Phase 1 suites passed; the current 50-assertion owner-foundation suite is awaiting CI. This is not a production security certification.
 
 ## 1. CI evidence
 
-- GitHub Actions workflow run: 47523915419.
-- Tested commit: a15ed6606f18303b3bf91454d53b32ac63d5d148.
+### Previously verified baseline
+- Workflow run: 47525578265.
+- Commit: `d3cafd3e115508a712b5ab53fc7c3a193d066da6`.
 - `repository-checks`: PASS.
 - `database-tests`: PASS.
-- Supabase local stack started successfully.
-- All migrations applied to a clean local database.
-- pgTAP output: `All tests successful`, `Files=1, Tests=27`, `Result: PASS`.
-- The expanded suite includes deterministic membership-code collision retry and signup rollback assertions.
+- All five migrations applied to a clean local database.
+- pgTAP: `All tests successful`, `Files=1, Tests=35`, `Result: PASS`.
 
-## 2. Verified by source inspection
+### Current owner-foundation revision
+- Adds migration `20261205000600_platform_owner_foundation.sql`.
+- Expands the suite to 50 assertions.
+- Adds tests for owner-code reservation, owner-registry/page privacy, trusted-backend read grants, UUID-bound owner provisioning, owner email change stability, code assignment and singleton-owner enforcement.
+- Current revision must not be treated as passed until GitHub Actions reports both jobs successful on its exact head commit.
 
-- `user_accounts`, `membership_codes` and `user_profiles` have RLS enabled.
-- There is no public/member-wide profile-discovery policy in Phase 1.
-- Client grants are narrow: account and membership rows are read-only; profile updates are column-limited.
-- Account/profile/code creation is trigger-driven; clients cannot insert or delete these rows directly.
-- Membership codes have a database UNIQUE constraint; collision retry is enforced by `ON CONFLICT (code) DO NOTHING` in the signup trigger.
-- On account deletion, the membership code becomes ownerless and reserved; the tombstone prevents code reuse.
-- SECURITY DEFINER functions use an empty `search_path` and schema-qualified object references.
-- Execution on privileged helper/trigger functions is revoked from PUBLIC, anon and authenticated.
-- The code alphabet contains 32 symbols. Eight symbols provide 40 random bits; uniqueness is enforced by the database constraint and retry loop, not probability alone.
-- Membership codes remain identifiers only; they are not authentication credentials.
+## 2. Verified design and implementation boundaries
 
-## 3. Test coverage confirmed
+- `user_accounts`, `membership_codes`, `user_profiles`, `platform_owner_registry` and `platform_owner_public_profile` enable RLS.
+- No public/member-wide profile-discovery policy exists.
+- Account and membership rows are read-only to ordinary clients; profile updates are column-limited.
+- Signup creation is trigger-driven. Membership-code generation and allocation each have a bounded retry limit of 10 and fail closed on exhaustion.
+- Database constraints enforce membership-code format and active/reserved lifecycle consistency.
+- Deleted accounts leave ownerless reserved membership-code tombstones.
+- The code `MRG-BYPR-1111` is reserved for the platform owner and cannot be allocated by the normal unique-code generator.
+- Owner authority is stored against an immutable Auth UUID in a singleton registry, not against an email address.
+- The owner registry has no direct anon/authenticated grants. The trusted service role has SELECT only.
+- Owner public-page metadata is separate from matrimonial profile/discovery. Its table has no direct anon/authenticated grants; trusted service role has SELECT/UPDATE only.
+- The owner registry references `user_accounts` with `ON DELETE RESTRICT`, preventing silent deletion of the owner account.
+- Owner provisioning is a trusted operator workflow, not an email-triggered role grant or client-callable function.
+- Email change is designed to retain the same Auth UUID and therefore preserve owner role, code and owner page.
 
-The 27 assertions cover:
-- Auth signup creates the application account, profile and membership code.
-- Membership-code format and uniqueness across fixture accounts.
-- Owner-only reads under authenticated RLS.
-- Cross-account profile/account/code isolation.
-- Allowed owner profile update and denial of cross-account update.
-- Client grants do not permit privileged account, status or membership-code mutation.
-- Anonymous access is not granted.
-- Account deletion reserves the existing membership code.
-- A deterministic collision forces the allocation retry branch and assigns a fresh unique code.
-- A forced generator error rolls back the Auth user, application account and profile rows.
+## 3. Security decisions
 
-## 4. Remaining security and production gaps
+- Initial owner email `ab.alsaleh0@gmail.com` is used only once to identify and verify the intended Auth account during provisioning.
+- Never use email, JWT email claims, display names, profile fields or membership codes as owner authorization credentials.
+- The unique owner code is an identifier, not a secret, password, OTP or authentication factor.
+- The owner page is separate from marriage discovery by default and must use an explicit server-side output projection.
+- A platform-owner badge proves only the platform role, not personal identity, character or marital suitability.
+- Owner email changes require an authenticated account-security flow, new-address verification, recent-session/step-up checks and notification of the previous address where supported. Mandatory MFA is a production gate.
+- Sensitive administrative actions must be audited; the owner role is not a reason to bypass evidence, safety review, or privacy controls.
 
-1. No hosted Supabase project or production database is configured or approved.
-2. Hosted Auth settings, OTP provider, redirect allowlists, password policy, rate limits and abuse controls have not been verified.
-3. Storage buckets, upload validation, malware/content scanning, private object policies and signed URL expiry are not implemented.
-4. Profile discovery, private identity, partner preferences, verification, marriage requests, conversations, messages, reports and moderator workflows are design-only.
-5. Membership-code lookup must be implemented through a rate-limited server-side operation. It must not reveal private profile or account-existence details.
-6. The profile dictionary, ERD, retention schedule, jurisdiction rules and API DTOs still need product/legal/security approval before further domain migrations.
-7. Backup expiry, deletion replay, incident response, monitoring, key rotation and operational access controls remain unverified.
-8. A passing local CI suite proves the tested migration and assertions work in that runner; it does not certify all hosted configuration or production operation.
+## 4. Remaining verification and production gaps
+
+1. The latest 50-assertion owner-foundation suite needs a green CI run on the exact current head.
+2. No hosted Supabase project or production database is configured.
+3. Owner UUID provisioning has not been run on a hosted Auth account. The email address alone must not activate privileges.
+4. Hosted Auth email-change settings, OTP delivery, redirect allowlists, recovery procedures, rate limits and mandatory MFA have not been configured or verified.
+5. Owner console and dedicated owner page UI/API are not implemented.
+6. Audit-event infrastructure, safe owner-transfer workflow and owner recovery/continuity controls are not implemented.
+7. Storage buckets, upload validation, malware/content scanning, private object policies and signed URL expiry are not implemented.
+8. Profile discovery, private identity, partner preferences, verification, marriage requests, conversations, messages, reports and moderator workflows remain design-only.
+9. Membership-code lookup must be rate-limited and enumeration-resistant.
+10. Jurisdiction-specific retention, privacy, age and verification rules remain to be reviewed before any country launch.
 
 ## 5. Gate decision
 
-- Phase 1 database CI: **PASS** for commit `a15ed6606f18303b3bf91454d53b32ac63d5d148`.
-- Preliminary static SQL review: no immediate broad client grant or unsafe SECURITY DEFINER search_path found in the reviewed migrations.
+- Baseline database CI: **PASS** for commit `d3cafd3e115508a712b5ab53fc7c3a193d066da6` (35 assertions).
+- Current owner-foundation database CI: **PENDING** until the latest workflow completes on the current head.
 - Production readiness: **NOT APPROVED**.
-- Next engineering task: resolve the documented profile/identity/privacy decisions and reconcile controlled geography, field visibility, retention and API contracts before writing new migrations.
-- Do not expose profile discovery, photo access or private interactions until their dedicated authorization and negative tests pass.
+- Do not deploy or merge the owner foundation until its current tests pass and the hosted provisioning, MFA, email-change and audit controls are reviewed.
