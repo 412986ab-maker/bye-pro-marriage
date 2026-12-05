@@ -79,6 +79,31 @@ The live `profile-photos` bucket is private, has a 10 MiB limit and allows JPEG,
 
 This verification was read-only. No SQL writes, policy changes, migrations, Storage changes or row-content reads were performed. It does not replace a clean local `supabase db reset` replay or a pre-migration recheck.
 
+## 3.5 Column-level Preview baseline captured read-only — 2026-12-05
+
+The following column inventory was queried from `information_schema.columns` in the configured Preview project. It is a point-in-time baseline and must be refreshed before a migration.
+
+| Table | Columns (type; nullability; default where material) |
+|---|---|
+| `user_accounts` | `id uuid NOT NULL` (Auth user FK); `account_status text NOT NULL DEFAULT 'active'`; `created_at timestamptz NOT NULL DEFAULT now()`; `updated_at timestamptz NOT NULL DEFAULT now()` |
+| `membership_codes` | `id uuid NOT NULL DEFAULT gen_random_uuid()`; `account_id uuid NULL`; `code text NOT NULL`; `code_status text NOT NULL DEFAULT 'active'`; `created_at timestamptz NOT NULL DEFAULT now()`; `reserved_at timestamptz NULL` |
+| `user_profiles` | `account_id uuid NOT NULL`; `display_name text NULL`; `country_code char(2) NULL`; `city_name text NULL`; `profile_status text NOT NULL DEFAULT 'draft'`; `visibility text NOT NULL DEFAULT 'private'`; `created_at timestamptz NOT NULL DEFAULT now()`; `updated_at timestamptz NOT NULL DEFAULT now()` |
+| `platform_owner_registry` | `owner_slot boolean NOT NULL DEFAULT true`; `account_id uuid NOT NULL`; `provisioned_at timestamptz NOT NULL DEFAULT now()` |
+| `platform_owner_public_profile` | `owner_slot boolean NOT NULL DEFAULT true`; `owner_account_id uuid NOT NULL`; `display_title text NOT NULL DEFAULT 'مالك ومدير المنصة'`; `public_bio text NULL`; `page_enabled boolean NOT NULL DEFAULT true`; `created_at timestamptz NOT NULL DEFAULT now()`; `updated_at timestamptz NOT NULL DEFAULT now()` |
+
+### Live constraints and grants
+
+- `user_accounts.account_status`: `active | restricted | suspended | closed`; FK to `auth.users(id)`.
+- `user_profiles.profile_status`: `draft | pending_review | published | hidden | suspended`; `visibility`: `private | members | approved_connections`.
+- `user_profiles.country_code` is nullable and constrained to two uppercase letters; `city_name` is nullable, max 100 trimmed characters, and requires a non-null country when populated. There is no city catalogue FK.
+- `membership_codes.code` is unique and constrained to numeric `MRG-NNNN-NNNN` or the reserved owner exception `MRG-PRO-0000`; status/owner/timestamp consistency is checked.
+- Owner tables use singleton boolean keys and unique account references; owner deletion is restricted by FK.
+- Authenticated grants: account SELECT; membership-code SELECT; profile SELECT plus UPDATE limited to `display_name`, `country_code`, `city_name`, and `visibility`. The matching RLS policies are owner-scoped.
+- Owner tables have no authenticated/anon grants or row policies; service role has the intended server access.
+- Storage owner-path policy set is four operations (INSERT/SELECT/UPDATE/DELETE), scoped to `auth.uid()`.
+
+The query deliberately did not read member rows, email addresses, Auth UUIDs, identity evidence or private profile content.
+
 ## 4. Physical-to-conceptual mapping
 
 | Conceptual domain/entity | Repository physical evidence | Reconciliation status |
