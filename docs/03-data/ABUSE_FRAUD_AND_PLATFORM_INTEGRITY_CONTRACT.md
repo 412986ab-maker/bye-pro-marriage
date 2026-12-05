@@ -229,3 +229,8 @@ Until the decisions above are approved:
 - do not enable launch for a country without its policy and reviewer readiness.
 
 This contract is complete only when policy, country rules, approved fields, API/ERD, human operations, notice/appeal processes and privacy/security controls align, and adversarial plus false-positive tests pass from a clean environment.
+
+
+## 14. Account security and recovery dependency
+
+Account takeover, credential abuse, recovery fraud and session compromise must follow `../04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`. Email/phone control, membership code, IP or device similarity alone must not establish ownership. Recovery and session revocation require provider-validated identity and auditable server-side transitions.
