@@ -454,3 +454,15 @@ Next safe implementation gate: design and test the audited owner backend boundar
 - Android checks ran Flutter analyze/tests and platform shell generation; no APK was packaged. Database tests used the local Supabase stack and clean migration replay; hosted Supabase was not changed.
 - Evidence: `docs/09-engineering/CI_RUN_243_EVIDENCE.md`.
 - This CI result does not close Phase 2 decisions or authorize blocked features. The decision closure matrix remains authoritative for open blockers.
+
+
+
+## Phase 2 owner-selected decision policies — 2026-12-06
+
+The product owner delegated selection of appropriate defaults for the 17 Phase 2 decision topics. The canonical product policies are now recorded in docs/01-foundation/DECISION_LOG.md, summarized in docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md, and reconciled into the affected request/conversation, privacy/media, retention, safety, identity, authentication, access-control, profile-lifecycle and audit contracts.
+
+- Product-policy defaults selected for D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067 and D-069.
+- D-020 now means an authenticated participant request to delete a conversation: hide it immediately from both participants and remove active message/history/attachment content within 24 hours. Audit, report, safety/legal evidence and backups are separate categories.
+- Product-policy selection is not runtime implementation. Country-specific legal evidence, providers, staffing, retention schedules, backup/restore behavior, field-by-field mapping, capability tests and fresh schema parity/rollback evidence remain blockers.
+- No migrations, endpoints, UI, SDKs, telemetry, provider connections, deletion jobs, device-token collection, member-data collection or hosted Supabase changes were made. No APK was packaged, PR opened, merge performed or deployment made.
+- Documentation commits in this reconciliation have not been validated by a new CI run. Earlier CI run 243 remains evidence only for its recorded code commit, not these later documentation commits.
