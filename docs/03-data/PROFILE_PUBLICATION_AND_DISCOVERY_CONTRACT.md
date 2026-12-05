@@ -192,3 +192,12 @@ Until these decisions are approved and reconciled with the ERD, dictionary, life
 ## 13. Completion rule
 
 This contract is complete only when its unresolved decisions are closed, every approved field has a dictionary record, the ERD and OpenAPI match, server-side gates exist, and positive/negative tests pass from a clean database. Documentation alone is not a launch approval.
+
+
+## 14. Identity and age-verification dependency
+
+The country-aware verification contract in `IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md` defines how age eligibility, identity assurance, provider results and platform decisions are evaluated.
+
+For every publication and discovery operation, the server must consume only the current platform decision for the relevant country, feature, policy version and validity window. A provider pass alone is not sufficient. Pending, inconclusive, rejected, expired, revoked, mismatched or unavailable required verification denies publication/discovery. No client-supplied verification state is trusted, and no verification evidence or detailed rejection reason is returned in discovery DTOs.
+
+This linkage does not create an endpoint, field, database object or approval to enable publication.
