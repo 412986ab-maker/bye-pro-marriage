@@ -79,3 +79,18 @@ Continue only with documentation/source review and non-sensitive engineering ver
 - `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`
 - `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`
 - `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`
+
+
+
+## 6. Follow-up verification — 2026-12-06
+
+A read-only follow-up compared the current `docs/01-foundation/DECISION_LOG.md` against the current `docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md`.
+
+Verified result:
+- The decision log contains exactly 18 entries marked open: D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067, D-069 and D-070.
+- The closure matrix contains the same 18 open IDs across its blocking clusters.
+- No open decision ID is missing from the matrix, and no additional ID appears in the matrix's blocking clusters.
+- The earlier F-001 classification correction is present: D-067 appears only in the geography/schema migration cluster; the photo/private-field cluster contains D-021 and D-034.
+- CI run 203 validated the matrix and repository checks successfully; its evidence is recorded in `docs/09-engineering/CI_RUN_203_EVIDENCE.md`.
+
+This is an inventory and classification verification only. It closes no decision, grants no approval, and authorizes no migration, API, UI, data collection or feature activation. The remaining 18 decisions still require their designated product, legal/privacy, security and operational evidence and approvals as applicable.
