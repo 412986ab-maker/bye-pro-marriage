@@ -53,6 +53,7 @@ jobs:
           test -f docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md
           test -f docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md
           test -f docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md
+          test -f docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md
           test -f docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md
           test -f docs/09-engineering/PHASE2_IMPLEMENTATION_READINESS_GAP_REGISTER.md
           test -f supabase/tests/identity_and_rls.test.sql
