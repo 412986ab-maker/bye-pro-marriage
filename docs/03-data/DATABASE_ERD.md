@@ -134,3 +134,63 @@ The owner registry and owner public-page metadata are not member-discovery profi
 
 All other entities in the conceptual ERD remain design-only unless backed by a migration, tests and an implementation-readiness record. Use the status labels `implemented`, `partial`, `design_only`, and `blocked` in the reconciliation document. See `PHASE2_SCHEMA_RECONCILIATION.md` for the full migration inventory, field mapping and blockers.
 
+
+
+## 7. Current physical baseline ERD — verified Preview snapshot
+
+This diagram is intentionally separate from the conceptual target diagram above. It contains only the five relational tables established by the eight committed migrations and verified in Supabase Preview on 2026-12-05. Storage objects are shown as a non-relational boundary, not as a foreign-key table.
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| USER_ACCOUNTS : "id"
+    USER_ACCOUNTS ||--o| USER_PROFILES : "account_id"
+    USER_ACCOUNTS ||--o| MEMBERSHIP_CODES : "account_id nullable"
+    USER_ACCOUNTS ||--o| PLATFORM_OWNER_REGISTRY : "account_id unique"
+    PLATFORM_OWNER_REGISTRY ||--o| PLATFORM_OWNER_PUBLIC_PROFILE : "owner_account_id"
+
+    AUTH_USERS {
+        uuid id PK
+    }
+    USER_ACCOUNTS {
+        uuid id PK_FK
+        text account_status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    MEMBERSHIP_CODES {
+        uuid id PK
+        uuid account_id FK_UQ_NULL
+        text code UQ
+        text code_status
+        timestamptz created_at
+        timestamptz reserved_at_NULL
+    }
+    USER_PROFILES {
+        uuid account_id PK_FK
+        text display_name_NULL
+        char2 country_code_NULL
+        text city_name_NULL
+        text profile_status
+        text visibility
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    PLATFORM_OWNER_REGISTRY {
+        boolean owner_slot PK
+        uuid account_id FK_UQ
+        timestamptz provisioned_at
+    }
+    PLATFORM_OWNER_PUBLIC_PROFILE {
+        boolean owner_slot PK
+        uuid owner_account_id FK_UQ
+        text display_title
+        text public_bio_NULL
+        boolean page_enabled
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+**Storage boundary (not a relational entity):** private bucket `profile-photos`; object path begins with the authenticated account UUID; owner-only INSERT/SELECT/UPDATE/DELETE policies. No member-to-member grant or signed-URL workflow exists.
+
+The owner registry/public-page relationship is private server-side infrastructure and is not a member-discovery relationship. The conceptual entities in sections 1–6 remain design-only unless separately backed by reviewed migrations and tests. The authoritative field and constraint snapshot is in `PHASE2_SCHEMA_RECONCILIATION.md`.
