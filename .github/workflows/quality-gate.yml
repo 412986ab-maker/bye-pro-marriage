@@ -43,6 +43,11 @@ jobs:
           test -f docs/03-data/DATABASE_ERD.md
           test -f docs/03-data/PHASE2_SCHEMA_FREEZE.md
           test -f supabase/tests/identity_and_rls.test.sql
+          test -f apps/web/package.json
+          test -f apps/web/app/page.tsx
+          test -f apps/mobile/pubspec.yaml
+          test -f apps/mobile/lib/main.dart
+          test -f apps/mobile/test/widget_test.dart
 
       - name: Check migration naming and non-empty files
         shell: bash
@@ -90,3 +95,71 @@ jobs:
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop --no-backup
+
+  web-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check web
+        working-directory: apps/web
+        run: npm run typecheck
+
+      - name: Build web
+        working-directory: apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: npm run build
+
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Generate Android platform shell
+        working-directory: apps/mobile
+        run: flutter create --platforms=android --org com.byepro --project-name marriage_mobile .
+
+      - name: Resolve Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Analyze Flutter
+        working-directory: apps/mobile
+        run: flutter analyze --fatal-infos
+
+      - name: Test Flutter
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Build Android debug APK
+        working-directory: apps/mobile
+        run: flutter build apk --debug
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: marriage-android-debug
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
