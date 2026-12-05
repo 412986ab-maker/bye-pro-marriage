@@ -341,3 +341,14 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - Android: Flutter setup, dependency resolution, analyze and tests completed successfully. No APK packaging or artifact upload occurred.
 - Database: local Supabase stack startup, clean migration replay, pgTAP identity/RLS tests and authenticated Edge Function integration test all completed successfully.
 - This verifies the recorded commit in CI only. It does not verify Production parity, change hosted Supabase, close Phase 2 product/legal decisions, or authorize deployment, PR or merge.
+
+
+## Latest CI verification — 2026-12-05 (commit 3ce97a3)
+
+- Workflow run: [47569961527](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47569961527), run number 177.
+- Commit: `3ce97a39c858c9e875ba9be1d268fe6f7ccf64b9` (`ci: require phase 2 decision closure matrix`).
+- All five jobs passed: repository-checks, api-checks, web-checks, android-checks and database-tests.
+- Repository checks verified the required foundation files, including `PHASE2_DECISION_CLOSURE_MATRIX.md`.
+- API type-check/routing/CORS checks passed; web dependency installation, type-check and production build passed; Flutter dependency resolution, analyze and tests passed.
+- Database checks passed: local Supabase startup, clean migration replay, pgTAP identity/RLS suite and authenticated Edge Function integration test.
+- No APK was packaged or uploaded. This is local CI evidence only; it does not prove hosted Production parity, close Phase 2 decisions, or authorize hosted changes, PR, merge or deployment.
