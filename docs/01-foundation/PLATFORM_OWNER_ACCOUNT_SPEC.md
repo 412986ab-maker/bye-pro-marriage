@@ -161,7 +161,7 @@ Implemented in the owner-foundation migration:
 
 Not yet implemented:
 - owner UUID provisioning in a hosted Supabase Auth project;
-- email-change UI and Auth provider settings;
+- web and Android email-change request UI; hosted Auth provider settings, verified redirect behavior and owner-specific step-up/MFA enforcement remain to be completed;
 - mandatory owner MFA and recovery;
 - owner console and public owner page in Next.js/Flutter;
 - audit-event infrastructure and audited ownership transfer;

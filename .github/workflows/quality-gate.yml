@@ -72,6 +72,8 @@ jobs:
           test -f apps/mobile/lib/features/auth/presentation/auth_screen.dart
           test -f apps/mobile/lib/features/auth/presentation/auth_gate.dart
           test -f apps/mobile/lib/features/auth/presentation/account_screen.dart
+          test -f apps/mobile/lib/features/auth/application/email_change_service.dart
+          test -f apps/mobile/test/email_change_service_test.dart
           test -f apps/mobile/lib/core/network/account_api.dart
           test -f apps/mobile/test/widget_test.dart
           test -f apps/mobile/test/current_account_test.dart
