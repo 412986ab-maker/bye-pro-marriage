@@ -230,3 +230,8 @@ Until the decisions above are approved and reconciled:
 - do not collect additional privacy/consent data.
 
 This contract is complete only when field-level audiences are approved, grant and revocation semantics are decided, storage delivery is proven secure under revocation, country/retention/residency approvals are evidenced, field dictionary/ERD/OpenAPI match the approved design, and positive/negative cross-account tests pass from a clean environment.
+
+
+## 15. Retention and deletion dependency
+
+Photo originals, derivatives, thumbnails, grant/consent metadata, access events, caches and backups must follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Deleting a grant or account does not by itself prove all media copies have been deleted. Retention, legal hold, provider deletion and restore replay remain blockers until approved by country and data category.
