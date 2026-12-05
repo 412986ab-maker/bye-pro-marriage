@@ -176,3 +176,11 @@ Apply `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md` together with
 The contract is design-only. It does not authorize tables, migrations, API endpoints, client screens or data collection. Request creation and all conversation/message functionality remain disabled until the open product, privacy/legal and security decisions are recorded and the release checklist passes.
 
 In particular, no client conversation-creation endpoint is permitted; a conversation may be created only server-side in the same atomic successful recipient-acceptance operation. Country/policy gate failures must deny the operation. No retention duration, rate limit, request expiry, cooldown or post-block conversation behavior may be guessed.
+
+
+## 10. Implementation-readiness evidence gate
+Before any Phase 2 implementation, reconcile the source-code boundary against `docs/09-engineering/PHASE2_IMPLEMENTATION_READINESS_GAP_REGISTER.md`. The register is an evidence-based gap assessment, not permission to implement. In particular:
+- Existing account/profile routes do not imply discovery, publication, verification, requests, conversations or messaging support.
+- The current free-form `city_name` field must not be silently treated as a controlled city catalogue reference.
+- Country policy, identity/age eligibility, request rules, conversation lifecycle, retention and safety workflows must be approved and implemented server-side before clients expose the features.
+- Any discrepancy between the register, ERD, field dictionary, lifecycle matrix, OpenAPI and source code blocks schema/API work until reconciled.
