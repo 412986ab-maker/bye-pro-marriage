@@ -39,6 +39,11 @@ jobs:
           test -f supabase/migrations/20261205180303_platform_owner_foundation.sql
           test -f supabase/migrations/20261205180305_numeric_membership_codes_and_owner_code.sql
           test -f supabase/migrations/20261205180718_private_profile_photo_storage.sql
+          test -f supabase/migrations/20261206101500_platform_owner_audit_events.sql
+          test -f supabase/tests/platform_owner_audit.test.sql
+          test -f supabase/functions/owner-control/index.ts
+          test -f supabase/functions/_shared/owner_control.ts
+          test -f supabase/functions/_shared/owner_control_test.ts
           test -f docs/01-foundation/DECISION_LOG.md
           test -f docs/01-foundation/PLATFORM_OWNER_ACCOUNT_SPEC.md
           test -f docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md
@@ -143,8 +148,13 @@ jobs:
         with:
           deno-version: v2.9.8
 
-      - name: Type-check Edge Function
-        run: deno check supabase/functions/api-v1/index.ts
+      - name: Type-check Edge Functions
+        run: |
+          deno check supabase/functions/api-v1/index.ts
+          deno check supabase/functions/owner-control/index.ts
+
+      - name: Test owner authorization gate
+        run: deno test supabase/functions/_shared/owner_control_test.ts
 
       - name: Test HTTP routing and CORS rules
         run: deno test supabase/functions/_shared/http_test.ts
