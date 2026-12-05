@@ -179,3 +179,11 @@ Until decisions are approved:
 - do not modify owner provisioning or transfer authority.
 
 This contract is complete only when provider capabilities are verified, settings are reviewed, field/API/owner contracts align, recovery and revocation flows are implemented, and cross-client/session/abuse tests pass.
+
+
+
+## 13. Selected authentication and recovery policy — D-056 (2026-12-06)
+
+Auth UUID remains the immutable account identity. MFA is mandatory for the platform owner, moderators, reviewers and any privileged role; step-up is required for sensitive privileged actions and security-critical member changes where supported. Email confirmation is not MFA. Member authentication must use only factors and assurance levels demonstrably supported by the configured provider; no custom or weaker fallback is permitted. Recovery and contact-method changes must be at least as strong as the primary authentication, notify the previous verified channel where possible, and revoke or re-evaluate sessions after suspected compromise. Do not trust client-supplied assurance claims.
+
+Exact access/refresh lifetimes, rotation, retry thresholds, recovery wait periods and provider assurance semantics remain unselected until Supabase behavior and cross-client tests are verified. No hosted Auth setting or redirect configuration is changed by this policy.
