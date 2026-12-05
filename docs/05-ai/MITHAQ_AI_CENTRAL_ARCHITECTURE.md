@@ -102,3 +102,8 @@ The product owner approved that all administrative control of AI monitoring inte
 - The owner control plane itself must be protected against account takeover, with strong MFA/step-up, session controls, audit of every privileged change, and emergency integration revocation.
 
 This is an approved governance and architecture decision, not an implemented permission system or active Claude/Grok connection. No provider has been connected and no member data has been shared by this documentation change.
+
+
+## 11. Owner control-plane specification
+
+The owner-exclusive administrative surface is specified in `MITHAQ_AI_OWNER_CONTROL_PLANE.md`. It defines owner-only provider/MCP administration, internal-first routing, default-disconnected external providers, task-scoped data allowlists, billing/terms verification, secret handling, emergency revocation, audit requirements and acceptance tests. The specification is design-only; no owner console or provider connection is active.
