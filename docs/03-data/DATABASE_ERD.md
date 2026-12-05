@@ -113,3 +113,10 @@ Before authorizing any domain migration, apply `PROFILE_VISIBILITY_AND_LIFECYCLE
 - Private Storage policies and signed URL expiry tests.
 - Shared API DTOs and state transition contracts.
 - CI tests from an empty database.
+
+
+## 5. Privacy and media grant design gate
+
+The photo, consent and grant relationships in this ERD remain conceptual only and are governed by `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. A `PHOTO_ACCESS_GRANT` must be bound to a grantor, one authenticated grantee, exact media scope, purpose/notice version and current validity/revocation state. Do not infer a grant from a marriage request or conversation.
+
+Storage objects remain private; media metadata never stores permanent public URLs or binary payloads. Any future signed URL is a short-lived bearer capability whose residual access after grant revocation must be explicitly accepted and tested. If immediate revocation is required, use a server authorization-checking media gateway. No ERD relationship here authorizes a migration.
