@@ -99,3 +99,12 @@ The normative design is `ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`. The Auth UUI
 ## Account and profile lifecycle authorization
 
 Apply `../03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`. State changes are server-side commands with actor/resource authorization, expected-state concurrency checks, policy version, idempotency and audit. Never expose generic client-writable status fields or infer authorization from a status label alone.
+
+
+## Owner-exclusive AI integration administration
+
+Per D-072, only the verified platform owner may administer AI monitoring integrations and their security scopes through the owner control plane. Provider connection changes, MCP tool grants/revocations, policy changes, credential rotation and emergency shutdown require server-side owner verification, MFA/step-up and audit. Moderators and support staff have no access to provider credentials or integration administration.
+
+Owner-exclusive administration is not blanket content access. AI integrations receive only task-specific, allowlisted data after purpose and privacy authorization. Private messages, identity evidence, private photos and credentials are excluded from routine model context. Any exceptional case access must be case-scoped, time-limited, minimized and audited. External models cannot directly perform consequential enforcement, change roles, or mutate protected account/database state. Keep credentials server-side and provide immediate revocation independent of provider availability.
+
+This is a design rule only; do not infer that owner MFA, an AI control panel, MCP integration or these enforcement controls are already implemented.
