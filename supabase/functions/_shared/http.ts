@@ -105,16 +105,34 @@ export function errorResponse(
 }
 
 export function extractApiPath(pathname: string): string | null {
-  const marker = "/api-v1";
-  const index = pathname.indexOf(marker);
-  if (index < 0) return null;
+  const prefixes = ["/functions/v1/api-v1", "/api-v1"];
+  const prefix = prefixes.find((candidate) =>
+    pathname === candidate || pathname.startsWith(candidate + "/")
+  );
 
-  const suffix = pathname.slice(index + marker.length);
+  if (!prefix) return null;
+
+  const suffix = pathname.slice(prefix.length);
   if (suffix !== "" && !suffix.startsWith("/")) return null;
   if (suffix.startsWith("//")) return null;
 
-  const segments = suffix.split("/");
-  if (segments.some((segment) => segment === "." || segment === "..")) return null;
+  for (const segment of suffix.split("/")) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return null;
+    }
+
+    if (
+      decoded === "." ||
+      decoded === ".." ||
+      decoded.includes("/") ||
+      decoded.includes("\\")
+    ) {
+      return null;
+    }
+  }
 
   return suffix.replace(/\/+$/, "") || "/";
 }

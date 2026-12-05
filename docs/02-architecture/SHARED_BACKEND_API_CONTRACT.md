@@ -77,8 +77,7 @@ Standard status mapping:
 The following routes are contract proposals only. They return 404 until separately implemented and tested.
 
 ### Account and own profile
-- GET /me/profile — owner's complete editable profile projection.
-- GET /me/profile — owner's complete editable profile projection.
+- GET /me/profile — current member's editable profile projection.
 - PUT /me/profile — replace editable profile fields; server allowlist and validation.
 - GET /me/preferences — own private partner preferences.
 - PUT /me/preferences — update own preferences.

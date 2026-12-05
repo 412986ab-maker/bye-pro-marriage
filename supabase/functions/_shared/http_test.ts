@@ -22,6 +22,12 @@ Deno.test("extractApiPath maps only the versioned function prefix", () => {
   if (extractApiPath("/functions/v1/api-v1/../owner") !== null) {
     throw new Error("Path traversal must be rejected");
   }
+  if (extractApiPath("/untrusted/api-v1/me") !== null) {
+    throw new Error("Embedded route markers must not be accepted");
+  }
+  if (extractApiPath("/api-v1/%2e%2e/owner") !== null) {
+    throw new Error("Encoded path traversal must be rejected");
+  }
 });
 
 Deno.test("browser CORS allows only exact configured origins", () => {
