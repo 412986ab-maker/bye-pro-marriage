@@ -352,3 +352,10 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - API type-check/routing/CORS checks passed; web dependency installation, type-check and production build passed; Flutter dependency resolution, analyze and tests passed.
 - Database checks passed: local Supabase startup, clean migration replay, pgTAP identity/RLS suite and authenticated Edge Function integration test.
 - No APK was packaged or uploaded. This is local CI evidence only; it does not prove hosted Production parity, close Phase 2 decisions, or authorize hosted changes, PR, merge or deployment.
+
+## Phase 2 decision governance update — 2026-12-05
+
+- Added automated decision-log / closure-matrix consistency validation at `scripts/validate_phase2_decision_matrix.py`; repository quality gate run 47572125711 passed all five jobs on commit `fac47048a44068bff4898d2bf793433559723db0`.
+- Added open decision D-070 to require an explicit product-owner choice of the first launch country and bounded initial cohort/feature scope. This is a prerequisite to country-specific assessment, not country approval.
+- The decision inventory now contains 18 open decisions. No launch country is presumed ready.
+- This work remains governance-only. No Phase 2 member-facing feature, migration, API route, UI, SDK, device-token collection, telemetry or new personal-data collection was implemented. No APK, PR, merge or deployment occurred.
