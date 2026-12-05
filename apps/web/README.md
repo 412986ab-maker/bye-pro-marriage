@@ -38,4 +38,4 @@ The auth callback is `/auth/callback`. For local use, add this redirect to the l
 - The account page calls `api-v1/me` with the user's bearer token; it does not query user tables directly.
 - No service-role/secret key is allowed in browser or mobile configuration.
 - Discovery, profile editing, marriage requests, messaging and owner console are not implemented yet.
-- There is no hosted Supabase project connected to this repository.
+- A hosted Supabase preview project is connected: `https://ldvbrdispbcsgfccglmg.supabase.co`. The `api-v1` Edge Function is deployed with JWT verification enabled, and the `profile-photos` bucket is private. The preview project is not production. `APP_ALLOWED_ORIGINS` and the hosted Auth site/redirect allowlist still need the final Preview origin configured before end-to-end email flows can be considered verified.
