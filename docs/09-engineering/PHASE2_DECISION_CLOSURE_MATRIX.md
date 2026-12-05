@@ -56,7 +56,7 @@ A decision may be marked partially resolved only if the remaining scope is expli
 
 ## 5. Current safe implementation boundary
 
-The latest recorded CI verification is run [47572623122](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47572623122) on commit `1d85b65465c9fe90b0eecc7236885991b9c8b5f2`. All five jobs completed successfully: repository checks (including decision-validator unit tests and matrix validation), API checks, web type-check/build, Flutter analyze/tests, and local Supabase clean migration replay with pgTAP identity/RLS and authenticated Edge Function integration tests. No APK was packaged or uploaded. Detailed evidence is recorded in `docs/09-engineering/CI_RUN_190_EVIDENCE.md`.
+The latest recorded CI verification is run [47573057997](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47573057997) (run 192) on commit `7d393ec2ab0256d9d608a0ff115acd354c828b41`. All five jobs completed successfully: repository checks (including decision-validator unit tests and matrix validation), API checks, web type-check/build, Flutter analyze/tests, and local Supabase clean migration replay with pgTAP identity/RLS and authenticated Edge Function integration tests. No APK was packaged or uploaded. Detailed evidence is recorded in `docs/09-engineering/CI_RUN_192_EVIDENCE.md`.
 
 This CI result validates that commit only. It does not close any row in this matrix, approve a launch country, prove Production parity, or authorize Phase 2 data collection.
 
@@ -69,6 +69,7 @@ Until the relevant decision cluster is closed:
 ## 6. Owning references
 
 - `docs/01-foundation/DECISION_LOG.md`
+- `docs/09-engineering/CI_RUN_192_EVIDENCE.md`
 - `docs/09-engineering/CI_RUN_190_EVIDENCE.md`
 - `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`
 - `docs/03-data/PHASE2_FIELD_DICTIONARY.md`
