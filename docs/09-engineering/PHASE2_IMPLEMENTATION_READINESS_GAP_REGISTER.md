@@ -187,3 +187,8 @@ Four pgTAP assertions cover the private `profile-photos` bucket configuration, e
 ## 19. Current CI verification evidence — 2026-12-05
 
 GitHub Actions run [47568525488](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47568525488), commit `0a8669207d51a70a6914a6c82db5c1dc69e4a51e`, completed successfully across all five jobs: repository, API, web, Android and database. The database job completed a clean local Supabase migration replay, pgTAP identity/RLS tests and authenticated Edge Function integration. Android analyze/tests and web type-check/build passed. No APK was packaged or uploaded. This is CI evidence for this commit only; it does not close any Phase 2 product-domain gap, certify Production, or authorize deployment/hosted schema changes.
+
+
+## 20. Consolidated decision closure tracking
+
+`docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md` consolidates open decision clusters, cross-contract dependencies, required approvers/evidence and the implementation scope each cluster blocks. It is a governance index only. It does not approve any decision, close a readiness gap, authorize data collection, or permit schema/API/UI work. The owning decision log and domain contracts remain authoritative.
