@@ -176,3 +176,12 @@ Review intervals must be set by the responsible legal/privacy reviewers, not inv
 6. Which features, if any, will be disabled in a country even after registration opens.
 
 Until these are decided and evidenced, the country remains unavailable for live member registration and profile publication.
+
+
+## 10. Identity and age verification contract
+
+Country-specific verification implementation must follow `docs/03-data/IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md`. The contract distinguishes the legal/product age threshold, identity assurance, optional policy-driven liveness, provider assessment, platform decision and human review.
+
+For each country and feature, the readiness record must include an authoritative legal source and reviewed interpretation, the approved threshold, provider coverage and evidence classes, required assurance, validity/reverification, appeals, retention/deletion, residency/transfer and operational review capacity. The platform minimum is 18; any higher applicable approved threshold controls. If the rule or its source is unknown, the country/feature remains blocked. No global fallback or assumed Arab-country threshold is permitted.
+
+Provider outage, missing/stale policy, inconclusive evidence or country mismatch must fail closed for sensitive operations. This addition does not assess or approve any country.
