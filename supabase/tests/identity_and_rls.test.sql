@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(50);
+select plan(51);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -317,10 +317,26 @@ select ok(not exists (
 ), 'Database constraint rejects malformed membership-code format');
 
 -- A reserved code must have no account owner and must have a reservation time.
--- Generate a fresh, guaranteed-unused numeric candidate so this test is deterministic.
+-- Earlier tests deliberately replace the generator to force collisions/failures.
+-- Choose the first unused numeric code directly, independent of that test double.
 create temporary table phase1_invalid_lifecycle_candidate(code text) on commit drop;
 insert into phase1_invalid_lifecycle_candidate(code)
-values (public.generate_membership_code());
+select 'MRG-' || substr(lpad(candidate::text, 8, '0'), 1, 4)
+       || '-' || substr(lpad(candidate::text, 8, '0'), 5, 4)
+  from generate_series(0, 99999999) as candidate
+ where not exists (
+   select 1
+     from public.membership_codes mc
+    where mc.code = (
+      'MRG-' || substr(lpad(candidate::text, 8, '0'), 1, 4)
+      || '-' || substr(lpad(candidate::text, 8, '0'), 5, 4)
+    )
+ )
+ order by candidate
+ limit 1;
+
+select is((select count(*)::int from phase1_invalid_lifecycle_candidate), 1,
+  'Lifecycle fixture selects one unused numeric membership code');
 
 do $$
 declare
