@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(43);
+select plan(50);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -403,6 +403,75 @@ select is((
      and mc.code_status = 'reserved'
      and mc.reserved_at is not null
 ), 1, 'Unique constraint prevents reissuing a permanently reserved membership code');
+
+
+-- Provision the third fixture by immutable Auth UUID, transfer the reserved
+-- platform code, and verify an email update does not change owner authority.
+create temporary table phase1_owner_previous_code on commit drop as
+select code
+  from public.membership_codes
+ where account_id = '10000000-0000-4000-8000-000000000003';
+
+update public.membership_codes
+   set account_id = null,
+       code_status = 'reserved',
+       reserved_at = now()
+ where account_id = '10000000-0000-4000-8000-000000000003';
+
+update public.membership_codes
+   set account_id = '10000000-0000-4000-8000-000000000003',
+       code_status = 'active',
+       reserved_at = null
+ where code = 'MRG-BYPR-1111'
+   and account_id is null
+   and code_status = 'reserved';
+
+insert into public.platform_owner_registry (account_id)
+values ('10000000-0000-4000-8000-000000000003');
+
+insert into public.platform_owner_public_profile (owner_account_id)
+values ('10000000-0000-4000-8000-000000000003');
+
+update auth.users
+   set email = 'owner-email-updated@example.invalid'
+ where id = '10000000-0000-4000-8000-000000000003';
+
+select is((select account_id::text from public.platform_owner_registry),
+  '10000000-0000-4000-8000-000000000003',
+  'Platform ownership is bound to the stable account UUID');
+select is((select code from public.membership_codes
+  where account_id = '10000000-0000-4000-8000-000000000003'),
+  'MRG-BYPR-1111', 'Owner receives the reserved distinctive membership code');
+select is((select display_title from public.platform_owner_public_profile),
+  'مالك ومدير المنصة', 'Owner receives a dedicated official page profile');
+select is((select email from auth.users
+  where id = '10000000-0000-4000-8000-000000000003'),
+  'owner-email-updated@example.invalid', 'Owner email can change on the same Auth account');
+select is((select count(*)::int from public.platform_owner_registry
+  where account_id = '10000000-0000-4000-8000-000000000003'),
+  1, 'Changing the owner email does not remove platform authority');
+select is((select count(*)::int
+  from public.membership_codes mc
+  join phase1_owner_previous_code old on old.code = mc.code
+ where mc.account_id is null
+   and mc.code_status = 'reserved'
+   and mc.reserved_at is not null),
+  1, 'The owner original generated code remains reserved after branded-code assignment');
+
+do $
+begin
+  begin
+    insert into public.platform_owner_registry (account_id)
+    values ('10000000-0000-4000-8000-000000000002');
+    raise exception 'a second platform owner was unexpectedly accepted';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$;
+
+select is((select count(*)::int from public.platform_owner_registry), 1,
+  'Database singleton constraint prevents a second platform owner');
 
 select * from finish();
 rollback;
