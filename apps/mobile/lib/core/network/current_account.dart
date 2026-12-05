@@ -42,3 +42,56 @@ class CurrentAccount {
     );
   }
 }
+
+
+class CurrentProfile {
+  const CurrentProfile({
+    required this.displayName,
+    required this.countryCode,
+    required this.cityName,
+    required this.profileStatus,
+    required this.visibility,
+    required this.updatedAt,
+  });
+
+  final String? displayName;
+  final String? countryCode;
+  final String? cityName;
+  final String profileStatus;
+  final String visibility;
+  final DateTime updatedAt;
+
+  factory CurrentProfile.fromJson(Map<String, dynamic> json) {
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Invalid profile response.');
+    }
+    final profile = data['profile'];
+    if (profile is! Map<String, dynamic>) {
+      throw const FormatException('Profile data is missing.');
+    }
+    final profileStatus = profile['profile_status'];
+    final visibility = profile['visibility'];
+    final updatedAt = profile['updated_at'];
+    final displayName = profile['display_name'];
+    final countryCode = profile['country_code'];
+    final cityName = profile['city_name'];
+    if (profileStatus is! String ||
+        visibility is! String ||
+        updatedAt is! String ||
+        (displayName != null && displayName is! String) ||
+        (countryCode != null && countryCode is! String) ||
+        (cityName != null && cityName is! String) ||
+        !const ['private', 'members', 'approved_connections'].contains(visibility)) {
+      throw const FormatException('Profile fields are invalid.');
+    }
+    return CurrentProfile(
+      displayName: displayName as String?,
+      countryCode: countryCode as String?,
+      cityName: cityName as String?,
+      profileStatus: profileStatus,
+      visibility: visibility,
+      updatedAt: DateTime.parse(updatedAt).toUtc(),
+    );
+  }
+}
