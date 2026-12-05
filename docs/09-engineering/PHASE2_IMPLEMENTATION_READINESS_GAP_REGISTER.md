@@ -178,3 +178,7 @@ This is a documented gap, not permission to extend the schema. Any future migrat
 
 This is documentation evidence only. A read-only Supabase Preview catalog and migration-history inspection on 2026-12-05 matched the eight repository migrations, including five public tables, RLS policies, owner-only Storage policies and the private photo bucket. A clean local migration replay, future pre-migration recheck, data backfill, compatibility and rollback review remain outstanding. No Phase 2 domain gap is closed by this evidence.
 
+## 18. Storage policy regression coverage
+
+Four pgTAP assertions now cover the private `profile-photos` bucket configuration, exact owner-policy count, owner-path predicates and absence of anonymous policies. The corresponding read-only Preview catalog expression returned the expected values on 2026-12-05. These assertions have not yet been executed through `supabase test db`; clean local migration replay and pgTAP execution remain open. No member-to-member photo sharing is implemented or authorized.
+
