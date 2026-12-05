@@ -106,3 +106,12 @@ Membership، Authentication، Platform Owner، Owner Console، Profile، Prefere
 - Photo sharing requires a separate explicit grant to a specific member and selected media; accepting a marriage request does not grant photo access.
 - The current private owner-only Storage baseline must remain until a reviewed server-side media delivery design and its revocation tests are approved.
 - Normative design: `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`.
+
+
+## Notifications, consent and audit governance
+
+- All notification semantics and preferences are shared through the backend across web and Android; push is not domain truth and lock-screen payloads are generic by default.
+- Consent is purpose- and scope-specific, versioned and withdrawable; it does not replace current authorization checks.
+- Sensitive actions require server-derived, minimized audit events and least-privilege audit access.
+- Normative references: `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`.
+- No provider SDK, token collection, consent capture or audit store is enabled by these design documents.
