@@ -18,10 +18,18 @@ read_env_value() {
 
 API_URL="$(read_env_value API_URL)"
 ANON_KEY="$(read_env_value ANON_KEY)"
+PUBLISHABLE_KEY="$(read_env_value PUBLISHABLE_KEY)"
 SERVICE_ROLE_KEY="$(read_env_value SERVICE_ROLE_KEY)"
+
+# Supabase CLI 2.x may expose only the legacy ANON_KEY. The current server
+# SDK consumes that same local public key via SUPABASE_PUBLISHABLE_KEY.
+if [[ -z "$PUBLISHABLE_KEY" ]]; then
+  PUBLISHABLE_KEY="$ANON_KEY"
+fi
 
 : "${API_URL:?Supabase local API_URL is missing}"
 : "${ANON_KEY:?Supabase local ANON_KEY is missing}"
+: "${PUBLISHABLE_KEY:?Supabase local publishable key is missing}"
 : "${SERVICE_ROLE_KEY:?Supabase local SERVICE_ROLE_KEY is missing}"
 
 temporary_directory="$(mktemp -d)"
@@ -36,8 +44,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cat > "$temporary_directory/functions.env" <<'ENV'
+cat > "$temporary_directory/functions.env" <<ENV
 APP_ALLOWED_ORIGINS=http://localhost:3000
+SUPABASE_URL=$API_URL
+SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
 ENV
 
 test_suffix="$(date +%s)-$RANDOM"
@@ -46,21 +56,29 @@ test_password="Local-Test-$test_suffix-Aa9!"
 
 # Create an email-confirmed local test user through the local Auth admin API.
 admin_response="$(
-  curl --silent --show-error --fail-with-body     -X POST "$API_URL/auth/v1/admin/users"     -H "apikey: $SERVICE_ROLE_KEY"     -H "Authorization: Bearer $SERVICE_ROLE_KEY"     -H "Content-Type: application/json"     --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/admin/users" \
+    -H "apikey: $SERVICE_ROLE_KEY" \
+    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
       '{email:$email,password:$password,email_confirm:true}')"
 )"
 test_user_id="$(printf '%s' "$admin_response" | jq -r '.id // empty')"
 : "${test_user_id:?Local Auth did not create the API test user}"
 
-# Obtain an ordinary user session. All function requests below use this token.
+# Obtain an ordinary user session. Function calls below never use the admin key.
 login_response="$(
-  curl --silent --show-error --fail-with-body     -X POST "$API_URL/auth/v1/token?grant_type=password"     -H "apikey: $ANON_KEY"     -H "Content-Type: application/json"     --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/token?grant_type=password" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
       '{email:$email,password:$password}')"
 )"
 access_token="$(printf '%s' "$login_response" | jq -r '.access_token // empty')"
 : "${access_token:?Local Auth did not return a user access token}"
 
-# Serve the same local Edge Function used by the browser and Android clients.
 supabase functions serve api-v1 --env-file "$temporary_directory/functions.env" \
   >"$temporary_directory/functions.log" 2>&1 &
 functions_pid=$!
@@ -75,7 +93,7 @@ for attempt in $(seq 1 40); do
     curl --silent --show-error --max-time 3 \
       -o "$body_file" -D "$headers_file" -w '%{http_code}' \
       "$base_url/me" \
-      -H "apikey: $ANON_KEY" \
+      -H "apikey: $PUBLISHABLE_KEY" \
       -H "Authorization: Bearer $access_token" \
       2>/dev/null || true
   )"
@@ -96,29 +114,40 @@ jq -e '.data.account.status == "active"' "$body_file" >/dev/null
 member_code="$(jq -er '.data.membership_code | strings | select(test("^MRG-[0-9]{4}-[0-9]{4}$"))' "$body_file")"
 test -n "$member_code"
 
-# The dedicated route must return the exact same caller-owned code.
 code_status="$(
-  curl --silent --show-error     -o "$body_file" -D "$headers_file" -w '%{http_code}'     "$base_url/me/membership-code"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"
+  curl --silent --show-error \
+    -o "$body_file" -D "$headers_file" -w '%{http_code}' \
+    "$base_url/me/membership-code" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
 )"
 test "$code_status" = "200"
 returned_code="$(jq -er '.data.membership_code' "$body_file")"
 test "$returned_code" = "$member_code"
 
-# Unsupported methods and routes must fail closed.
 method_status="$(
-  curl --silent --show-error     -X POST -o "$body_file" -w '%{http_code}' "$base_url/me"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
 )"
 test "$method_status" = "405"
 
 unknown_status="$(
-  curl --silent --show-error     -o "$body_file" -w '%{http_code}' "$base_url/owner/console"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/owner/console" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
 )"
 test "$unknown_status" = "404"
 
-# Browser CORS uses exact origins; a non-allowlisted origin receives no access.
 cors_status="$(
-  curl --silent --show-error     -X GET -o "$body_file" -D "$headers_file" -w '%{http_code}' \
-    "$base_url/me"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"     -H "Origin: https://untrusted.example"
+  curl --silent --show-error \
+    -X GET -o "$body_file" -D "$headers_file" -w '%{http_code}' \
+    "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Origin: https://untrusted.example"
 )"
 test "$cors_status" = "403"
 if grep -qi '^access-control-allow-origin: \*' "$headers_file"; then

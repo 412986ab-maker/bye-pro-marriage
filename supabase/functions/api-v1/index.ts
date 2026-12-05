@@ -116,6 +116,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
   );
 
   if (authError || !context) {
+    console.error("api-v1 auth context rejected", {
+      code: authError?.code ?? "NO_CONTEXT",
+      message: authError?.message ?? "Authenticated context was not created.",
+      status: authError?.status ?? 401,
+    });
     return errorResponse(
       401,
       "UNAUTHENTICATED",
@@ -132,6 +137,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
     : null;
 
   if (!accountId) {
+    console.error("api-v1 JWT subject missing", {
+      claimKeys: Object.keys(context.jwtClaims ?? {}),
+    });
     return errorResponse(
       401,
       "UNAUTHENTICATED",
