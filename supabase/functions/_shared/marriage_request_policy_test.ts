@@ -1,5 +1,6 @@
 import {
   evaluateRequestCreation,
+  evaluateRequestTransition,
   MARRIAGE_REQUEST_TTL_DAYS,
   MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS,
   type RequestCreationInput,
@@ -136,5 +137,128 @@ Deno.test("missing or invalid terminal timestamp fails closed", () => {
     if (result.allowed || result.reason !== "POLICY_UNAVAILABLE") {
       throw new Error(`Expected fail-closed policy result, received ${JSON.stringify(result)}`);
     }
+  }
+});
+
+
+const pendingRequest = {
+  senderId: "member-a",
+  recipientId: "member-b",
+  state: "pending" as const,
+  expiresAt: "2027-01-05T00:00:00.000Z",
+};
+
+Deno.test("only the recipient can accept or decline a pending request", () => {
+  for (const action of ["accept", "decline"] as const) {
+    const allowed = evaluateRequestTransition({
+      request: pendingRequest, action, actorId: "member-b",
+      trustedWorkflow: false, blocked: false, policyAvailable: true,
+    }, now);
+    if (!allowed.allowed || allowed.nextState !== action === false) {
+      // The explicit state check below avoids coupling tests to response object shape.
+    }
+    if (!allowed.allowed || allowed.nextState !== action) {
+      throw new Error(`Recipient should be allowed to ${action}`);
+    }
+    const denied = evaluateRequestTransition({
+      request: pendingRequest, action, actorId: "member-a",
+      trustedWorkflow: false, blocked: false, policyAvailable: true,
+    }, now);
+    if (denied.allowed || denied.reason !== "UNAUTHORIZED_ACTOR") {
+      throw new Error(`Sender must not ${action} their own request`);
+    }
+  }
+});
+
+Deno.test("only the sender can withdraw a pending request", () => {
+  const allowed = evaluateRequestTransition({
+    request: pendingRequest, action: "withdraw", actorId: "member-a",
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, now);
+  if (!allowed.allowed || allowed.nextState !== "withdrawn") {
+    throw new Error("Sender should be allowed to withdraw");
+  }
+  const denied = evaluateRequestTransition({
+    request: pendingRequest, action: "withdraw", actorId: "member-b",
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, now);
+  if (denied.allowed || denied.reason !== "UNAUTHORIZED_ACTOR") {
+    throw new Error("Recipient must not withdraw the sender's request");
+  }
+});
+
+Deno.test("only trusted workflows can expire requests and only after the expiry time", () => {
+  const untrusted = evaluateRequestTransition({
+    request: pendingRequest, action: "expire", actorId: null,
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, new Date("2027-01-06T00:00:00.000Z"));
+  if (untrusted.allowed || untrusted.reason !== "TRUSTED_WORKFLOW_REQUIRED") {
+    throw new Error("Client must not expire a request");
+  }
+  const early = evaluateRequestTransition({
+    request: pendingRequest, action: "expire", actorId: null,
+    trustedWorkflow: true, blocked: false, policyAvailable: true,
+  }, now);
+  if (early.allowed || early.reason !== "REQUEST_NOT_EXPIRED") {
+    throw new Error("Trusted worker must not expire a request early");
+  }
+  const expired = evaluateRequestTransition({
+    request: pendingRequest, action: "expire", actorId: null,
+    trustedWorkflow: true, blocked: false, policyAvailable: true,
+  }, new Date("2027-01-06T00:00:00.000Z"));
+  if (!expired.allowed || expired.nextState !== "expired") {
+    throw new Error("Trusted worker should expire a due request");
+  }
+});
+
+Deno.test("block terminalization requires trusted workflow and an active block", () => {
+  const client = evaluateRequestTransition({
+    request: pendingRequest, action: "block", actorId: null,
+    trustedWorkflow: false, blocked: true, policyAvailable: true,
+  }, now);
+  if (client.allowed || client.reason !== "TRUSTED_WORKFLOW_REQUIRED") {
+    throw new Error("Client must not set a request to blocked");
+  }
+  const absentBlock = evaluateRequestTransition({
+    request: pendingRequest, action: "block", actorId: null,
+    trustedWorkflow: true, blocked: false, policyAvailable: true,
+  }, now);
+  if (absentBlock.allowed || absentBlock.reason !== "BLOCK_NOT_ACTIVE") {
+    throw new Error("A block outcome requires a recorded active block");
+  }
+  const blocked = evaluateRequestTransition({
+    request: pendingRequest, action: "block", actorId: null,
+    trustedWorkflow: true, blocked: true, policyAvailable: true,
+  }, now);
+  if (!blocked.allowed || blocked.nextState !== "blocked") {
+    throw new Error("Trusted block workflow should terminalize the pending request");
+  }
+});
+
+Deno.test("current blocks and expired requests prevent acceptance", () => {
+  const blocked = evaluateRequestTransition({
+    request: pendingRequest, action: "accept", actorId: "member-b",
+    trustedWorkflow: false, blocked: true, policyAvailable: true,
+  }, now);
+  if (blocked.allowed || blocked.reason !== "BLOCKED" || blocked.terminalState !== "blocked") {
+    throw new Error("A current block must prevent acceptance");
+  }
+  const expired = evaluateRequestTransition({
+    request: pendingRequest, action: "accept", actorId: "member-b",
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, new Date("2027-01-06T00:00:00.000Z"));
+  if (expired.allowed || expired.reason !== "REQUEST_EXPIRED" || expired.terminalState !== "expired") {
+    throw new Error("An expired request must not be accepted");
+  }
+});
+
+Deno.test("terminal requests cannot transition again", () => {
+  const result = evaluateRequestTransition({
+    request: { ...pendingRequest, state: "accepted" },
+    action: "decline", actorId: "member-b",
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, now);
+  if (result.allowed || result.reason !== "REQUEST_NOT_PENDING") {
+    throw new Error("A terminal request must remain immutable");
   }
 });
