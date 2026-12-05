@@ -244,3 +244,8 @@ Until the decisions above are approved and reconciled:
 - do not claim operational moderation coverage or emergency response.
 
 This contract is complete only when country policy and staffing are evidenced, decisions are closed, proposed fields are approved in the field dictionary, lifecycle/visibility and retention rules are reconciled, ERD/OpenAPI match the approved design, server-side authorization exists, and positive/negative security tests pass from a clean environment.
+
+
+## 15. Private media and case-scoped evidence linkage
+
+Apply `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` to profile photos and media delivery. A report or moderation assignment does not create general gallery access. If a specific photo is necessary evidence for an assigned case, the evidence-access policy must separately authorize that exact resource, purpose and reviewer, record the access and respect the evidence retention/deletion rules. Moderator, support and owner roles have no routine access to private member galleries.
