@@ -232,3 +232,8 @@ Suspected underage use, impersonation or identity fraud may be reported under `S
 ## 16. Rights and evidence lifecycle dependency
 
 Verification metadata and any exceptionally approved identity evidence must follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. A deletion request, legal hold, provider-side deletion and backup restoration must be coordinated without copying raw identity evidence into general account/profile exports or audit logs. No retention interval is implied here.
+
+
+## 17. Fraud and impersonation dependency
+
+Identity misuse, duplicate evidence and impersonation triage follow `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. Verification provider output remains evidence input, not a guilt or fraud verdict. Shared devices, networks, VPNs, travel or privacy choices alone must not establish identity fraud or trigger consequential penalties. Identity decisions remain country-aware and appealable.
