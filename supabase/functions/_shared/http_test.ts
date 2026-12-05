@@ -46,6 +46,17 @@ Deno.test("browser CORS allows only exact configured origins", () => {
   }
 });
 
+Deno.test("CORS advertises only the implemented profile mutation method", () => {
+  const allowed = getAllowedOrigins("https://marriage.example");
+  const request = new Request("https://edge.example/functions/v1/api-v1/me/profile", {
+    headers: { Origin: "https://marriage.example" },
+  });
+  const headers = buildCorsHeaders(request, allowed, sdkCorsHeaders);
+  if (headers?.get("Access-Control-Allow-Methods") !== "GET, PUT, OPTIONS") {
+    throw new Error("Expected GET, PUT and preflight methods only");
+  }
+});
+
 Deno.test("browser CORS rejects unconfigured origins", () => {
   const allowed = getAllowedOrigins("https://marriage.example");
   const request = new Request("https://edge.example/functions/v1/api-v1/me", {
