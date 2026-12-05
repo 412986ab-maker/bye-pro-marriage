@@ -202,3 +202,17 @@ Candidate fields such as publication state, review snapshot/version, country-fea
 - Search DTOs must never expose Auth UUID, membership code, contact details, private preferences, identity evidence or internal risk signals.
 - Discovery telemetry and profile-version history remain uncollected until purpose and retention are approved.
 - The current free-form city field is not interchangeable with a controlled city catalogue identifier.
+
+
+## 12. Identity and age-verification contract linkage
+
+The normative workflow boundary is defined in `IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md`. This dictionary remains the approval surface for every proposed verification field.
+
+Before any verification field is collected or persisted, its record must specify:
+- whether it represents age eligibility, identity assurance, liveness, provider case metadata, platform decision or human review;
+- exact purpose, country/feature scope, sensitivity, authorized reader/writer and member-safe projection;
+- whether the value is derived by the trusted server/provider or supplied as untrusted input;
+- policy version, validity/reverification trigger and retention/deletion/legal-hold rule;
+- provider-side deletion and residency/transfer implications where applicable.
+
+Do not add full date of birth, document number/images, biometric template or raw provider payload to the general account/profile domain by default. The new contract is design-only and does not approve any field or collection.
