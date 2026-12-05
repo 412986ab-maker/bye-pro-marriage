@@ -2,7 +2,7 @@
 
 Version: 1.0-draft  
 Date: 2026-12-05  
-Status: owner foundation migration and tests added; account provisioning and client UI are not yet deployed.
+Status: owner foundation is migrated and tested; the owner account is provisioned in Supabase Preview. Owner client UI, public page endpoint, console and privileged APIs are not deployed.
 
 ## 1. Owner account
 
@@ -154,19 +154,22 @@ Ownership transfer is not a self-service email change and must never be inferred
 
 ## 8. Current implementation boundary
 
-Implemented in the owner-foundation migration:
-- single-row private owner registry keyed by account UUID;
-- unique, permanently reserved `MRG-PRO-0000` code;
-- separate owner-page metadata table;
-- no direct anonymous or authenticated-client table access;
-- service-role read access for a future trusted backend.
+Implemented in the Supabase Preview project:
+- single-row private owner registry keyed by the verified Auth account UUID;
+- `MRG-PRO-0000` is active and linked to the owner account;
+- the former ordinary code `MRG-5818-0853` is detached and permanently reserved;
+- separate owner-page metadata row with the default title **مالك ومدير المنصة**;
+- no direct anonymous or authenticated-client table access to owner registry or private owner-page settings;
+- service-side access is reserved for a future trusted backend.
 
-Not yet implemented:
-- owner UUID provisioning in a hosted Supabase Auth project;
-- web and Android email-change request UI is implemented with current-address reauthentication OTP; hosted Auth provider settings, production redirect verification and owner-specific MFA/AAL2 step-up enforcement remain to be completed;
-- mandatory owner MFA and recovery;
+The provisioning was executed as a trusted database transaction after confirming the intended Auth account and its email. The verified account UUID is `7c52228c-bd88-4696-ae90-0c19a870c9dc`. This UUID is operationally sensitive and must not be copied into client configuration, public responses or screenshots.
+
+Still not implemented or not verified:
 - owner console and public owner page in Next.js/Flutter;
-- audit-event infrastructure and audited ownership transfer;
+- owner capability resolver and privileged owner API routes;
+- append-only audit-event infrastructure and audited ownership transfer;
+- mandatory owner MFA/AAL2 and independent recovery;
+- hosted Auth email/redirect configuration and end-to-end email-flow verification;
 - public owner-page API projection.
 
-These items must be completed and tested before production launch. Passing local database tests does not mean the owner account has already been provisioned in a hosted project.
+The account provisioning is Preview-only. These remaining controls must be completed and tested before production launch. Passing local database tests does not mean the owner account has already been provisioned in a hosted project.
