@@ -216,3 +216,10 @@ Before any verification field is collected or persisted, its record must specify
 - provider-side deletion and residency/transfer implications where applicable.
 
 Do not add full date of birth, document number/images, biometric template or raw provider payload to the general account/profile domain by default. The new contract is design-only and does not approve any field or collection.
+
+
+## 13. Safety reports, blocks and moderation linkage
+
+The normative workflow boundary is `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`. This document does not approve physical fields or evidence collection.
+
+Every proposed report, block, case, restriction, appeal, evidence and audit field must specify purpose, sensitivity, country scope, authorized writer/reader, member-safe projection, retention/deletion/legal-hold behavior and whether it contains third-party personal data. Reporter identity, moderator notes, evidence references and internal risk signals are never discovery/member DTO fields. Do not add report narratives or evidence to general profile/chat tables by default.
