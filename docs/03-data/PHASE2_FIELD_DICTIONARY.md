@@ -223,3 +223,10 @@ Do not add full date of birth, document number/images, biometric template or raw
 The normative workflow boundary is `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`. This document does not approve physical fields or evidence collection.
 
 Every proposed report, block, case, restriction, appeal, evidence and audit field must specify purpose, sensitivity, country scope, authorized writer/reader, member-safe projection, retention/deletion/legal-hold behavior and whether it contains third-party personal data. Reporter identity, moderator notes, evidence references and internal risk signals are never discovery/member DTO fields. Do not add report narratives or evidence to general profile/chat tables by default.
+
+
+## 14. Privacy and media-access grant linkage
+
+The normative boundary is `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. This dictionary remains the only approval surface for proposed field, consent and media metadata.
+
+Any audience, consent, photo metadata or grant field must define purpose, exact resource scope, sensitivity, country/feature gate, owner/server writer, authorized reader, member-safe DTO, audit behavior, retention/deletion and revocation semantics. No field may imply that publication or marriage-request acceptance grants photo access. Signed URLs and raw object keys are capabilities/secrets and must never be stored in member-facing fields, analytics or logs.
