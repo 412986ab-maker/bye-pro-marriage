@@ -5,6 +5,7 @@ import { getSupabasePublicConfig } from "../../lib/supabase/config";
 import { createClient } from "../../lib/supabase/server";
 import { signOutAction } from "./actions";
 import { ChangeEmailForm } from "../_components/change-email-form";
+import { CopyMembershipCode } from "../_components/copy-membership-code";
 
 type AccountResponse = {
   data?: {
@@ -107,7 +108,7 @@ export default async function AccountPage() {
             </div>
             <div className="membership-code-panel">
               <span>رمز عضويتك الدائم</span>
-              <strong dir="ltr">{membershipCode ?? "—"}</strong>
+              <CopyMembershipCode code={membershipCode ?? ""} />
               <small>احتفظ به للتعريف بحسابك والدعم. لا تستخدمه لتسجيل الدخول.</small>
             </div>
           </>
