@@ -58,20 +58,20 @@ select is((select reason_code from public.platform_owner_audit_events
   where request_id = '20000000-0000-4000-8000-000000000001'),
   'AUTHENTICATION_REQUIRED', 'Audit update trigger preserves original event');
 
-do $
-begin
-  begin
-    delete from public.platform_owner_audit_events;
-    raise exception 'expected audit delete rejection did not occur';
-  exception when others then
-    if sqlerrm <> 'platform_owner_audit_events_are_immutable' then
-      raise;
-    end if;
-  end;
-end;
-$;
+DO $audit_delete$
+BEGIN
+  BEGIN
+    DELETE FROM public.platform_owner_audit_events;
+    RAISE EXCEPTION 'expected audit delete rejection did not occur';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'platform_owner_audit_events_are_immutable' THEN
+      RAISE;
+    END IF;
+  END;
+END;
+$audit_delete$;
 
-select is((select count(*)::int from public.platform_owner_audit_events), 1,
+SELECT is((SELECT count(*)::int FROM public.platform_owner_audit_events), 1,
   'Audit delete trigger preserves the original event');
 
-rollback;
+ROLLBACK;
