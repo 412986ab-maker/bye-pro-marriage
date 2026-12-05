@@ -380,3 +380,12 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - لم يُعامل ذلك كسياسة منع شاملة؛ معنى restricted/suspended/closed على مستوى القدرات لم يعتمد بعد وفق D-061. المطلوب اعتماد مصفوفة حالة/قدرة ثم إضافة بوابة تفويض واختبارات API وRLS والجلسات لكل حالة. D-062 يخص سلوك النسخة المنشورة أثناء مراجعة تعديل جديد، وهو قرار منفصل.
 - لا تغييرات API أو RLS أو migrations أو UI أو إعدادات مستضافة؛ لا بيانات أعضاء قُرئت. لا APK أو PR أو merge أو deployment.
 - CI run 197 (`47573851664`) على commit السابق `3eb3bab633c5651252162d1f3d07ae52496cfb85` اكتمل بنجاح في الوظائف الخمس. هذا لا يغطي مستند مراجعة الأمن الجديد أو تحديث الحالة الحالي.
+
+
+## Product scope clarification — 2026-12-06
+
+- The product owner confirmed that Mithaq is open to users from all Arab countries from the beginning; there is no single launch country and no blanket country-based signup gate.
+- Users select their **nationality** during registration. **Country of residence** is a separate concept and should be collected only if a product flow needs it; it must not be inferred from nationality.
+- D-070 is resolved and removed from the blocking matrix. D-016 is clarified so that local legal/privacy/age/identity requirements are assessed for the relevant feature or data flow, not used as an automatic global registration lock.
+- The open decision inventory is now 17 items. This is a product-scope decision only; no country laws, age thresholds, verification providers or retention periods have been invented or approved.
+- No database migration, API route, UI, new personal-data collection, APK, PR, merge or deployment was performed in this documentation update. CI for the resulting commits must be checked separately.
