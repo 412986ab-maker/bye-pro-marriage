@@ -56,7 +56,9 @@ A decision may be marked partially resolved only if the remaining scope is expli
 
 ## 5. Current safe implementation boundary
 
-CI run 47569961527 on commit `3ce97a39c858c9e875ba9be1d268fe6f7ccf64b9` completed all five jobs successfully. Its database job replayed the migration chain on a clean local Supabase stack and passed the existing pgTAP/API integration checks; web type-check/build and Flutter analyze/tests also passed. No APK was packaged. This does not close any row in this matrix, approve a launch country, prove Production parity, or authorize Phase 2 data collection.
+The latest recorded CI verification is run [47572623122](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47572623122) on commit `1d85b65465c9fe90b0eecc7236885991b9c8b5f2`. All five jobs completed successfully: repository checks (including decision-validator unit tests and matrix validation), API checks, web type-check/build, Flutter analyze/tests, and local Supabase clean migration replay with pgTAP identity/RLS and authenticated Edge Function integration tests. No APK was packaged or uploaded. Detailed evidence is recorded in `docs/09-engineering/CI_RUN_190_EVIDENCE.md`.
+
+This CI result validates that commit only. It does not close any row in this matrix, approve a launch country, prove Production parity, or authorize Phase 2 data collection.
 
 Until the relevant decision cluster is closed:
 - preserve the current physical schema and owner-only photo Storage policies;
@@ -67,6 +69,7 @@ Until the relevant decision cluster is closed:
 ## 6. Owning references
 
 - `docs/01-foundation/DECISION_LOG.md`
+- `docs/09-engineering/CI_RUN_190_EVIDENCE.md`
 - `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`
 - `docs/03-data/PHASE2_FIELD_DICTIONARY.md`
 - `docs/03-data/PHASE2_SCHEMA_FREEZE.md`
