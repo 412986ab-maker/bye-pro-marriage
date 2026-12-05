@@ -45,6 +45,7 @@ jobs:
           test -f supabase/tests/identity_and_rls.test.sql
           test -f supabase/functions/api-v1/index.ts
           test -f supabase/functions/_shared/http_test.ts
+          test -f supabase/functions/api-v1/integration_test.sh
           test -f docs/02-architecture/OPENAPI.yaml
           test -f apps/web/package.json
           test -f apps/web/app/page.tsx
@@ -112,6 +113,9 @@ jobs:
 
       - name: Run pgTAP identity and RLS tests
         run: supabase test db
+
+      - name: Run authenticated Edge Function integration test
+        run: bash supabase/functions/api-v1/integration_test.sh
 
       - name: Stop local Supabase stack
         if: always()

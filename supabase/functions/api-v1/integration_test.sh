@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+required_commands=(curl jq supabase)
+for command_name in "${required_commands[@]}"; do
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    echo "Missing required command: $command_name" >&2
+    exit 1
+  fi
+done
+
+status_output="$(supabase status -o env)"
+read_env_value() {
+  local key="$1"
+  printf '%s\n' "$status_output" |
+    awk -F= -v target="$key" '$1 == target { sub(/^[^=]*=/, ""); gsub(/^"|"$/, ""); print; exit }'
+}
+
+API_URL="$(read_env_value API_URL)"
+ANON_KEY="$(read_env_value ANON_KEY)"
+SERVICE_ROLE_KEY="$(read_env_value SERVICE_ROLE_KEY)"
+
+: "${API_URL:?Supabase local API_URL is missing}"
+: "${ANON_KEY:?Supabase local ANON_KEY is missing}"
+: "${SERVICE_ROLE_KEY:?Supabase local SERVICE_ROLE_KEY is missing}"
+
+temporary_directory="$(mktemp -d)"
+functions_pid=""
+
+cleanup() {
+  if [[ -n "$functions_pid" ]]; then
+    kill "$functions_pid" >/dev/null 2>&1 || true
+    wait "$functions_pid" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$temporary_directory"
+}
+trap cleanup EXIT
+
+cat > "$temporary_directory/functions.env" <<'ENV'
+APP_ALLOWED_ORIGINS=http://localhost:3000
+ENV
+
+test_suffix="$(date +%s)-$RANDOM"
+test_email="api-v1-$test_suffix@example.invalid"
+test_password="Local-Test-$test_suffix-Aa9!"
+
+# Create an email-confirmed local test user through the local Auth admin API.
+admin_response="$(
+  curl --silent --show-error --fail-with-body     -X POST "$API_URL/auth/v1/admin/users"     -H "apikey: $SERVICE_ROLE_KEY"     -H "Authorization: Bearer $SERVICE_ROLE_KEY"     -H "Content-Type: application/json"     --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
+      '{email:$email,password:$password,email_confirm:true}')"
+)"
+test_user_id="$(printf '%s' "$admin_response" | jq -r '.id // empty')"
+: "${test_user_id:?Local Auth did not create the API test user}"
+
+# Obtain an ordinary user session. All function requests below use this token.
+login_response="$(
+  curl --silent --show-error --fail-with-body     -X POST "$API_URL/auth/v1/token?grant_type=password"     -H "apikey: $ANON_KEY"     -H "Content-Type: application/json"     --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
+      '{email:$email,password:$password}')"
+)"
+access_token="$(printf '%s' "$login_response" | jq -r '.access_token // empty')"
+: "${access_token:?Local Auth did not return a user access token}"
+
+# Serve the same local Edge Function used by the browser and Android clients.
+supabase functions serve api-v1 --env-file "$temporary_directory/functions.env" \
+  >"$temporary_directory/functions.log" 2>&1 &
+functions_pid=$!
+
+headers_file="$temporary_directory/response.headers"
+body_file="$temporary_directory/response.json"
+base_url="$API_URL/functions/v1/api-v1"
+
+http_status="000"
+for attempt in $(seq 1 40); do
+  http_status="$(
+    curl --silent --show-error --max-time 3 \
+      -o "$body_file" -D "$headers_file" -w '%{http_code}' \
+      "$base_url/me" \
+      -H "apikey: $ANON_KEY" \
+      -H "Authorization: Bearer $access_token" \
+      2>/dev/null || true
+  )"
+  if [[ "$http_status" == "200" ]]; then
+    break
+  fi
+  sleep 1
+done
+
+if [[ "$http_status" != "200" ]]; then
+  echo "GET /me expected 200, received $http_status" >&2
+  cat "$temporary_directory/functions.log" >&2 || true
+  cat "$body_file" >&2 || true
+  exit 1
+fi
+
+jq -e '.data.account.status == "active"' "$body_file" >/dev/null
+member_code="$(jq -er '.data.membership_code | strings | select(test("^MRG-[0-9]{4}-[0-9]{4}$"))' "$body_file")"
+test -n "$member_code"
+
+# The dedicated route must return the exact same caller-owned code.
+code_status="$(
+  curl --silent --show-error     -o "$body_file" -D "$headers_file" -w '%{http_code}'     "$base_url/me/membership-code"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"
+)"
+test "$code_status" = "200"
+returned_code="$(jq -er '.data.membership_code' "$body_file")"
+test "$returned_code" = "$member_code"
+
+# Unsupported methods and routes must fail closed.
+method_status="$(
+  curl --silent --show-error     -X POST -o "$body_file" -w '%{http_code}' "$base_url/me"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"
+)"
+test "$method_status" = "405"
+
+unknown_status="$(
+  curl --silent --show-error     -o "$body_file" -w '%{http_code}' "$base_url/owner/console"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"
+)"
+test "$unknown_status" = "404"
+
+# Browser CORS uses exact origins; a non-allowlisted origin receives no access.
+cors_status="$(
+  curl --silent --show-error     -X GET -o "$body_file" -D "$headers_file" -w '%{http_code}' \
+    "$base_url/me"     -H "apikey: $ANON_KEY"     -H "Authorization: Bearer $access_token"     -H "Origin: https://untrusted.example"
+)"
+test "$cors_status" = "403"
+if grep -qi '^access-control-allow-origin: \*' "$headers_file"; then
+  echo "Wildcard CORS origin must never be emitted." >&2
+  exit 1
+fi
+
+echo "API integration passed: /me, /me/membership-code, 405, 404 and exact-origin CORS."
