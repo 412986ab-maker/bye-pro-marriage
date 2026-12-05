@@ -100,6 +100,9 @@ jobs:
           test -f apps/mobile/test/widget_test.dart
           test -f apps/mobile/test/current_account_test.dart
 
+      - name: Validate Phase 2 decision closure matrix
+        run: python3 scripts/validate_phase2_decision_matrix.py
+
       - name: Check migration naming and non-empty files
         shell: bash
         run: |
