@@ -1,0 +1,81 @@
+# PHASE 2 — CROSS-CONTRACT CONSISTENCY REVIEW
+
+Date: 2026-12-05  
+Branch: `implementation/phase-2-field-governance`  
+Status: source/documentation review only; no product, legal, privacy or security decision is approved.
+
+## 1. Review scope
+
+Read-only comparison of the current field dictionary, profile visibility/lifecycle matrix, marriage request/conversation contract, safety/block/moderation contract, privacy/media grants contract, data-rights/retention contract, account/profile lifecycle contract, audit/consent contract and decision log.
+
+No member rows, credentials, private profile values or hosted configuration were accessed. No schema, API, UI, provider, storage policy or runtime behavior was changed.
+
+## 2. Findings
+
+### F-001 — D-067 was classified in two decision clusters
+
+**Finding:** The decision closure matrix listed D-067 under both “Photo and private-field sharing” and “Geography and schema migration”. The decision log defines D-067 solely as the controlled city catalogue / `city_name` to `city_id` migration decision. Photo grant scope and delivery are D-021 and D-034.
+
+**Risk:** Reviewers could interpret the geography decision as a photo-sharing approval dependency, obscuring the actual owner/evidence path and creating an inaccurate decision grouping.
+
+**Resolution:** Keep D-067 only in the geography/schema migration cluster; keep D-021 and D-034 in the photo/private-field cluster. This is classification cleanup only and does not close any decision.
+
+### F-002 — D-019 remains the shared cross-domain blocker
+
+**Finding:** The contracts consistently distinguish the immediate block rule for future discovery/new interactions from the unresolved treatment of existing requests, conversations, messages and grants. The request, safety, privacy and account-lifecycle documents all defer existing-resource semantics to D-019.
+
+**Risk:** Implementing any one domain in isolation could produce inconsistent behavior (for example, a block denying message sends while a notification or signed media URL still exposes a resource).
+
+**Required closure evidence:** One approved transition/effect matrix covering pending and accepted requests, existing conversations/messages, attachments, photo grants, notifications/deep links, account restriction/suspension/closure/deletion, unblock, legal hold and appeal. Include authorization re-check and residual signed-URL behavior. No default is inferred here.
+
+### F-003 — Retention is consistently cross-cutting but has no approved schedule
+
+**Finding:** D-020/D-039 remain open across messages, attachments, reports/evidence, media, notifications, consent, audit, processors and backups. The field dictionary and data-rights contract both require category-specific retention/deletion behavior before collection.
+
+**Risk:** A domain-specific retention value could conflict with backup restore, third-party content, legal hold, export or provider deletion.
+
+**Required closure evidence:** A country/category schedule with collection and retention triggers, approved period/event trigger, deletion/de-identification, legal hold, processor deletion, backup expiry/replay, export and named operational owner. No durations are proposed.
+
+### F-004 — Physical profile visibility is not field-level visibility
+
+**Finding:** The current physical schema has one `user_profiles.visibility` value. The field dictionary explicitly says this must not act as a global switch for all fields; the target model requires field-level allowlisting and audience validation.
+
+**Risk:** Treating the existing column as sufficient for all proposed profile attributes could expose sensitive fields through discovery or profile DTOs.
+
+**Required closure evidence:** Approved field-by-field audience catalogue, DTO allowlists, owner controls, server-side policy checks and negative cross-account tests before schema/API design. No migration is authorized.
+
+### F-005 — Conceptual lifecycle states must not be mistaken for deployed states
+
+**Finding:** The lifecycle contract distinguishes conceptual states and transitions from the current physical enums. Existing account/profile tables do not yet implement the full conceptual lifecycle, review snapshot, publication, closure or deletion workflows.
+
+**Risk:** Client or API work could send states that the physical schema does not support, or assume that a profile state alone authorizes access.
+
+**Required closure evidence:** Close D-061/D-062/D-064 together with explicit state mapping, actor authority, restricted capability matrix, published-version behavior, deletion sequence, API compatibility and rollback/concurrency tests.
+
+## 3. Consistency conclusions
+
+- Request acceptance creates a conversation server-side; it does not grant photo access.
+- Photo access requires a separate explicit grant and authorization re-check; signed URL residual lifetime must be accounted for.
+- Reports are not proof and do not automatically impose sanctions; moderator access remains case-scoped and exceptional for message content.
+- AI/risk signals do not independently impose consequential sanctions or grant private-content access.
+- Audit/consent records do not replace authorization and are themselves subject to retention/deletion rules.
+- Missing country policy, retention, provider or operational evidence remains fail-closed.
+
+## 4. Decision and implementation boundary
+
+This review closes no decision ID. It does not approve a launch country, retention period, provider, moderator access, field audience, request policy, photo grant policy, schema migration or feature.
+
+Continue only with documentation/source review and non-sensitive engineering verification until the relevant owners approve the required evidence. Do not add Phase 2 tables, endpoints, UI, telemetry, SDKs, data collection or hosted changes on the basis of this review.
+
+## 5. References
+
+- `docs/01-foundation/DECISION_LOG.md`
+- `docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md`
+- `docs/03-data/PHASE2_FIELD_DICTIONARY.md`
+- `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md`
+- `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md`
+- `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`
+- `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`
+- `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`
+- `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`
+- `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`
