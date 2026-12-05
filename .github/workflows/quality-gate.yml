@@ -32,6 +32,7 @@ jobs:
           test -f supabase/config.toml
           test -f supabase/migrations/20261205000100_initial_identity_and_profiles.sql
           test -f supabase/migrations/20261205000200_reserve_membership_codes_on_delete.sql
+          test -f supabase/migrations/20261205000300_harden_membership_code_concurrency.sql
           test -f supabase/tests/identity_and_rls.test.sql
 
       - name: Check migration naming and non-empty files
