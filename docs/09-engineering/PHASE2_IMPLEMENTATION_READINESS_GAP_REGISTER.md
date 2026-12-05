@@ -110,3 +110,10 @@ Confirmed current gaps:
 - No manual-review assignment, evidence access or appeal workflow.
 
 These are design-only requirements. No provider, legal threshold, evidence type, retention interval or country is approved by the contract. Do not close GAP-03/GAP-05 or authorize schema/API/UI work based on documentation alone; close them only with country-specific evidence, approved field records, server-side implementation and negative/fail-closed tests.
+
+
+## 9. Safety reports, blocks and moderation contract review
+
+The design contract `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` is now the required reference for future safety-domain design. The current API implementation/OpenAPI still has no report intake, block mutation, moderator case workflow, evidence storage/access, appeal or restriction enforcement.
+
+Do not close GAP-09 or authorize implementation from documentation alone. Blockers include country-specific report categories/notices, actual moderation staffing, evidence storage and retention, restriction/appeal authority, owner break-glass controls and the unresolved effect of blocking on existing requests/conversations (D-019). Closure requires approved field records, country evidence, server-side enforcement, audit controls and negative/cross-account/race tests.
