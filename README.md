@@ -69,3 +69,6 @@ flutter run --dart-define=SUPABASE_URL=http://10.0.2.2:54321 --dart-define=SUPAB
 - لا تعرض التسجيل للمستخدمين فعلياً قبل إعداد مشروع Supabase موثوق، وضبط رسائل تأكيد البريد والـredirect allowlist ومراجعة سياسات RLS.
 
 راجع `docs/01-foundation/PROJECT_MASTER_PLAN.md` للمرجع الرئيسي، و`docs/09-engineering/IMPLEMENTATION_STATUS.md` للحالة الفعلية.
+
+
+تأكيد البريد في Android يعود إلى رابط التطبيق `com.byepro.marriage://auth-callback/`؛ يضيف CI إعداد الرابط العميق إلى AndroidManifest بعد توليد runner.

@@ -148,7 +148,7 @@ invalid_token_status="$(
 )"
 test "$invalid_token_status" = "401"
 
-unknown_status="
+unknown_status="$(
   curl --silent --show-error \
     -o "$body_file" -w '%{http_code}' "$base_url/owner/console" \
     -H "apikey: $PUBLISHABLE_KEY" \

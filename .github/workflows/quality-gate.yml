@@ -107,6 +107,9 @@ jobs:
       - name: Test HTTP routing and CORS rules
         run: deno test supabase/functions/_shared/http_test.ts
 
+      - name: Validate authenticated API integration script syntax
+        run: bash -n supabase/functions/api-v1/integration_test.sh
+
   database-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -178,6 +181,10 @@ jobs:
       - name: Generate Android platform shell
         working-directory: apps/mobile
         run: flutter create --platforms=android --org com.byepro --project-name marriage_mobile .
+
+      - name: Configure Supabase email-confirmation deep link
+        working-directory: apps/mobile
+        run: python3 tool/patch_android_manifest.py android/app/src/main/AndroidManifest.xml com.byepro.marriage
 
       - name: Resolve Flutter dependencies
         working-directory: apps/mobile
