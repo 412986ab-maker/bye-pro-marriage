@@ -169,3 +169,10 @@ Country launch approval requires confirmation of applicable age rules, privacy/d
 - [ ] RLS, Storage and API negative tests included in CI from an empty database.
 
 **Gate:** Until these items are resolved, continue documentation and non-sensitive engineering only. Do not add public discovery, private identity, preferences, photo access or messaging migrations.
+## 9. Marriage requests and conversations — additional freeze gate
+
+Apply `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md` together with the field dictionary and visibility/lifecycle matrix before proposing any request, conversation, message, attachment or related audit schema.
+
+The contract is design-only. It does not authorize tables, migrations, API endpoints, client screens or data collection. Request creation and all conversation/message functionality remain disabled until the open product, privacy/legal and security decisions are recorded and the release checklist passes.
+
+In particular, no client conversation-creation endpoint is permitted; a conversation may be created only server-side in the same atomic successful recipient-acceptance operation. Country/policy gate failures must deny the operation. No retention duration, rate limit, request expiry, cooldown or post-block conversation behavior may be guessed.
