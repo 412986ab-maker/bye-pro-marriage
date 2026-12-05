@@ -151,7 +151,7 @@ Implementation and security gates are governed by `docs/01-foundation/OWNER_CONT
 - Marriage request: pending -> accepted | declined | withdrawn | expired. Only recipient can accept/decline; only sender can withdraw. Terminal states cannot be silently reopened.
 - Conversation: created only after valid mutual acceptance; access requires current membership and no blocking/termination condition.
 - Photo: pending_upload -> pending_scan -> approved | rejected; only approved media can be considered for display, and access still requires authorization.
-- Verification: pending -> approved | rejected | needs_more_information; only trusted verification workflow can set outcomes.
+- Verification is governed by `docs/03-data/IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md`: provider case status and platform eligibility decision are separate; only the trusted server policy workflow can record a platform decision. No verification route is implemented.
 
 ## 7. Authentication, CORS and abuse controls
 - The Edge Function keeps Supabase JWT verification enabled and creates a user-authenticated Supabase context.
@@ -191,3 +191,15 @@ The route sketches remain unimplemented and unavailable. In particular:
 - All request, conversation, message and attachment fields remain blocked from migrations/DTOs until individually approved in the field dictionary and the contract's open decisions are resolved.
 
 Do not implement these endpoints or expose client functionality until the contract release gate, final ERD, OpenAPI 3.1 DTOs and positive/negative/concurrency tests are approved.
+
+## 8. Identity and age-verification API boundary
+
+The normative design is `docs/03-data/IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md`. No verification endpoint or provider callback is implemented in the current API. Any future route must:
+- derive the account from the validated JWT and bind provider cases server-side;
+- never accept a client-supplied verification outcome, policy version, provider case identity or reviewer decision;
+- keep provider evidence and secrets server-side and return only a minimal member-safe status;
+- distinguish provider processing status from the platform's country/feature eligibility decision;
+- fail closed on unknown/stale policy, country mismatch, provider outage or inconclusive required evidence;
+- pass country-specific privacy, retention, deletion, residency, security and appeal approvals before being added to OpenAPI.
+
+The staged route list above is not permission to implement verification before those approvals.
