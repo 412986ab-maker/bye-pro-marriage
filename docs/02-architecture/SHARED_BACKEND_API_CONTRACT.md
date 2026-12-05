@@ -210,3 +210,10 @@ The staged route list above is not permission to implement verification before t
 The normative design is `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`. The current API has no report, block, case-management, evidence, appeal or moderation-enforcement endpoint. Future routes must derive the reporter/blocker from the verified JWT, enforce bilateral blocks and current restrictions server-side, return only the caller's safe report receipt/status, and never expose reporter identity, evidence or moderator notes to the reported member.
 
 Any moderator operation requires a separately authorized, case-scoped capability and immutable audit. A report does not itself prove a violation or automatically suspend an account. Do not add routes or DTOs until country categories, staffing, evidence lifecycle, block effects, restrictions and appeal decisions are approved.
+
+
+## 10. Privacy and media API boundary
+
+The normative design is `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. The current API does not implement field-level audience management, consent capture, photo grants, signed media delivery or an authenticated media proxy.
+
+Future endpoints must derive owner/grantor/grantee from the validated JWT and server-resolve exact media resources. They must never accept a client-selected owner, grantor, grant status, consent timestamp, storage path or verification flag as authority. Every media read must re-check current grant, profile/media lifecycle, moderation, block, account restriction and country-feature policy. Do not expose signed URLs or object keys in discovery DTOs or persist them as durable grant records.
