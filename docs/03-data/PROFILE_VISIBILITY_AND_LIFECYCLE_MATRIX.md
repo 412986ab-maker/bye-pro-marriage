@@ -233,3 +233,10 @@ Read `IDENTITY_AND_AGE_VERIFICATION_CONTRACT.md` for the separate age, identity,
 Verification evidence remains owner-private and, only where strictly necessary, accessible to a specifically assigned reviewer for a specific case. A provider case reference is not a member-facing identifier. Ordinary moderators, support staff, other members, discovery DTOs, analytics and general logs must not receive raw identity evidence, full birth date, biometric artifacts or provider payloads.
 
 A verification outcome is not a client-editable profile field. The trusted server workflow alone may record the platform decision; every read/write and exceptional evidence access follows least privilege and audit requirements. No lifecycle enum or physical field is approved by this linkage.
+
+
+## 12. Safety reports, blocks and moderation linkage
+
+Read `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` for report confidentiality, block enforcement, case-scoped moderator access, restrictions and appeals.
+
+A block is enforced server-side across discovery, profile detail, requests, conversations, messages and photo grants. It suppresses future discovery and new interactions in both directions. Its effect on existing requests, conversations, messages and historical grants remains an explicit open decision (D-019); do not invent those semantics. Report evidence, reporter identity and moderator notes remain case-scoped and never enter member/discovery projections.
