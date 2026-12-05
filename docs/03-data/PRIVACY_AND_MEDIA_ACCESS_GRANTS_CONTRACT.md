@@ -235,3 +235,8 @@ This contract is complete only when field-level audiences are approved, grant an
 ## 15. Retention and deletion dependency
 
 Photo originals, derivatives, thumbnails, grant/consent metadata, access events, caches and backups must follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Deleting a grant or account does not by itself prove all media copies have been deleted. Retention, legal hold, provider deletion and restore replay remain blockers until approved by country and data category.
+
+
+## 16. Consent ledger and audit dependency
+
+Explicit media grants and revocations must be represented consistently with `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. A consent record is not sufficient authorization by itself; every media read still re-evaluates the current grant and all policy gates. Grant, revoke and exceptional media access events require purpose-limited audit coverage without logging URLs, object secrets or image content.
