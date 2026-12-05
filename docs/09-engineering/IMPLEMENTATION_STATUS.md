@@ -417,3 +417,19 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - Explicitly blocked paid provider use absent a separate owner decision; MCP does not make inference free. Claude/Grok are optional and cannot receive unrestricted database, Storage, Auth, or member-content access.
 - Added design acceptance criteria for owner authorization, provider isolation, default-deny privacy, kill-switch behavior, and deterministic safety during AI outages.
 - Documentation only. No UI, API, MCP server, provider connection, credentials, model runtime, data pipeline, migration, or member-data processing was created or enabled. CI must be checked for the resulting commits.
+
+
+## Owner authorization foundation — first code increment — 2026-12-06
+
+Implemented:
+- Added `supabase/functions/_shared/owner_control.ts`, a pure fail-closed owner authorization decision helper.
+- Added `supabase/functions/_shared/owner_control_test.ts` with positive and negative cases for verified Auth, registry UUID equality, malformed/non-owner subjects, AAL2, and account-state denial.
+- Recorded implementation boundary and required trusted caller responsibilities in `docs/05-ai/MITHAQ_AI_OWNER_CONTROL_PLANE.md`.
+
+Not implemented or activated:
+- The helper is not wired to an endpoint and does not grant access by itself.
+- No JWT verification, owner registry lookup, MFA enrollment/step-up integration, audit persistence, owner API, UI, MCP connection, provider credentials, or model runtime was added.
+- No hosted Supabase configuration or database was changed.
+- GitHub Actions did not return a workflow run for commit `990a7f586738621c39694afb865f4a7f877aa980`; tests are not claimed as executed or passed.
+
+Next safe implementation gate: design and test the audited owner backend boundary, including exact Supabase AAL2 verification behavior and trusted registry lookup, before exposing even read-only owner console data.
