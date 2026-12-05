@@ -1,5 +1,5 @@
 # SHARED BACKEND API CONTRACT
-Version: 0.2-draft | Base path: /api/v1 | Status: two local-only authenticated Edge Function routes implemented; all remaining routes are staged
+Version: 0.3-draft | Base path: /api/v1 | Status: authenticated account and private own-profile routes implemented locally; remaining routes are staged
 
 ## 1. Purpose
 The website (Next.js) and Android application (Flutter) must call the same versioned backend contract. They must not implement separate privacy, matching, membership, or authorization rules.
@@ -73,7 +73,7 @@ Standard status mapping:
 - Codes are identifiers, never passwords or bearer tokens, and are never reissued after account deletion.
 - No account ID, email or another member's code can be supplied as a selector.
 
-## 6. Staged routes — not implemented
+### GET /me/profile\n- Returns only the current member's own profile fields: display name, country code, city name, publication state, visibility and update timestamp.\n- Requires the verified JWT subject and uses the caller's RLS-scoped client.\n- Default visibility is `private`; choosing another visibility does not publish a draft profile or enable discovery.\n\n### PUT /me/profile\n- Updates only `display_name`, `country_code`, `city_name` and `visibility`.\n- Unknown fields, account IDs, publication state, verification state and moderation fields are rejected.\n- Display name and city are bounded to 100 characters; country uses a two-letter code; a city requires a country.\n- The profile remains in its current lifecycle state; this route cannot submit for review or publish.\n\n## 6. Staged routes — not implemented
 The following routes are contract proposals only. They return 404 until separately implemented and tested.
 
 ### Account and own profile
