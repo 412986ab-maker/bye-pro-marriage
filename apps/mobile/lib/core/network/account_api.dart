@@ -50,7 +50,7 @@ class AccountApi {
 
     final client = HttpClient();
     try {
-      final configuredUrl = AppConfig.supabaseUrl;
+      const configuredUrl = AppConfig.supabaseUrl;
       final baseUrl = configuredUrl.endsWith('/')
           ? configuredUrl.substring(0, configuredUrl.length - 1)
           : configuredUrl;
