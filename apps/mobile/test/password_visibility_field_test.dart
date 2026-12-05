@@ -24,7 +24,7 @@ void main() {
       ),
     );
 
-    TextFormField field() => tester.widget<EditableText>(
+    EditableText field() => tester.widget<EditableText>(
           find.byType(EditableText),
         );
 
