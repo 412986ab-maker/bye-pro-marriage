@@ -2,7 +2,7 @@
 
 Review date: 2026-12-05  
 Scope: identity, membership-code allocation, RLS, data-integrity migrations, platform-owner registry/page foundation and the verified CI runs.  
-Status: earlier Phase 1 suites passed; the current 50-assertion owner-foundation suite is awaiting CI. This is not a production security certification.
+Status: earlier Phase 1 suites passed; the current 51-assertion owner-foundation suite is awaiting CI. This is not a production security certification.
 
 ## 1. CI evidence
 
@@ -15,8 +15,9 @@ Status: earlier Phase 1 suites passed; the current 50-assertion owner-foundation
 - pgTAP: `All tests successful`, `Files=1, Tests=35`, `Result: PASS`.
 
 ### Current owner-foundation revision
-- Adds migration `20261205000600_platform_owner_foundation.sql`.
-- Expands the suite to 50 assertions.
+- Adds migration `20261205000600_platform_owner_foundation.sql` for the UUID-bound owner registry and separate official page.
+- Adds migration `20261205000700_numeric_membership_codes_and_owner_code.sql` to reserve `MRG-PRO-0000` and enforce numeric-only ordinary member codes.
+- Expands the suite to 51 assertions, including numeric-code lifecycle checks and a generator-independent reserved-code constraint fixture.
 - Adds tests for owner-code reservation, owner-registry/page privacy, trusted-backend read grants, UUID-bound owner provisioning, owner email change stability, code assignment and singleton-owner enforcement.
 - Current revision must not be treated as passed until GitHub Actions reports both jobs successful on its exact head commit.
 
@@ -48,7 +49,7 @@ Status: earlier Phase 1 suites passed; the current 50-assertion owner-foundation
 
 ## 4. Remaining verification and production gaps
 
-1. The latest 50-assertion owner-foundation suite needs a green CI run on the exact current head.
+1. The latest 51-assertion owner-foundation suite needs a green CI run on the exact current head.
 2. No hosted Supabase project or production database is configured.
 3. Owner UUID provisioning has not been run on a hosted Auth account. The email address alone must not activate privileges.
 4. Hosted Auth email-change settings, OTP delivery, redirect allowlists, recovery procedures, rate limits and mandatory MFA have not been configured or verified.
