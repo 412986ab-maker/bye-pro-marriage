@@ -70,7 +70,7 @@ export default async function AccountPage() {
   }
 
   const profileResponse = await fetch(
-    `${config.url.replace(/\\/+$/, "")}/functions/v1/api-v1/me/profile`,
+    \`\${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me/profile\`,
     {
       cache: "no-store",
       headers: {
@@ -82,7 +82,7 @@ export default async function AccountPage() {
 
   let ownProfile: NonNullable<AccountResponse["data"]>["profile"] | undefined;
   if (profileResponse?.ok) {
-    const profileBody = await profileResponse.json() as { data?: { profile?: AccountResponse["profile"] } };
+    const profileBody = await profileResponse.json() as { data?: { profile?: NonNullable<AccountResponse["data"]>["profile"] } };
     ownProfile = profileBody.data?.profile;
   }
 
