@@ -70,7 +70,7 @@ export default async function AccountPage() {
   }
 
   const profileResponse = await fetch(
-    \`\${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me/profile\`,
+    `${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me/profile`,
     {
       cache: "no-store",
       headers: {
