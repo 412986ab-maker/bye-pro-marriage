@@ -3,7 +3,7 @@ info:
   title: BYE PRO MARRIAGE API
   version: 0.1.0
   description: >
-    Implemented local-only authenticated account read routes. Other routes in
+    Implemented local-only authenticated account and private-profile routes. Other routes in
     the product contract remain planned and are not exposed by this API yet.
 servers:
   - url: http://127.0.0.1:54321/functions/v1/api-v1
@@ -261,9 +261,10 @@ x-implementation-status:
   currently-implemented:
     - GET /me
     - GET /me/membership-code
+    - GET /me/profile
+    - PUT /me/profile
   not-implemented:
     - signup
-    - profile-editing
     - discovery
     - marriage-requests
     - conversations
