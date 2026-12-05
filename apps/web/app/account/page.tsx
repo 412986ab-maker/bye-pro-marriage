@@ -80,7 +80,7 @@ export default async function AccountPage() {
     },
   ).catch(() => null);
 
-  let ownProfile: AccountResponse["profile"] | undefined;
+  let ownProfile: NonNullable<AccountResponse["data"]>["profile"] | undefined;
   if (profileResponse?.ok) {
     const profileBody = await profileResponse.json() as { data?: { profile?: AccountResponse["profile"] } };
     ownProfile = profileBody.data?.profile;
