@@ -252,3 +252,9 @@ Every photo read re-checks owner, recipient, photo moderation/lifecycle, grant v
 ## 14. Canonical lifecycle vocabulary
 
 For future design and implementation, use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` as the canonical reconciliation of account and profile states. In particular, the legacy `needs_changes` label maps conceptually to `changes_requested`; `approved_unpublished` is distinct from `published`; and account restriction/suspension is not the same as profile hiding. This is terminology governance only and does not authorize physical enum/column changes. Existing cross-domain effects that remain open, including D-019, remain blocked.
+
+
+
+## 15. Selected publication-version policy — D-062 (2026-12-06)
+
+When a member submits an edit while a previously approved profile version is published, the last approved version remains visible with its existing field-level audience settings. The pending edit is a separate private candidate and must never leak into discovery or member DTOs before approval. The owner may hide the published version immediately. A safety/legal action may suppress it immediately when authorized and audited. Approval publishes the reviewed immutable snapshot, not whatever mutable draft happens to exist later. Snapshot/versioning and concurrency behavior must be implemented and tested before the workflow is enabled.
