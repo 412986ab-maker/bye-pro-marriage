@@ -31,13 +31,13 @@ jobs:
           test -f docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md
           test -f docs/04-security/SECURITY_ARCHITECTURE.md
           test -f supabase/config.toml
-          test -f supabase/migrations/20261205000100_initial_identity_and_profiles.sql
-          test -f supabase/migrations/20261205000200_reserve_membership_codes_on_delete.sql
-          test -f supabase/migrations/20261205000300_harden_membership_code_concurrency.sql
-          test -f supabase/migrations/20261205000400_bound_membership_code_retries.sql
-          test -f supabase/migrations/20261205000500_enforce_identity_data_invariants.sql
-          test -f supabase/migrations/20261205000600_platform_owner_foundation.sql
-          test -f supabase/migrations/20261205000700_numeric_membership_codes_and_owner_code.sql
+          test -f supabase/migrations/20261205180249_initial_identity_and_profiles.sql
+          test -f supabase/migrations/20261205180251_reserve_membership_codes_on_delete.sql
+          test -f supabase/migrations/20261205180254_harden_membership_code_concurrency.sql
+          test -f supabase/migrations/20261205180256_bound_membership_code_retries.sql
+          test -f supabase/migrations/20261205180301_enforce_identity_data_invariants.sql
+          test -f supabase/migrations/20261205180303_platform_owner_foundation.sql
+          test -f supabase/migrations/20261205180305_numeric_membership_codes_and_owner_code.sql
           test -f docs/01-foundation/DECISION_LOG.md
           test -f docs/01-foundation/PLATFORM_OWNER_ACCOUNT_SPEC.md
           test -f docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md
@@ -88,7 +88,7 @@ jobs:
             test -s "$file"
           done
 
-          numeric_codes_migration="supabase/migrations/20261205000700_numeric_membership_codes_and_owner_code.sql"
+          numeric_codes_migration="supabase/migrations/20261205180305_numeric_membership_codes_and_owner_code.sql"
           grep -Fq "MRG-PRO-0000" "$numeric_codes_migration"
           grep -Fq "MRG-[0-9]{4}-[0-9]{4}" "$numeric_codes_migration"
 
