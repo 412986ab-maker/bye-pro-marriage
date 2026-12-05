@@ -176,5 +176,5 @@ This is a documented gap, not permission to extend the schema. Any future migrat
 
 `docs/03-data/PHASE2_SCHEMA_RECONCILIATION.md` records the eight migration files present on the inspected branch and separates repository physical schema from conceptual entities and unverified hosted state. It identifies the owner registry/public-page tables and private profile-photo bucket omitted from the abbreviated initial schema inventory, plus the unresolved free-form city-to-catalogue migration.
 
-This is documentation evidence only. The live Supabase catalog has not been inspected in this reconciliation, and no schema parity claim is made. Before any Phase 2 migration, capture read-only hosted catalog evidence, replay migrations on a clean local database, compare RLS/grants/triggers/Storage policies, and approve data backfill, compatibility and rollback. No gap is closed by the new document.
+This is documentation evidence only. A read-only Supabase Preview catalog and migration-history inspection on 2026-12-05 matched the eight repository migrations, including five public tables, RLS policies, owner-only Storage policies and the private photo bucket. A clean local migration replay, future pre-migration recheck, data backfill, compatibility and rollback review remain outstanding. No Phase 2 domain gap is closed by this evidence.
 
