@@ -256,3 +256,8 @@ Until the decisions above are approved and reconciled:
 - do not close country readiness based on this document.
 
 This contract is complete only when the country-specific retention schedule and legal decisions are approved, field dictionary and all domain contracts agree, provider/backup deletion is tested, API/ERD match the approved model, and positive/negative cross-account and restore tests pass.
+
+
+## 15. Notification, audit and consent retention dependency
+
+Notification history, device/browser endpoints, delivery metadata, audit events, consent evidence and notice versions are personal/security data. Their export, deletion, retention, legal-hold and backup behavior must be defined under the same country/category schedule. Apply `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`; do not assume audit or consent records are retained indefinitely or deleted automatically.
