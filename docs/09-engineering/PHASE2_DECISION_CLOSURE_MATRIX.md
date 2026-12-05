@@ -56,9 +56,14 @@ A decision may be marked partially resolved only if the remaining scope is expli
 
 ## 5. Current safe implementation boundary
 
-The latest recorded CI verification is run [47573057997](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47573057997) (run 192) on commit `7d393ec2ab0256d9d608a0ff115acd354c828b41`. All five jobs completed successfully: repository checks (including decision-validator unit tests and matrix validation), API checks, web type-check/build, Flutter analyze/tests, and local Supabase clean migration replay with pgTAP identity/RLS and authenticated Edge Function integration tests. No APK was packaged or uploaded. Detailed evidence is recorded in `docs/09-engineering/CI_RUN_192_EVIDENCE.md`.
+The latest recorded GitHub Actions verification is run [47575613551](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47575613551) (run 202) on commit `79f6bfed9498ca03a6fd21a719bb5f13513b9e1e`. All five jobs completed successfully:
+- `repository-checks`: required foundation files, Phase 2 decision-matrix validator tests and validation, migration naming/non-empty checks, and committed-secret guard.
+- `api-checks`: Edge Function type-check, HTTP routing/CORS tests, and authenticated integration-script syntax validation.
+- `web-checks`: web type-check and production build.
+- `android-checks`: Flutter analysis and tests; no APK packaging.
+- `database-tests`: local Supabase startup, clean migration replay, pgTAP identity/RLS tests, and authenticated Edge Function integration test.
 
-This CI result validates that commit only. It does not close any row in this matrix, approve a launch country, prove Production parity, or authorize Phase 2 data collection.
+This run includes the latest account-state authorization overlay in `ACCESS_CONTROL_MATRIX.md`. It is a local/repository CI result only: it does not prove hosted Production parity, close any decision in this matrix, approve a launch country, or authorize Phase 2 data collection. No APK was packaged or uploaded, and no hosted database change, PR, merge or deployment was performed.
 
 Until the relevant decision cluster is closed:
 - preserve the current physical schema and owner-only photo Storage policies;
@@ -69,6 +74,8 @@ Until the relevant decision cluster is closed:
 ## 6. Owning references
 
 - `docs/01-foundation/DECISION_LOG.md`
+- `docs/09-engineering/PHASE2_SECURITY_SOURCE_REVIEW.md`
+- `docs/04-security/ACCESS_CONTROL_MATRIX.md`
 - `docs/09-engineering/CI_RUN_192_EVIDENCE.md`
 - `docs/09-engineering/PHASE2_CROSS_CONTRACT_CONSISTENCY_REVIEW.md`
 - `docs/09-engineering/CI_RUN_190_EVIDENCE.md`
