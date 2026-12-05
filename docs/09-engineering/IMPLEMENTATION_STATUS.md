@@ -476,3 +476,16 @@ The product owner delegated selection of appropriate defaults for the 17 Phase 2
 - لم تتغير قاعدة البيانات المستضافة، ولم تُنشأ migrations أو endpoints أو واجهات Phase 2، ولم تُجمع بيانات أعضاء.
 - حالة الاختبارات: يُنتظر التحقق من CI على commit التنفيذ؛ لا يُعلن نجاح قبل ظهور نتيجة GitHub Actions.
 - تبقى بوابات القانون، مزود التحقق/الإشعارات، فريق الإشراف، الاحتفاظ والنسخ الاحتياطية، كتالوج المدن وتطابق المخطط قبل التفعيل.
+
+## Phase 2 implementation increment — 2026-12-06
+
+The following source-level components are now implemented on the Phase 2 development branch; this does not mark Phase 2 complete:
+
+- Central account capability map for active, restricted, suspended, closed and unknown states, wired into the authenticated account/profile API; restricted/suspended retain only self-read and cannot update their profile, while closed/unknown fail closed.
+- Local authenticated API integration checks now exercise those account states using ordinary member tokens and local-only service-role fixture updates.
+- Field-level profile visibility decision helper: fields default to private, explicitly configured audiences require verified/eligible status or mutual request acceptance, and identity/contact/credential/report/moderation/risk fields are never shareable to other members.
+- Marriage-request policy now enforces the 30-day pair cooldown after decline/expiry, no pair cooldown on withdrawal, 30-day request expiry, and authorized recipient/sender/trusted-worker transitions. It remains a pure helper; no DB persistence or request endpoint exists.
+- Added fail-closed marriage eligibility and conversation access helpers covering Auth, active account, published profile, identity/age result, country feature gate, safety hold, immutable two-member participation and current block state.
+- Deno tests for these helpers are registered in the repository quality workflow. The latest run result must still be verified before claiming they pass.
+
+Still absent are Phase 2 persistence, RLS for the new domains, transactional request/conversation operations, discovery, identity provider/manual review, report/block case workflows, messaging, media grants, notifications, audit/consent persistence and deletion workers. The pure eligibility, visibility and conversation helpers are not yet attached to member-facing routes. No Phase 2 migration has been added pending a field-by-field retention/country review and D-069 clean replay/rollback evidence. No hosted database, production deploy, PR, merge or APK was changed.
