@@ -136,3 +136,10 @@ Do not close the media-access gap or authorize implementation from documentation
 `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md` defines the future access/export/correction/deletion and retention boundary. The current API has no rights-request workflow, export generator, deletion orchestration, legal-hold API or deletion replay process. General governance documentation is not implementation evidence.
 
 Do not close this gap or create retention jobs until country-specific rights, category schedules, provider deletion, backup expiry/replay, legal-hold authority and domain deletion semantics are approved and tested.
+
+
+## 12. Notifications, consent and audit gaps
+
+The new design contracts are `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. The current `api-v1` exposes only `/me`, `/me/membership-code` and `/me/profile`; it has no notification inbox/preferences/device registration/outbox/provider routes or dedicated consent ledger/audit event store.
+
+Do not add provider SDKs, collect device tokens, request OS notification permission, capture consent, or claim immutable audit until event taxonomy, payload privacy, provider/endpoint lifecycle, audit integrity, consent versions/withdrawal, country rules and retention are approved.
