@@ -165,7 +165,7 @@ cors_status="$(
     -H "Origin: https://untrusted.example"
 )"
 test "$cors_status" = "403"
-cors_allow_origin="$(awk 'BEGIN { IGNORECASE=1 } /^access-control-allow-origin:/ { sub(/^[^:]*:[[:space:]]*/, ""); value=$0 } END { print value }' "$headers_file")"
+cors_allow_origin="$(awk 'tolower($0) ~ /^access-control-allow-origin:/ { line=$0; sub(/^[^:]*:[[:space:]]*/, "", line); value=line } END { print value }' "$headers_file")"
 if [[ "$cors_allow_origin" == "*" || "$cors_allow_origin" == "https://untrusted.example" ]]; then
   echo "Rejected CORS origin received an unsafe allow-origin header: $cors_allow_origin" >&2
   exit 1
