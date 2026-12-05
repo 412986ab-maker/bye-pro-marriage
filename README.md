@@ -83,3 +83,6 @@ python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2
 مواصفة لوحة المالك ونظام التحكم الإداري: `docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md` (تصميم أمني؛ لم تُنشر بعد).
 
 مرجع خصوصية الحقول ومشاركة الصور والمنح الصريحة وسحبها وتسليم الوسائط: `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. قبول طلب الزواج لا يمنح صلاحية مشاهدة الصور، ومخزن الصور الحالي خاص ومالك-فقط حتى اعتماد وتنفيذ مسار مشاركة آمن.
+
+
+مرجع حقوق البيانات والتصدير والتصحيح والحذف والاحتفاظ والنسخ الاحتياطية والاستثناءات القانونية: `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. لا تُفترض مدد احتفاظ أو مهلة استجابة قبل اعتمادها لكل دولة وفئة بيانات.
