@@ -216,3 +216,11 @@ Tests must assert that denied responses do not reveal whether an undiscoverable 
 8. Verification-provider coverage, data residency, support model and fallback for each launch country.
 
 Until these decisions are resolved, Phase 2 domain tables and production discovery/photo/request features remain unapproved.
+
+## 13. Publication and discovery contract binding
+
+Apply `PROFILE_PUBLICATION_AND_DISCOVERY_CONTRACT.md` to every future profile submit/review/publish/hide/suspend/delete operation and every discovery/profile read. Its publication gates and non-enumeration rules are mandatory design constraints.
+
+A profile is not discoverable merely because it has a row, a completed form, an approved verification result or an owner-selected visibility flag. The server must re-evaluate account state, country/feature eligibility, age/identity outcome, review state, owner publication intent, field-level audience and block state for every relevant read. Missing or unavailable policy decisions fail closed.
+
+The lifecycle names in the contract remain conceptual until reconciled with the moderation workflow and approved final ERD. Do not add enum values, columns or transitions by assumption.
