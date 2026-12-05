@@ -84,6 +84,8 @@ paths:
                     $ref: "#/components/schemas/ResponseMeta"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AccountAccessDenied"
         "404":
           $ref: "#/components/responses/NotFound"
         "405":
