@@ -247,3 +247,8 @@ A block is enforced server-side across discovery, profile detail, requests, conv
 Apply `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` to every field and photo. Private remains the default; publication never broadens a field or photo audience by itself. Specific-member media access requires an explicit owner action, exact resource scope and current server-side grant validation.
 
 Every photo read re-checks owner, recipient, photo moderation/lifecycle, grant validity, block, account/profile restrictions and country/feature policy. Request acceptance is not a photo grant. Revocation prevents future authorization, subject to the documented residual lifetime of any already-issued signed URL; use an authorization-checking proxy if immediate revocation is required.
+
+
+## 14. Canonical lifecycle vocabulary
+
+For future design and implementation, use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` as the canonical reconciliation of account and profile states. In particular, the legacy `needs_changes` label maps conceptually to `changes_requested`; `approved_unpublished` is distinct from `published`; and account restriction/suspension is not the same as profile hiding. This is terminology governance only and does not authorize physical enum/column changes. Existing cross-domain effects that remain open, including D-019, remain blocked.
