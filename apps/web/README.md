@@ -1,23 +1,39 @@
 # Marriage Web
 
-The initial Arabic-first public website shell for BYE PRO MARRIAGE.
+Arabic-first Next.js website with cookie-backed Supabase Auth.
 
 ## Stack
 
 - Next.js 16.5.0
 - React 19.3.1
 - TypeScript
+- `@supabase/ssr` 0.12.7
+- `@supabase/supabase-js` 2.122.1
 - Centralized CSS design tokens in `app/globals.css`
 
-## Run locally
+## Local setup
+
+Create a local `.env.local` from the root `.env.example` and set the local Supabase URL and publishable key.
 
 ```bash
+cd apps/web
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Routes:
+- `/register` — email/password registration with confirmation email.
+- `/login` — email/password sign-in.
+- `/account` — cookie-authenticated account page; obtains the current account only from the shared Edge Function.
 
-## Current boundary
+The auth callback is `/auth/callback`. For local use, add this redirect to the local Supabase Auth redirect allowlist.
 
-This is a public landing-page foundation only. Authentication, registration, member discovery, profile editing and owner-console routes are not connected yet. Do not present the page as a live registration service until the shared backend and its security policies are deployed.
+## Security boundary
+
+- Browser and server clients use the publishable key only.
+- Supabase sessions use secure SSR cookies managed by `proxy.ts`.
+- Protected account rendering validates JWT claims before fetching the current account.
+- The account page calls `api-v1/me` with the user's bearer token; it does not query user tables directly.
+- No service-role/secret key is allowed in browser or mobile configuration.
+- Discovery, profile editing, marriage requests, messaging and owner console are not implemented yet.
+- There is no hosted Supabase project connected to this repository.

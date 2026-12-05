@@ -43,9 +43,12 @@ export default function HomePage() {
           <a href="#journey">كيف تعمل</a>
           <a href="#safety">الأمان والخصوصية</a>
         </nav>
-        <a className="header-action" href="#principles">
-          تعرّف على المنصة <span aria-hidden="true">←</span>
-        </a>
+        <div className="header-auth-actions">
+          <a className="header-login" href="/login">دخول</a>
+          <a className="header-action" href="/register">
+            ابدأ التسجيل <span aria-hidden="true">←</span>
+          </a>
+        </div>
       </header>
 
       <section className="hero" id="home">
@@ -57,8 +60,8 @@ export default function HomePage() {
             والخصوصية والصدق قبل أي خطوة.
           </p>
           <div className="hero-actions">
-            <a className="primary-action" href="#journey">
-              اكتشف طريقة العمل <span aria-hidden="true">←</span>
+            <a className="primary-action" href="/register">
+              إنشاء حساب <span aria-hidden="true">←</span>
             </a>
             <span className="action-note">لا محادثات خاصة قبل موافقة الطرفين</span>
           </div>

@@ -30,28 +30,41 @@
 - `apps/admin/`: لوحة الإدارة (لم يبدأ تنفيذها بعد).
 - `services/`: خدمات الخادم والواجهات (قيد التصميم).
 - `packages/`: عقود ومكونات مشتركة عند الحاجة.
+- `supabase/functions/api-v1/`: Edge Function مشتركة لقراءة بيانات الحساب الحالية فقط.
 
-## التشغيل المحلي
+## إعداد الموقع محلياً
+1. شغّل Supabase المحلي.
+2. انسخ ملف `.env.example` إلى `apps/web/.env.local`، ثم املأ عنوان Supabase ومفتاح النشر العام.
+3. شغّل Edge Function وفق `supabase/functions/README.md`.
 
-### الموقع
 ```bash
 cd apps/web
 npm install
 npm run dev
 ```
 
-### Android
+مسارات الويب الحالية:
+- `/register` — إنشاء حساب بالبريد وكلمة المرور.
+- `/login` — تسجيل الدخول.
+- `/auth/callback` — تأكيد رابط البريد واستبداله بجلسة.
+- `/account` — حالة الحساب ورمز العضوية من الـAPI المشترك.
+
+## إعداد Android محلياً
+من مجلد `apps/mobile` أنشئ مجلد Android أول مرة:
+
 ```bash
-cd apps/mobile
 flutter create --platforms=android --org com.byepro --project-name marriage_mobile .
 flutter pub get
-flutter run
+flutter run --dart-define=SUPABASE_URL=http://10.0.2.2:54321 --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_LOCAL_PUBLISHABLE_KEY
 ```
 
-## حالة التنفيذ
-- تأسيس قاعدة بيانات الهوية والعضوية وسجل المالك مع migrations واختبارات pgTAP.
-- إضافة صفحة تعريفية أولية للويب ومصدر تطبيق Flutter مع نظام ألوان مركزي وشاشة RTL.
-- تمت إضافة Edge Function محلية لـ`GET /me` و`GET /me/membership-code` تحت RLS. التسجيل والمصادقة والملفات الزوجية والبحث وطلبات الزواج والمحادثات ولوحة الإدارة لم تُنفذ بعد.
-- لا توجد قاعدة Supabase مستضافة أو بيئة إنتاجية مرتبطة بالمستودع.
+استخدم عنوان شبكة الكمبيوتر بدلاً من `10.0.2.2` عند الاختبار على هاتف فعلي.
+
+## حدود التنفيذ الحالية
+- التسجيل والدخول بالبريد مهيآن في الويب وAndroid باستخدام Supabase Auth.
+- صفحة الحساب على الويب وAndroid تقرأ حالة الحساب ورمز العضوية فقط من Edge Function محلية، مع JWT المستخدم وRLS.
+- لا توجد قاعدة Supabase مستضافة أو مفاتيح إنتاج أو نطاق إنتاجي مربوط بالمستودع.
+- التحقق من الهوية والأهلية العمرية، الملف الزوجي، البحث، طلبات الزواج، المحادثات، لوحة المالك والإدارة لم تكتمل بعد.
+- لا تعرض التسجيل للمستخدمين فعلياً قبل إعداد مشروع Supabase موثوق، وضبط رسائل تأكيد البريد والـredirect allowlist ومراجعة سياسات RLS.
 
 راجع `docs/01-foundation/PROJECT_MASTER_PLAN.md` للمرجع الرئيسي، و`docs/09-engineering/IMPLEMENTATION_STATUS.md` للحالة الفعلية.

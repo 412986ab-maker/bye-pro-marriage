@@ -49,9 +49,22 @@ jobs:
           test -f docs/02-architecture/OPENAPI.yaml
           test -f apps/web/package.json
           test -f apps/web/app/page.tsx
+          test -f apps/web/app/register/page.tsx
+          test -f apps/web/app/login/page.tsx
+          test -f apps/web/app/account/page.tsx
+          test -f apps/web/app/auth/callback/route.ts
+          test -f apps/web/proxy.ts
+          test -f apps/web/lib/supabase/server.ts
           test -f apps/mobile/pubspec.yaml
           test -f apps/mobile/lib/main.dart
+          test -f apps/mobile/lib/core/config/app_config.dart
+          test -f apps/mobile/lib/features/auth/application/auth_state_provider.dart
+          test -f apps/mobile/lib/features/auth/presentation/auth_screen.dart
+          test -f apps/mobile/lib/features/auth/presentation/auth_gate.dart
+          test -f apps/mobile/lib/features/auth/presentation/account_screen.dart
+          test -f apps/mobile/lib/core/network/account_api.dart
           test -f apps/mobile/test/widget_test.dart
+          test -f apps/mobile/test/current_account_test.dart
 
       - name: Check migration naming and non-empty files
         shell: bash

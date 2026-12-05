@@ -1,26 +1,43 @@
 # Marriage Android
 
-Arabic-first Flutter application foundation.
+Arabic-first Flutter application with Supabase Auth and the shared member API.
 
 ## Stack
 
 - Flutter stable 3.50.1
 - Dart 3.14
 - Riverpod 3.5.0
-- Material 3 with centrally managed color and typography tokens
+- Supabase Flutter 2.18.3
+- Material 3 through `material_ui` 1.12.0
+- Centralized color and typography tokens
 
 ## Prepare the Android runner
 
-From this directory, generate the Android platform shell once:
+Generate the Android platform shell once:
 
 ```bash
 flutter create --platforms=android --org com.byepro --project-name marriage_mobile .
 flutter pub get
-flutter run
 ```
 
-The repository currently includes the shared Dart application source and tests. The generated Android platform folder is deliberately not committed yet; it is created by the documented command and by CI before the Android debug build.
+## Run against local Supabase
 
-## Current boundary
+Pass your local Supabase URL and publishable key at build time:
 
-The current screen is a tested app foundation, not a live registration client. It does not authenticate users, access private profiles, or send marriage requests until the shared backend and its authorization contracts are implemented.
+```bash
+flutter run \
+  --dart-define=SUPABASE_URL=http://10.0.2.2:54321 \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_LOCAL_PUBLISHABLE_KEY
+```
+
+For a physical device, use the reachable LAN address of the development computer instead of `10.0.2.2`.
+
+## Current authentication boundary
+
+- Email/password signup and sign-in use Supabase Auth.
+- Accounts requiring email confirmation must confirm the address before signing in.
+- The app reads account status and membership code only through the shared `api-v1` Edge Function.
+- No service-role key is included in the app.
+- Profile publication, identity/age verification, discovery, marriage requests and messaging are not yet available.
+
+The local Edge Function must be served with an allowed browser origin configuration, and the local Supabase stack must be running. There is no hosted Supabase project linked yet.

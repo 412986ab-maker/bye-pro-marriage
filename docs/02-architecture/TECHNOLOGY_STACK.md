@@ -10,7 +10,8 @@
 | State | Riverpod | 3.5.0 | إدارة حالة واضحة في Flutter |
 | Database | PostgreSQL | Supabase Postgres 15 local baseline | معاملات وعلاقات وقيود قوية |
 | Backend platform | Supabase كبداية | CLI 2.67.1 في CI حالياً | Auth وPostgres وStorage وRealtime |
-| Auth | Supabase Auth أو تكامل موثق | غير مربوط بمشروع مستضاف | لا مصادقة مخصصة مرتجلة |
+| Web Auth | Supabase Auth + `@supabase/ssr` | `@supabase/ssr` 0.12.7 / `supabase-js` 2.122.1 | جلسات SSR عبر cookies؛ المفتاح العام فقط |
+| Android Auth | Supabase Flutter | `supabase_flutter` 2.18.3 | جلسة Auth مشتركة وemail/password؛ لا مفاتيح إدارية في التطبيق |
 | Storage | Private object storage | غير مهيأ | الصور والوثائق ليست عامة |
 | Notifications | Firebase Cloud Messaging | مؤجل | إشعارات Android والويب عند الحاجة |
 | Monitoring | Sentry أو بديل معتمد | غير معتمد بعد | تتبع الأعطال مع تقليل البيانات الحساسة |
@@ -33,12 +34,14 @@
 - go_router للتنقل عند بدء التطبيق.
 - Material 3 مع نظام تصميم خاص.
 - دعم العربية والإنجليزية.
+- Supabase Flutter للمصادقة؛ استدعاء Edge Function المشتركة بBearer token بدلاً من القراءة المباشرة لجداول الحساب.
 - لا تضف حزماً دون تقييم الصيانة والأمان والحجم.
 
 ## قواعد Web
 - TypeScript بوضع صارم.
 - فصل صفحات العرض عن منطق الأعمال.
 - التحقق من المدخلات على الخادم.
+- استخدام `@supabase/ssr` لجلسات cookies؛ لا تخزن جلسة الويب في localStorage.
 - حماية الجلسات وCSRF/XSS وفق نمط المصادقة.
 - لا تكشف بيانات خاصة في HTML أو metadata أو نتائج البحث.
 

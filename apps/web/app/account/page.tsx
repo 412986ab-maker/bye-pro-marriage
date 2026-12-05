@@ -1,0 +1,124 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { getSupabasePublicConfig } from "../../lib/supabase/config";
+import { createClient } from "../../lib/supabase/server";
+import { signOutAction } from "./actions";
+
+type AccountResponse = {
+  data?: {
+    account?: {
+      status?: string;
+      created_at?: string;
+    };
+    membership_code?: string;
+  };
+};
+
+const accountStatusLabels: Record<string, string> = {
+  active: "نشط",
+  restricted: "مقيّد",
+  suspended: "موقوف",
+  closed: "مغلق"
+};
+
+export default async function AccountPage() {
+  const config = getSupabasePublicConfig();
+  if (!config) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+
+  if (claimsError || !claimsData?.claims) redirect("/login");
+
+  // getClaims validates the JWT before the access token is used for the RLS API call.
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) redirect("/login");
+
+  const response = await fetch(
+    `${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me`,
+    {
+      cache: "no-store",
+      headers: {
+        apikey: config.publishableKey,
+        Authorization: `Bearer ${accessToken}`
+      }
+    }
+  ).catch(() => null);
+
+  if (response?.status === 401) redirect("/login");
+
+  let accountData: AccountResponse | null = null;
+  if (response?.ok) {
+    accountData = (await response.json()) as AccountResponse;
+  }
+
+  const status = accountData?.data?.account?.status;
+  const membershipCode = accountData?.data?.membership_code;
+  const createdAt = accountData?.data?.account?.created_at;
+
+  return (
+    <main className="account-page site-shell">
+      <header className="account-header">
+        <a className="brand" href="/">
+          <span className="brand-mark">MRG</span>
+          <span className="brand-name">
+            <strong>منصة الزواج</strong>
+            <small>مساحة حسابك</small>
+          </span>
+        </a>
+        <form action={signOutAction}>
+          <button className="secondary-action" type="submit">تسجيل الخروج</button>
+        </form>
+      </header>
+
+      <section className="account-panel">
+        <p className="eyebrow">حسابك</p>
+        <h1>أهلاً بك.</h1>
+        {!accountData?.data ? (
+          <div className="auth-message" role="status">
+            تعذر الوصول إلى خدمة الحساب حالياً. تأكد من تشغيل Edge Function
+            وربط بيئة Supabase، ثم أعد تحميل الصفحة.
+          </div>
+        ) : (
+          <>
+            <div className="account-data-grid">
+              <div className="account-data-item">
+                <span>حالة الحساب</span>
+                <strong>{accountStatusLabels[status ?? ""] ?? "غير محددة"}</strong>
+              </div>
+              <div className="account-data-item">
+                <span>تاريخ إنشاء الحساب</span>
+                <strong>
+                  {createdAt
+                    ? new Intl.DateTimeFormat("ar", {
+                        dateStyle: "medium",
+                        timeZone: "UTC"
+                      }).format(new Date(createdAt))
+                    : "—"}
+                </strong>
+              </div>
+            </div>
+            <div className="membership-code-panel">
+              <span>رمز عضويتك الدائم</span>
+              <strong dir="ltr">{membershipCode ?? "—"}</strong>
+              <small>احتفظ به للتعريف بحسابك والدعم. لا تستخدمه لتسجيل الدخول.</small>
+            </div>
+          </>
+        )}
+        <div className="account-notice">
+          <strong>قبل نشر الملف الزوجي</strong>
+          <p>
+            يجب إكمال التحقق من الهوية والأهلية العمرية، ثم مراجعة إعدادات
+            الخصوصية. لا يتيح الحساب الحالي البحث أو المحادثات أو إرسال طلبات
+            الزواج قبل تنفيذ هذه المراحل.
+          </p>
+        </div>
+        <Link href="/" className="secondary-action account-home-link">
+          العودة إلى الرئيسية
+        </Link>
+      </section>
+    </main>
+  );
+}

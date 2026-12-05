@@ -1,0 +1,328 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_colors.dart';
+
+enum AuthMode { login, register }
+
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmationController = TextEditingController();
+
+  AuthMode _mode = AuthMode.login;
+  bool _pending = false;
+  String? _message;
+  bool _messageIsError = false;
+
+  bool get _isRegister => _mode == AuthMode.register;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmationController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String value, {bool isError = false}) {
+    if (!mounted) return;
+    setState(() {
+      _message = value;
+      _messageIsError = isError;
+    });
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _pending = true;
+      _message = null;
+    });
+
+    try {
+      final auth = Supabase.instance.client.auth;
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      if (_isRegister) {
+        final response = await auth.signUp(
+          email: email,
+          password: password,
+        );
+
+        if (response.session == null) {
+          _showMessage(
+            'إذا كان العنوان صالحاً للتسجيل، ستصلك رسالة تأكيد. '
+            'أكد بريدك ثم ارجع لتسجيل الدخول.',
+          );
+        } else {
+          _showMessage('تم إنشاء الحساب. جارٍ فتح مساحة حسابك.');
+        }
+      } else {
+        await auth.signInWithPassword(
+          email: email,
+          password: password,
+        );
+        _showMessage('تم تسجيل الدخول.');
+      }
+    } on AuthException {
+      _showMessage(
+        _isRegister
+            ? 'تعذر إتمام التسجيل. راجع البيانات وحاول مجدداً.'
+            : 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور أو تأكيد البريد.',
+        isError: true,
+      );
+    } catch (_) {
+      _showMessage(
+        'تعذّر الاتصال بخدمة الحساب. حاول مجدداً لاحقاً.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _pending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.brandDeep,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: const Text(
+                          'MRG',
+                          style: TextStyle(
+                            color: AppColors.surface,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'منصة الزواج',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'علاقة تبدأ بالوضوح',
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 42),
+                  Text(
+                    _isRegister ? 'إنشاء حساب' : 'تسجيل الدخول',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _isRegister
+                        ? 'ابدأ ببريد إلكتروني مؤكد. لن يُنشر ملف الزواج قبل استكمال متطلبات الهوية والأهلية.'
+                        : 'سجّل الدخول للوصول إلى حسابك ورمز عضويتك الدائم.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 28),
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'البريد الإلكتروني',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            textDirection: TextDirection.ltr,
+                            textAlign: TextAlign.left,
+                            autofillHints: const [AutofillHints.email],
+                            decoration: const InputDecoration(
+                              hintText: 'name@example.com',
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (value) {
+                              final email = value?.trim() ?? '';
+                              if (!email.contains('@') || email.length < 5) {
+                                return 'أدخل بريداً إلكترونياً صالحاً.';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'كلمة المرور',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: true,
+                            autofillHints: _isRegister
+                                ? const [AutofillHints.newPassword]
+                                : const [AutofillHints.password],
+                            decoration: const InputDecoration(
+                              hintText: '12 حرفاً على الأقل',
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (value) {
+                              if ((value ?? '').length < 12) {
+                                return 'يجب ألا تقل كلمة المرور عن 12 حرفاً.';
+                              }
+                              return null;
+                            },
+                          ),
+                          if (_isRegister) ...[
+                            const SizedBox(height: 18),
+                            const Text(
+                              'تأكيد كلمة المرور',
+                              style: TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _confirmationController,
+                              obscureText: true,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (value) {
+                                if (value != _passwordController.text) {
+                                  return 'كلمتا المرور غير متطابقتين.';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                          if (_message != null) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.all(13),
+                              decoration: BoxDecoration(
+                                color: _messageIsError
+                                    ? const Color(0x1AE15D5D)
+                                    : AppColors.surfaceSoft,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                _message!,
+                                style: const TextStyle(
+                                  color: AppColors.ink,
+                                  fontSize: 12,
+                                  height: 1.8,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 22),
+                          FilledButton(
+                            onPressed: _pending ? null : _submit,
+                            child: Text(
+                              _pending
+                                  ? 'جارٍ المعالجة...'
+                                  : _isRegister
+                                      ? 'إنشاء الحساب'
+                                      : 'تسجيل الدخول',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextButton(
+                            onPressed: _pending
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _mode = _isRegister
+                                          ? AuthMode.login
+                                          : AuthMode.register;
+                                      _message = null;
+                                    });
+                                  },
+                            child: Text(
+                              _isRegister
+                                  ? 'لديك حساب؟ تسجيل الدخول'
+                                  : 'مستخدم جديد؟ إنشاء حساب',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'رمز العضوية للتعريف بالحساب فقط، وليس كلمة مرور أو وسيلة دخول. '
+                    'التحقق من الهوية والأهلية العمرية مطلوب قبل نشر الملف الزوجي.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      height: 1.8,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
