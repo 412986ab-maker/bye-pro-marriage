@@ -31,7 +31,9 @@ A signed-in browser or native client must pass the user's actual Supabase Auth a
 
 ## CORS and deployment
 
-Browser requests are allowed only from the exact origins in `APP_ALLOWED_ORIGINS`. An origin not on the allowlist is rejected. Native clients without an Origin header are still required to provide a valid bearer token. Do not use wildcard credentialed CORS.
+The function checks browser origins against the exact `APP_ALLOWED_ORIGINS` allowlist before authentication or database access. An origin not on the list receives `403 ORIGIN_NOT_ALLOWED` with no account data. Native clients without an Origin header still require a valid bearer token.
+
+CORS is not an authorization boundary. The local Supabase Kong gateway may append its default `Access-Control-Allow-Origin: *` header to responses, including a function-level 403. This does not expose account data because the handler has already rejected the request. The integration test therefore asserts the 403 error envelope and absence of a data field; it does not assert the gateway's final CORS header. JWT validation and PostgreSQL RLS remain mandatory.
 
 CI also runs `supabase/functions/api-v1/integration_test.sh` after the clean database reset and pgTAP suite. It creates a disposable, email-confirmed local Auth user, signs in through the public Auth flow, and exercises the two member GET endpoints, unsupported routes/methods and rejected CORS origins.
 

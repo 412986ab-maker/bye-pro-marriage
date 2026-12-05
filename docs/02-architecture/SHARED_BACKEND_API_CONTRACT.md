@@ -145,8 +145,9 @@ The following routes are contract proposals only. They return 404 until separate
 ## 7. Authentication, CORS and abuse controls
 - The Edge Function keeps Supabase JWT verification enabled and creates a user-authenticated Supabase context.
 - All database reads use the caller's RLS-scoped client; the API never trusts a client-supplied account UUID.
-- Browser CORS permits only exact origins in `APP_ALLOWED_ORIGINS`; origins outside this allowlist are rejected. Native clients without an Origin header still require a valid bearer token.
-- The local default origins are localhost only. Production must configure its actual HTTPS website origin before deployment.
+- The Edge Function applies an exact-origin allowlist from `APP_ALLOWED_ORIGINS` before authentication or data access; an unconfigured browser origin receives `403 ORIGIN_NOT_ALLOWED` and no data DTO. Native clients without an Origin header still require a valid bearer token.
+- CORS is defence-in-depth, not authentication or authorization. The local Supabase Kong gateway may append its default permissive `Access-Control-Allow-Origin: *` header even to the function's 403 response; this does not grant account data because the function has already rejected the request. JWT validation and PostgreSQL RLS remain the security boundary.
+- The local default function allowlist is localhost only. Before production, verify the deployed gateway's actual CORS behavior and configure the intended HTTPS website origins where the hosting platform supports it. Never rely on CORS instead of bearer validation, RLS, resource ownership and consent checks.
 - Rate limits by account, IP/network signal and endpoint risk; avoid treating a shared IP as proof of multiple accounts.
 - Enumeration-resistant lookup and generic 404 responses where disclosure is unsafe.
 - Server-side validation and authorization on every request; never trust UI state.

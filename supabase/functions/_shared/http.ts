@@ -58,10 +58,10 @@ export function buildCorsHeaders(
 
 export function buildCorsRejectionHeaders(): Headers {
   const headers = new Headers();
-  // The local Supabase gateway can add its default wildcard when a response
-  // omits this header. This reserved, non-resolving origin deliberately matches
-  // no real website, so the browser still denies access while the gateway
-  // cannot turn a rejected request into wildcard CORS.
+  // This is a best-effort function-level deny origin. The local Kong gateway
+  // may overwrite it with its own permissive CORS header. Security does not rely
+  // on this header: the handler returns 403 before authentication or data access,
+  // while JWT validation and RLS protect every allowed request.
   headers.set("Access-Control-Allow-Origin", "https://cors-denied.invalid");
   headers.set("Vary", "Origin");
   return headers;
