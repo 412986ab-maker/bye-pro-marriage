@@ -157,3 +157,10 @@ Do not close this gap by adding unapproved telemetry, device fingerprinting, ris
 `docs/04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md` defines authentication assurance, session lifecycle, account recovery, contact changes and privileged MFA boundaries. The current API validates Supabase bearer sessions and derives the authenticated subject, but repository documentation does not establish production MFA enrollment, session inventory UI, global logout workflow, hardened lost-factor recovery or step-up enforcement for all sensitive member actions.
 
 Do not claim these capabilities or alter hosted Auth configuration until provider behavior, country requirements and cross-client tests are approved.
+
+
+## 15. Account and profile lifecycle gap
+
+`docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` reconciles conceptual account and profile states and separates them from verification, media, request and conversation lifecycles. Current documentation does not prove implementation of state-transition services, immutable review snapshots, review queues, account restriction matrices, deletion workers, cross-domain side effects or full audit coverage.
+
+No status schema, endpoints, jobs or UI should be added until open decisions (including D-019) are resolved and the final ERD/field dictionary/API contract is approved.
