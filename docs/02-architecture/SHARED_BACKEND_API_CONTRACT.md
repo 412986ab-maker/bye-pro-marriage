@@ -177,3 +177,17 @@ Implementation and security gates are governed by `docs/01-foundation/OWNER_CONT
 - [ ] State machine concurrency tests completed.
 - [ ] No endpoint returns unrestricted database rows.
 - [ ] API contract tests run in CI before client integration.
+## 9. Marriage requests and conversations — binding security contract
+
+The detailed authoritative design is `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md`. It governs all future request/conversation endpoints and overrides any looser interpretation of the route sketches in Section 6.
+
+The route sketches remain unimplemented and unavailable. In particular:
+- `POST /conversations` is prohibited.
+- The server creates exactly one conversation only as part of the atomic `pending → accepted` recipient transition.
+- Sender/actor/participant/message-sender identity is derived from the verified JWT and trusted request state, never from client-supplied IDs.
+- Every read/send rechecks participant membership, account status, block state and country/policy feature gates; unavailable policy checks fail closed.
+- Request mutations are server-authorized, idempotent, timestamped and append-only audited. Terminal states cannot be reopened.
+- Hidden-account enumeration is prevented through generic responses.
+- All request, conversation, message and attachment fields remain blocked from migrations/DTOs until individually approved in the field dictionary and the contract's open decisions are resolved.
+
+Do not implement these endpoints or expose client functionality until the contract release gate, final ERD, OpenAPI 3.1 DTOs and positive/negative/concurrency tests are approved.
