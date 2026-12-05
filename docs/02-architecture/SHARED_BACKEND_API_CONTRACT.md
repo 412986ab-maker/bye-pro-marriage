@@ -234,3 +234,8 @@ Sensitive state transitions, consent and privileged reads require the actor/reso
 ## 13. Abuse prevention and enforcement boundary
 
 Future anti-abuse controls must be enforced server-side and derive actor identity from validated authentication. Client-supplied risk scores, verification flags, device identities or moderator decisions are never authoritative. Anti-enumeration responses must not disclose hidden-account existence. Apply `docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`; this reference does not authorize risk fields, telemetry, enforcement endpoints or automated penalties.
+
+
+## 14. Authentication and session boundary
+
+Every protected route validates the provider session and derives the Auth UUID server-side. Client-supplied subject, role, MFA flag, verification flag or membership code is never authoritative. Sensitive routes re-check current account state and required assurance. Apply `../04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`; do not add custom recovery/session routes before provider behavior and policy are approved.
