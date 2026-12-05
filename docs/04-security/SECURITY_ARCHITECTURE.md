@@ -75,3 +75,12 @@ Keep Storage private and owner-scoped. Never add broad authenticated read polici
 ## Data rights, deletion and backup integrity
 
 Apply `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Rights requests must be authenticated, server-authorized and audited. Exports are allowlisted and exclude credentials, secrets and unauthorized third-party data. Deletion must account for processors, media derivatives, caches, search indexes, backups and restore replay. Legal holds are narrowly scoped, reviewed and do not grant ordinary product access.
+
+
+## Notification delivery and privacy
+
+Apply `../03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`. Push is a best-effort channel, not domain truth. Payloads are generic and contain no private message/profile/report/media content by default; deep links re-authenticate and re-check current authorization. Device tokens are sensitive credentials, not proof of consent or account identity.
+
+## Audit and consent ledger
+
+The normative design is `AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. Sensitive actions require server-derived actors, minimized audit events, least-privilege audit reads and explicit consent versioning/withdrawal. Do not claim tamper-proof storage or broad audit coverage before implementation and integrity tests.
