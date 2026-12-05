@@ -78,7 +78,7 @@ Deno.test("owner gate denies unprovisioned owner registry", () => {
     claims: { sub: ownerId, aal: "aal2" },
     registryAccountId: null,
     accountStatus: "active",
-  }, "SUBJECT_MISMATCH");
+  }, "OWNER_NOT_PROVISIONED");
 });
 
 Deno.test("owner gate denies restricted, suspended, closed, and unknown account states", () => {
