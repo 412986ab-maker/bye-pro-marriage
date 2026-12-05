@@ -245,3 +245,10 @@ Notification endpoint/preferences/outbox fields and audit/consent ledger fields 
 ## 17. Abuse, fraud and platform-integrity linkage
 
 The normative boundary is `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. No risk score, device fingerprint, behavioral telemetry, reputation field, model output or enforcement field is approved by this reference. Every future signal/evidence field requires source, purpose, reliability, country scope, sensitivity, access, member-safe projection, correction/appeal, retention/deletion and audit definition before schema approval.
+
+## 12. Physical-schema reconciliation note — 2026-12-05
+
+The candidate field inventory must be read alongside `PHASE2_SCHEMA_RECONCILIATION.md`. Repository migrations currently establish a free-form `user_profiles.city_name` (not `city_id`), a single profile-level `visibility` value (not per-field visibility), and only the physical account/profile states documented in the initial migration. The owner registry and owner public-page tables also exist physically, while the conceptual photo metadata/grant entities do not.
+
+A candidate field or entity in this dictionary is not implemented merely because it appears here. No proposed field may be added to a migration, API DTO, analytics event, log or client form until its full record and approvals are complete. Live hosted schema parity remains unverified.
+
