@@ -219,3 +219,29 @@ Request events, conversation membership, messages and attachments must follow `D
 ## 14. Notification and audit dependency
 
 Notifications may be emitted only from authoritative server-side request/conversation state transitions under `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`. A notification or deep link never accepts/declines a request or authorizes a conversation read; current recipient, relationship, block and account state must be revalidated. Sensitive transitions and access are governed by `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`.
+
+
+
+## 15. Product policy selected for D-018 and D-019 (2026-12-06)
+
+The following product defaults supersede the earlier unresolved wording in this design contract. They are approved as policy only; no request/conversation feature is implemented or enabled by this section.
+
+### Request lifecycle (D-018)
+- No fixed total or active-request quota applies to a member.
+- At most one pending request may exist for a pair of members, regardless of direction. A reverse-direction attempt while one is pending is treated as a duplicate and cannot create a second request.
+- A pending request expires 30 days after server creation. The sender may withdraw it before a recipient decision.
+- After decline or expiry, either party must wait 30 days before a new request for the same pair. A withdrawal does not create a cooldown unless abuse controls independently require a temporary limit.
+- Server-side adaptive abuse controls remain mandatory and may temporarily slow or block creation based on repeated behavior; they must be proportionate, explainable at a safe level and appealable where consequential.
+- Only the recipient may accept or decline. Acceptance creates exactly one conversation atomically; retries cannot create duplicates.
+
+### Block behavior (D-019)
+- A block immediately hides each member from the other and denies new requests, conversation reads, message sends and media reads in both directions.
+- A pending request between the pair transitions to a terminal blocked outcome and cannot resume after unblock.
+- An accepted conversation is inaccessible to both parties while the block is active. Unblocking does not restore conversation access, prior media grants or pending requests automatically; a new request and fresh mutual acceptance are required to establish a new conversation.
+- A block does not itself delete messages or safety evidence. Deletion follows the explicit conversation-deletion request policy and the separate safety/legal retention rules.
+
+## 16. Conversation deletion policy (D-020)
+
+A participant may submit an authenticated request to delete a conversation. Once accepted by the server, the conversation is hidden from both participants immediately and the 24-hour deletion clock starts. Message bodies, conversation history and associated attachments/derivatives must be removed from active systems within 24 hours. This rule does not apply to audit records, reports, safety-case evidence, consent proof, legal records or backups; those follow D-039 and the country/category retention schedule. A specific safety/legal hold may preserve only the minimum identified evidence under documented authority and review, not the full conversation by default.
+
+End-to-end deletion is not yet implemented. Do not create a job, endpoint, migration or UI until storage/provider deletion, backup expiry and restore/replay behavior are proven and country requirements are reviewed.
