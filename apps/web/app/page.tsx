@@ -31,10 +31,10 @@ export default function HomePage() {
   return (
     <main className="site-shell">
       <header className="site-header">
-        <a className="brand" href="#home" aria-label="منصة الزواج الجاد - الرئيسية">
-          <span className="brand-mark">MRG</span>
+        <a className="brand" href="#home" aria-label="ميثاق للزواج - الرئيسية">
+          <span className="brand-mark">م</span>
           <span className="brand-name">
-            <strong>منصة الزواج</strong>
+            <strong>ميثاق للزواج</strong>
             <small>علاقة تبدأ بالوضوح</small>
           </span>
         </a>
@@ -84,8 +84,17 @@ export default function HomePage() {
               <span>الثقة ليست شارة تُشترى</span>
             </div>
           </div>
-          <div className="visual-caption">MARRIAGE · BUILT ON TRUST</div>
+          <div className="visual-caption">ميثاق للزواج</div>
         </div>
+      </section>
+
+      <section className="quran-section" aria-labelledby="quran-title">
+        <p className="eyebrow">الأساس الذي نؤمن به</p>
+        <div className="quran-panel">
+          <h2 id="quran-title" className="quran-verse">﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يَتَفَكَّرُونَ﴾</h2>
+          <p className="quran-reference">سورة الروم — الآية ٢١</p>
+        </div>
+        <p className="quran-caption">المودة والرحمة أساس الميثاق، والاحترام والوضوح أساس رحلتنا.</p>
       </section>
 
       <section className="principles-section" id="principles">
@@ -136,12 +145,12 @@ export default function HomePage() {
           </p>
         </div>
         <div className="safety-mark" aria-hidden="true">
-          <span>MRG</span><small>TRUST BY DESIGN</small>
+          <span>ميثاق</span><small>المودة والرحمة</small>
         </div>
       </section>
 
       <footer className="site-footer">
-        <a className="footer-brand" href="#home">MRG / منصة الزواج</a>
+        <a className="footer-brand" href="#home">ميثاق للزواج</a>
         <span>نسخة تأسيسية — التسجيل والخدمات التفاعلية ستُفتح بعد اكتمال الخادم والتحقق.</span>
         <span>© 2026</span>
       </footer>
