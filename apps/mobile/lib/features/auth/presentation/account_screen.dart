@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -281,15 +282,46 @@ class _AccountScreenState extends State<AccountScreen> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          SelectableText(
-                            account.membershipCode,
-                            textDirection: TextDirection.ltr,
-                            style: const TextStyle(
-                              color: AppColors.surface,
-                              fontSize: 25,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.1,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SelectableText(
+                                  account.membershipCode,
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(
+                                    color: AppColors.surface,
+                                    fontSize: 25,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.1,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'نسخ رمز العضوية',
+                                color: AppColors.surface,
+                                onPressed: () async {
+                                  try {
+                                    await Clipboard.setData(
+                                      ClipboardData(text: account.membershipCode),
+                                    );
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('تم نسخ رمز العضوية.'),
+                                      ),
+                                    );
+                                  } catch (_) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('تعذر نسخ الرمز. حاول مجدداً.'),
+                                      ),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.copy_rounded),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 12),
                           const Text(
