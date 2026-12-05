@@ -92,3 +92,6 @@ python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2
 
 
 مرجع مكافحة الحسابات الوهمية والاحتيال والتحرش والرسائل المزعجة وجمع البيانات آلياً: `docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. هو عقد تصميم وحوكمة فقط ولا يعني أن المنصة تنفذ كشف الاحتيال أو تفرض العقوبات حالياً.
+
+
+مرجع المصادقة والجلسات واسترداد الحساب وتغيير وسائل الاتصال وMFA: `docs/04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`. لا يفترض المرجع تفعيل MFA أو وجود إدارة جلسات واسترداد متقدمة قبل التحقق والتنفيذ.
