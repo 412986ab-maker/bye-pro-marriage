@@ -70,6 +70,9 @@ Standard status mapping:
 - POST /me/account/deletion-request — start deletion confirmation workflow.
 
 ### Membership code
+- Format for ordinary members: `MRG-NNNN-NNNN`, with decimal digits only; example: `MRG-4827-1936`.
+- Reserved owner exception: `MRG-PRO-0000`; it is never generated or allocated to an ordinary member.
+- Codes are globally unique, permanent, and never reissued after account deletion. A code is an identifier only, not an authentication credential.
 - GET /me/membership-code — return only the caller's own permanent code.
 - POST /membership-code/lookup — future authenticated, rate-limited lookup; response must be minimal and must not expose private profile or confirm sensitive account state. Not available in Phase 1.
 
