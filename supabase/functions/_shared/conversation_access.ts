@@ -47,7 +47,15 @@ export function evaluateConversationAccess(input: ConversationAccessInput): Conv
   if (!Array.isArray(input.participantAccountStates)) {
     return { allowed: false, reason: "ACCOUNT_STATE_UNAVAILABLE" };
   }
-  const stateById = new Map(input.participantAccountStates.map((entry) => [entry.accountId, entry.status]));
+  if (input.participantAccountStates.length !== 2) {
+    return { allowed: false, reason: "ACCOUNT_STATE_UNAVAILABLE" };
+  }
+  const stateById = new Map<string, string | null | undefined>(
+    input.participantAccountStates.map((entry): [string, string | null | undefined] => [
+      entry.accountId,
+      entry.status,
+    ]),
+  );
   if (stateById.size !== 2 || participants.some((id) => !stateById.has(id))) {
     return { allowed: false, reason: "ACCOUNT_STATE_UNAVAILABLE" };
   }
