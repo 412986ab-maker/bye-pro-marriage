@@ -5,7 +5,7 @@ import { getSupabasePublicConfig } from "../../lib/supabase/config";
 import { createClient } from "../../lib/supabase/server";
 import { signOutAction } from "./actions";
 import { ChangeEmailForm } from "../_components/change-email-form";
-import { CopyMembershipCode } from "../_components/copy-membership-code";
+import { CopyMembershipCode } from "../_components/copy-membership-code";\nimport { ProfileEditor } from "./profile-editor";
 
 type AccountResponse = {
   data?: {
@@ -60,6 +60,23 @@ export default async function AccountPage() {
     accountData = (await response.json()) as AccountResponse;
   }
 
+  const profileResponse = await fetch(
+    `${config.url.replace(/\\/+$/, "")}/functions/v1/api-v1/me/profile`,
+    {
+      cache: "no-store",
+      headers: {
+        apikey: config.publishableKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  ).catch(() => null);
+
+  let ownProfile: AccountResponse["profile"] | undefined;
+  if (profileResponse?.ok) {
+    const profileBody = await profileResponse.json() as { data?: { profile?: AccountResponse["profile"] } };
+    ownProfile = profileBody.data?.profile;
+  }
+
   const status = accountData?.data?.account?.status;
   const membershipCode = accountData?.data?.membership_code;
   const createdAt = accountData?.data?.account?.created_at;
@@ -70,7 +87,7 @@ export default async function AccountPage() {
         <a className="brand" href="/">
           <span className="brand-mark">MRG</span>
           <span className="brand-name">
-            <strong>منصة الزواج</strong>
+            <strong>ميثاق للزواج</strong>
             <small>مساحة حسابك</small>
           </span>
         </a>
@@ -112,6 +129,13 @@ export default async function AccountPage() {
               <small>احتفظ به للتعريف بحسابك والدعم. لا تستخدمه لتسجيل الدخول.</small>
             </div>
           </>
+        )}
+        {ownProfile ? (
+          <ProfileEditor initialProfile={ownProfile} />
+        ) : (
+          <div className="auth-message" role="status">
+            تعذر تحميل ملفك الشخصي حالياً. يمكنك إعادة تحميل الصفحة والمحاولة مجدداً.
+          </div>
         )}
         <div className="account-security-section">
           <div>
