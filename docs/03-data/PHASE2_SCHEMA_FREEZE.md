@@ -215,3 +215,8 @@ No report, block, case, evidence, restriction or appeal migration/endpoint/UI is
 `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` is a required companion to this freeze. Before schema/API/UI work, decide field-level audiences, per-photo versus collection scope, grant expiry/renewal/revocation, signed URL versus proxy delivery, download expectations, consent evidence, moderation, retention/deletion, backups, residency and legal hold.
 
 No cross-member Storage SELECT policy, public bucket, media metadata/grant/consent migration, signed-media route or proxy endpoint is authorized by this contract. The existing private owner-only Storage policy remains the baseline. A marriage request or acceptance never implies photo consent.
+
+
+## 14. Data rights, retention and deletion freeze gate
+
+`DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md` is required before any new domain schema is approved. Each field/object must have a country-reviewed retention schedule, deletion/cascade semantics, export/correction rules, processor deletion, backup restore suppression and narrowly scoped legal-hold behavior. Do not create scheduled deletion jobs or retention defaults from guesses.
