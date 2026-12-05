@@ -52,7 +52,6 @@ class _ProfileEditorState extends State<ProfileEditor> {
         return _ProfileEditorForm(
           key: ValueKey(snapshot.data!.updatedAt.toIso8601String()),
           initialProfile: snapshot.data!,
-          onSaved: _reload,
         );
       },
     );
@@ -63,11 +62,9 @@ class _ProfileEditorForm extends StatefulWidget {
   const _ProfileEditorForm({
     super.key,
     required this.initialProfile,
-    required this.onSaved,
   });
 
   final CurrentProfile initialProfile;
-  final VoidCallback onSaved;
 
   @override
   State<_ProfileEditorForm> createState() => _ProfileEditorFormState();
@@ -106,15 +103,20 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
       _message = null;
     });
     try {
-      await const AccountApi().updateCurrentProfile(
+      final updatedProfile = await const AccountApi().updateCurrentProfile(
         displayName: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
         countryCode: _countryController.text.trim().isEmpty ? null : _countryController.text.trim().toUpperCase(),
         cityName: _cityController.text.trim().isEmpty ? null : _cityController.text.trim(),
         visibility: _visibility,
       );
       if (!mounted) return;
-      setState(() => _message = 'تم حفظ التعديلات في حسابك.');
-      widget.onSaved();
+      setState(() {
+        _nameController.text = updatedProfile.displayName ?? '';
+        _countryController.text = updatedProfile.countryCode ?? '';
+        _cityController.text = updatedProfile.cityName ?? '';
+        _visibility = updatedProfile.visibility;
+        _message = 'تم حفظ التعديلات في حسابك.';
+      });
     } on AccountApiException catch (error) {
       if (!mounted) return;
       setState(() => _message = error.message);
