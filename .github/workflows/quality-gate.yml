@@ -60,6 +60,7 @@ jobs:
           test -f docs/04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md
           test -f docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md
           test -f docs/09-engineering/PHASE2_IMPLEMENTATION_READINESS_GAP_REGISTER.md
+          test -f docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md
           test -f supabase/tests/identity_and_rls.test.sql
           test -f supabase/functions/api-v1/index.ts
           test -f supabase/functions/_shared/http_test.ts
