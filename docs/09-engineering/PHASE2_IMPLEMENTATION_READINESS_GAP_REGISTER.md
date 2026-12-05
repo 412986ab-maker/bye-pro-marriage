@@ -143,3 +143,10 @@ Do not close this gap or create retention jobs until country-specific rights, ca
 The new design contracts are `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. The current `api-v1` exposes only `/me`, `/me/membership-code` and `/me/profile`; it has no notification inbox/preferences/device registration/outbox/provider routes or dedicated consent ledger/audit event store.
 
 Do not add provider SDKs, collect device tokens, request OS notification permission, capture consent, or claim immutable audit until event taxonomy, payload privacy, provider/endpoint lifecycle, audit integrity, consent versions/withdrawal, country rules and retention are approved.
+
+
+## 13. Abuse, fraud and platform-integrity gap
+
+`docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md` defines threat classes, privacy-safe signals, anti-enumeration, proportionate enforcement, human review and appeal requirements. The current `api-v1` does not implement identity verification, discovery, messaging, reports, moderation, risk scoring, anti-scraping or enforcement workflows.
+
+Do not close this gap by adding unapproved telemetry, device fingerprinting, risk scores, hidden restrictions, AI-only penalties or migrations. Country policy, evidence standards, operational staffing, retention and appeals must be approved first.
