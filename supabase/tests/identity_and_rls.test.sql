@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(30);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -222,6 +222,53 @@ select is((select count(*)::int from public.user_accounts
 select is((select count(*)::int from public.user_profiles
   where account_id = '10000000-0000-4000-8000-000000000004'), 0,
   'Failed signup rolls back the profile row');
+
+
+-- Repeated allocation collisions must fail closed after the configured retry
+-- limit and roll back the complete Auth signup transaction.
+create or replace function public.generate_membership_code()
+returns text
+language sql
+volatile
+set search_path = ''
+as $
+  select mc.code
+    from public.membership_codes mc
+   order by mc.created_at, mc.id
+   limit 1;
+$;
+
+do $
+begin
+  begin
+    insert into auth.users (
+      id, aud, role, email, encrypted_password,
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      created_at, updated_at
+    ) values (
+      '10000000-0000-4000-8000-000000000005',
+      'authenticated', 'authenticated', 'phase1-user-five@example.invalid', '',
+      now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+      now(), now()
+    );
+    raise exception 'expected membership-code allocation failure did not occur';
+  exception when others then
+    if sqlerrm <> 'membership_code_allocation_failed' then
+      raise;
+    end if;
+  end;
+end;
+$;
+
+select is((select count(*)::int from auth.users
+  where id = '10000000-0000-4000-8000-000000000005'), 0,
+  'Exhausted code-allocation retries roll back the Auth user row');
+select is((select count(*)::int from public.user_accounts
+  where id = '10000000-0000-4000-8000-000000000005'), 0,
+  'Exhausted code-allocation retries roll back the application account row');
+select is((select count(*)::int from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000005'), 0,
+  'Exhausted code-allocation retries roll back the profile row');
 
 select * from finish();
 rollback;
