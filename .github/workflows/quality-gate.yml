@@ -38,12 +38,14 @@ jobs:
           test -f supabase/migrations/20261205180301_enforce_identity_data_invariants.sql
           test -f supabase/migrations/20261205180303_platform_owner_foundation.sql
           test -f supabase/migrations/20261205180305_numeric_membership_codes_and_owner_code.sql
+          test -f supabase/migrations/20261205180718_private_profile_photo_storage.sql
           test -f docs/01-foundation/DECISION_LOG.md
           test -f docs/01-foundation/PLATFORM_OWNER_ACCOUNT_SPEC.md
           test -f docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md
           test -f docs/02-architecture/SHARED_BACKEND_API_CONTRACT.md
           test -f docs/03-data/DATABASE_ERD.md
           test -f docs/03-data/PHASE2_SCHEMA_FREEZE.md
+          test -f docs/03-data/PHASE2_SCHEMA_RECONCILIATION.md
           test -f docs/03-data/PHASE2_FIELD_DICTIONARY.md
           test -f docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md
           test -f docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md
