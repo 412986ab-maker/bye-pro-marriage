@@ -204,3 +204,8 @@ No country is approved for photo sharing by this section. Unknown consent, stora
 ## 13. Data rights and retention readiness
 
 Each country readiness record must assess the applicable rights, notices, response timelines, retention/deletion rules, legal holds, data export, processor/subprocessor deletion, backup expiry, residency and cross-border transfer under `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Unknown rules or unresolved operational ownership keep the affected data collection/feature blocked.
+
+
+## 14. Notifications, consent and audit readiness
+
+Before enabling push, email or consent-dependent features in a country, review notification categories, privacy-safe lock-screen content, optional versus mandatory notices, localization, withdrawal, provider/subprocessor processing and retention under `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. Confirm audit access/oversight, notice versioning and country-specific retention. Unknown provider, consent or audit obligations keep the feature disabled.
