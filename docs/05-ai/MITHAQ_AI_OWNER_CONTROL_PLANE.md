@@ -154,3 +154,10 @@ Design only. No owner console UI, owner API, MCP server, provider connection, se
 - `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`
 - `../03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`
 - `../03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`
+
+
+## 11. First implementation increment — owner gate foundation
+
+Added a pure, fail-closed authorization decision module at `supabase/functions/_shared/owner_control.ts` with focused Deno tests in `owner_control_test.ts`. It allows access only when the caller has already been verified by Supabase Auth, the verified JWT subject exactly matches the trusted owner-registry UUID, the verified assurance claim is `aal2`, and the server-read account state is `active`.
+
+Important boundary: the helper does not itself verify JWT signatures, fetch the owner registry, establish MFA, write audit events, or expose an API. Callers must obtain all inputs through trusted server-side operations. It is not wired to a route and grants no access by itself. The owner control plane remains unavailable until the audited backend service, owner provisioning, MFA enrollment/verification, and negative integration tests are implemented.
