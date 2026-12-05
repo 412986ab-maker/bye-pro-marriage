@@ -131,7 +131,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: const Text(
-                          'MRG',
+                          'م',
                           style: TextStyle(
                             color: AppColors.surface,
                             fontSize: 12,
@@ -145,7 +145,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'منصة الزواج',
+                            'ميثاق للزواج',
                             style: TextStyle(
                               color: AppColors.ink,
                               fontSize: 15,
