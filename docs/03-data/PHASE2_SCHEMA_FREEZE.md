@@ -184,3 +184,11 @@ Before any Phase 2 implementation, reconcile the source-code boundary against `d
 - The current free-form `city_name` field must not be silently treated as a controlled city catalogue reference.
 - Country policy, identity/age eligibility, request rules, conversation lifecycle, retention and safety workflows must be approved and implemented server-side before clients expose the features.
 - Any discrepancy between the register, ERD, field dictionary, lifecycle matrix, OpenAPI and source code blocks schema/API work until reconciled.
+
+## 11. Profile publication and discovery freeze gate
+
+Apply `docs/03-data/PROFILE_PUBLICATION_AND_DISCOVERY_CONTRACT.md` with the field dictionary, visibility/lifecycle matrix and country readiness gate before proposing profile publication or discovery schema/API/UI.
+
+The contract is design-only. It does not authorize publication tables, review snapshots, search indexes, discovery endpoints, client forms or collection of search telemetry. The exact required fields, re-review behavior, public name policy, search filters/ranking, pagination/rate limits, telemetry retention, geography source and country feature split remain decisions required before implementation.
+
+A profile must remain private and undiscoverable until every server-side eligibility, country, review, owner-publication and field-visibility gate passes. Policy-service failure, unassessed country or inconsistent state means deny.
