@@ -118,7 +118,7 @@ export default async function AccountPage() {
             <h2>البريد الإلكتروني</h2>
             <p className="current-email" dir="ltr">{currentEmail || "—"}</p>
           </div>
-          <ChangeEmailForm />
+          <ChangeEmailForm currentEmail={currentEmail} />
           <p className="auth-footnote">
             تغيير البريد لا ينشئ حساباً جديداً ولا يغيّر رمز العضوية أو صلاحيات
             مرتبطة بمعرّف الحساب الثابت. يجب تأكيد العنوان الجديد، وقد يتطلب

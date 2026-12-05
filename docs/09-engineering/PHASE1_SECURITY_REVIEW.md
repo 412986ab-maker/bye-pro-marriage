@@ -52,7 +52,7 @@ Status: earlier Phase 1 suites passed; the current 51-assertion owner-foundation
 1. The latest 51-assertion owner-foundation suite needs a green CI run on the exact current head.
 2. No hosted Supabase project or production database is configured.
 3. Owner UUID provisioning has not been run on a hosted Auth account. The email address alone must not activate privileges.
-4. Web and Android provide authenticated email-change request flows. Android first calls Supabase Auth reauthenticate() and submits the resulting nonce with updateUser; hosted email policy, real redirect confirmation, delivery/rate limits and mandatory owner MFA/AAL2 still have not been configured or verified.
+4. Web and Android provide authenticated email-change request flows. Both first call Supabase Auth reauthenticate() and submit the resulting nonce with updateUser; hosted email policy, real redirect confirmation, delivery/rate limits and mandatory owner MFA/AAL2 still have not been configured or verified.
 5. Owner console and dedicated owner page UI/API are not implemented.
 6. Audit-event infrastructure, safe owner-transfer workflow and owner recovery/continuity controls are not implemented.
 7. Storage buckets, upload validation, malware/content scanning, private object policies and signed URL expiry are not implemented.

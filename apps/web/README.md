@@ -24,7 +24,7 @@ npm run dev
 Routes:
 - `/register` — email/password registration with confirmation email.
 - `/login` — email/password sign-in.
-- `/account` — cookie-authenticated account page; obtains the current account only from the shared Edge Function and can request an email change through Supabase Auth.
+- `/account` — cookie-authenticated account page; obtains the current account only from the shared Edge Function and supports a two-step email change: reauthentication OTP to the current email, then the new address with nonce and a safe callback.
 - `/forgot-password` — sends a neutral password-recovery response and a time-limited reset link.
 - `/reset-password` — requires a verified recovery session before accepting a new password.
 
