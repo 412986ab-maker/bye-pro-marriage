@@ -443,3 +443,14 @@ Next safe implementation gate: design and test the audited owner backend boundar
 - Therefore the current implementation remains a pure authorization helper plus tests. There is no owner API, owner console, audit table, privileged data access, or hosted configuration change. This avoids introducing an endpoint that cannot satisfy the approved audit requirement.
 - Next prerequisite: close the owner-access audit decisions in the audit contract and decision log; then implement the audit store and owner endpoint together with integration tests.
 - CI has not yet been confirmed for the latest commits; no test pass is claimed.
+
+
+## CI verification — owner authorization foundation — 2026-12-06
+
+- Latest verified workflow run: [47581447289](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47581447289), run 243.
+- Commit: `3f116847fcf8cbecff74b71bf59cbec52953fd6`.
+- All five jobs passed: repository-checks, api-checks, web-checks, android-checks, database-tests.
+- API checks explicitly ran the Deno owner authorization gate tests. The helper remains a pure decision function; no owner endpoint, registry query, MFA enrollment/step-up integration, audit persistence or console is implemented.
+- Android checks ran Flutter analyze/tests and platform shell generation; no APK was packaged. Database tests used the local Supabase stack and clean migration replay; hosted Supabase was not changed.
+- Evidence: `docs/09-engineering/CI_RUN_243_EVIDENCE.md`.
+- This CI result does not close Phase 2 decisions or authorize blocked features. The decision closure matrix remains authoritative for open blockers.
