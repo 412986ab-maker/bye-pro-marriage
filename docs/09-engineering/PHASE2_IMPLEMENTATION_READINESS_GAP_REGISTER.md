@@ -171,3 +171,10 @@ No status schema, endpoints, jobs or UI should be added until open decisions (in
 Inspection of the initial migration confirms the current constrained account states are `active/restricted/suspended/closed`, while profile states are `draft/pending_review/published/hidden/suspended`. The conceptual lifecycle target includes additional states not represented in the current schema. The current API only reads account/membership/profile and updates owner profile basics; no review/publication/deletion orchestration was found in the inspected Edge Function.
 
 This is a documented gap, not permission to extend the schema. Any future migration must include a backward-compatible data mapping, client/API versioning, rollback plan and approved ERD. Until then, preserve the existing physical constraints and do not surface proposed states as implemented UI.
+
+## 17. Physical / conceptual schema reconciliation
+
+`docs/03-data/PHASE2_SCHEMA_RECONCILIATION.md` records the eight migration files present on the inspected branch and separates repository physical schema from conceptual entities and unverified hosted state. It identifies the owner registry/public-page tables and private profile-photo bucket omitted from the abbreviated initial schema inventory, plus the unresolved free-form city-to-catalogue migration.
+
+This is documentation evidence only. The live Supabase catalog has not been inspected in this reconciliation, and no schema parity claim is made. Before any Phase 2 migration, capture read-only hosted catalog evidence, replay migrations on a clean local database, compare RLS/grants/triggers/Storage policies, and approve data backfill, compatibility and rollback. No gap is closed by the new document.
+
