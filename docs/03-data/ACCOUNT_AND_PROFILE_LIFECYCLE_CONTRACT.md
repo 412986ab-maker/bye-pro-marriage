@@ -233,3 +233,9 @@ The physical schema does **not** currently include `pending_confirmation`, `clos
 - No review queue, reviewer decision API, immutable review snapshot service, publication command, profile suspension workflow, account closure workflow, deletion worker or cross-domain lifecycle orchestration was found in the inspected API/schema files.
 
 Therefore the existing profile editor and account status display are not evidence that the proposed lifecycle is implemented. Preserve current physical constraints until a separately approved ERD/migration plan reconciles the target state model. Do not change existing rows or client mappings as part of documentation-only governance.
+
+
+
+## Selected account-closure policy — D-064 (2026-12-06)
+
+Account closure immediately suppresses publication/discovery and denies new requests, conversations, messages and member-to-member media reads/grants. Closure and deletion remain distinct: closure is the immediate access/lifecycle stop; deletion is a separately authenticated, idempotent orchestration across profile data, preferences, media, derived copies, processors, caches and backups. Retain only narrowly scoped records where a documented legal/security basis requires it; each retained record needs a purpose, owner, access scope, review/release condition and category-specific schedule. Membership codes are never reused; a minimal tombstone may be retained solely to prevent reuse and must not expose the former member. No deletion SLA or backup lifetime is inferred. Auth-user removal, provider/cache purge and restore/replay must be proven before claiming completion.
