@@ -266,3 +266,17 @@ Notification history, device/browser endpoints, delivery metadata, audit events,
 ## 13. Account and profile deletion lifecycle dependency
 
 Use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` to distinguish account closure, profile `deletion_pending`, profile `deleted`, retained membership-code tombstones and legally retained records. A member-facing closed account does not prove that every processor, cache, backup or legal-hold copy has expired. Do not claim deletion completion without the evidence and restore-replay controls required by this contract.
+
+
+
+## 16. Selected message/conversation deletion trigger — D-020 (2026-12-06)
+
+For message and conversation history only, the selected product trigger is an authenticated deletion request submitted by either participant for that conversation. On server acceptance, hide the conversation from both participants immediately; remove message content, conversation history and attached media/derivatives from active systems within 24 hours of that acceptance.
+
+This 24-hour target does not include audit logs, report records, safety-case evidence, consent proof, legal records or backup media. Those categories must follow their own approved purpose, country-specific retention schedule and legal-hold rules under D-039. A safety/legal hold may preserve only the specifically identified minimum evidence, with documented authority, scope, review and expiry; it must not become a blanket conversation archive. A deletion request must not silently erase evidence already attached to a valid safety case.
+
+The target is not an end-to-end deletion guarantee until provider copies, object derivatives, caches, backups and restore/replay are implemented and tested. No migration, deletion worker, endpoint or UI is authorized by this policy section.
+
+## 17. Selected retention governance for D-039 (2026-12-06)
+
+Do not assign one global retention duration to audit or evidence. Classify each record by purpose and sensitivity; collect the minimum; define a country/category-specific retention schedule and named operational owner before collection; delete or de-identify when the purpose expires; and permit legal hold only for specifically identified records with documented authority, scope, reviewer and release condition. Audit events must never contain message bodies, raw identity documents, media bytes, tokens or report narratives. Backups require a separately evidenced expiry and restore/replay process. Until schedules and evidence are approved, keep the affected collection/feature disabled rather than retaining indefinitely by default.
