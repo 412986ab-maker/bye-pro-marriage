@@ -41,6 +41,8 @@ jobs:
           test -f supabase/migrations/20261205180718_private_profile_photo_storage.sql
           test -f supabase/functions/_shared/owner_control.ts
           test -f supabase/functions/_shared/owner_control_test.ts
+          test -f supabase/functions/_shared/marriage_request_policy.ts
+          test -f supabase/functions/_shared/marriage_request_policy_test.ts
           test -f docs/01-foundation/DECISION_LOG.md
           test -f docs/01-foundation/PLATFORM_OWNER_ACCOUNT_SPEC.md
           test -f docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md
@@ -150,6 +152,9 @@ jobs:
 
       - name: Test owner authorization gate
         run: deno test supabase/functions/_shared/owner_control_test.ts
+
+      - name: Test marriage request policy
+        run: deno test supabase/functions/_shared/marriage_request_policy_test.ts
 
       - name: Test HTTP routing and CORS rules
         run: deno test supabase/functions/_shared/http_test.ts
