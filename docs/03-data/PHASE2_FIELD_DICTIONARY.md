@@ -235,3 +235,8 @@ Any audience, consent, photo metadata or grant field must define purpose, exact 
 ## 15. Data rights and retention linkage
 
 Every field approved in this dictionary must link to `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md` and specify retention start/trigger, deletion or de-identification behavior, export eligibility, correction authority, processor copies, backup expiry/replay and legal-hold scope. Missing retention/deletion decisions block collection and migration.
+
+
+## 16. Notifications, consent and audit linkage
+
+Notification endpoint/preferences/outbox fields and audit/consent ledger fields are governed by `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. No device token, preference, consent, notification, audit or outbox field is approved for collection by these references alone. Each candidate field needs purpose, sensitivity, actor/writer, readers, country scope, DTO projection, retention/deletion and access audit.
