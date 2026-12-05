@@ -217,3 +217,8 @@ Any moderator operation requires a separately authorized, case-scoped capability
 The normative design is `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. The current API does not implement field-level audience management, consent capture, photo grants, signed media delivery or an authenticated media proxy.
 
 Future endpoints must derive owner/grantor/grantee from the validated JWT and server-resolve exact media resources. They must never accept a client-selected owner, grantor, grant status, consent timestamp, storage path or verification flag as authority. Every media read must re-check current grant, profile/media lifecycle, moderation, block, account restriction and country-feature policy. Do not expose signed URLs or object keys in discovery DTOs or persist them as durable grant records.
+
+
+## 11. Data rights and deletion API boundary
+
+The normative design is `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. No rights-request, export, correction, deletion orchestration or legal-hold API is implemented. Future routes must derive the subject from the validated JWT, return allowlisted data only, prevent cross-account export, keep legal-hold operations separately privileged and never claim completion before eligible primary/processor/backup work is reconciled.
