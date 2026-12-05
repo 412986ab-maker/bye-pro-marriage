@@ -95,3 +95,6 @@ python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2
 
 
 مرجع المصادقة والجلسات واسترداد الحساب وتغيير وسائل الاتصال وMFA: `docs/04-security/ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`. لا يفترض المرجع تفعيل MFA أو وجود إدارة جلسات واسترداد متقدمة قبل التحقق والتنفيذ.
+
+
+مرجع دورة حياة الحساب والملف الشخصي وحالات المراجعة والنشر والإخفاء والتعليق والحذف: `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`. الحالات فيه مفاهيمية ولا تعني وجود تنفيذ فعلي أو اعتماد مخطط قاعدة بيانات.
