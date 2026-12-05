@@ -20,7 +20,7 @@ Rules:
 |---|---|---|---|---|
 | Marriage requests and conversations | D-018, D-019 | Expiry; active limits and rate limits; duplicate/opposite-direction requests; cooldown and re-request; pending and accepted request effects; existing conversation/message behavior under block, restriction, suspension, closure and deletion | Product + privacy/legal + security + engineering; explicit transition matrix and race/replay implications | Request/conversation schema, mutations, UI, messaging |
 | Message, evidence and audit retention | D-020, D-039 | Category-specific retention/deletion, backups, legal hold, provider deletion, export, country-specific rights and response duties | Country legal/privacy review; processor and backup evidence; operational ownership; restore/replay design | Message/report collection, retention jobs, deletion claims, audit/consent storage |
-| Photo and private-field sharing | D-021, D-034, D-067 | Whether grants are offered; audience and resource scope; expiry/revocation; delivery and download behavior; controlled geography source and legacy city mapping | Product/privacy/security review; lawful basis and consent; delivery threat model; approved catalogue source, aliases and loss-aware backfill | Cross-member media, visibility expansion, city_id migration |
+| Photo and private-field sharing | D-021, D-034 | Whether grants are offered; audience and resource scope; expiry/revocation; delivery and download behavior; controlled geography source and legacy city mapping | Product/privacy/security review; lawful basis and consent; delivery threat model; approved catalogue source, aliases and loss-aware backfill | Cross-member media, visibility expansion, city_id migration |
 | Moderator and safety operations | D-022, D-029 | Exceptional content access; report categories; evidence handling; staffing and language coverage; restrictions; appeals; emergency escalation; owner break-glass and oversight | Country-specific legal/operational evidence; separation of duties; case-scoped access and audit review | Reports, evidence intake, moderator console, enforcement |
 | Verification and identity data | D-025 | Any exception to not retaining raw identity documents, full DOB or biometric templates | Demonstrated legal necessity; data minimization; isolation/access; retention/deletion; privacy/security approval | Identity evidence storage or collection beyond approved minimum |
 | Abuse and fraud signals | D-051 | Signal sources, reliability, thresholds, telemetry scope, human review and retention | Threat model, false-positive/bias assessment, privacy/legal approval, operational appeal capability | Risk telemetry, scoring, anti-abuse enforcement |
@@ -70,6 +70,7 @@ Until the relevant decision cluster is closed:
 
 - `docs/01-foundation/DECISION_LOG.md`
 - `docs/09-engineering/CI_RUN_192_EVIDENCE.md`
+- `docs/09-engineering/PHASE2_CROSS_CONTRACT_CONSISTENCY_REVIEW.md`
 - `docs/09-engineering/CI_RUN_190_EVIDENCE.md`
 - `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`
 - `docs/03-data/PHASE2_FIELD_DICTIONARY.md`
