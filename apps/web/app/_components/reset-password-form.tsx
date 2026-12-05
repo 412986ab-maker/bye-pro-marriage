@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { createClient } from "../../lib/supabase/client";
+import { PasswordField } from "./password-field";
 
 export function ResetPasswordForm() {
   const router = useRouter();
@@ -51,25 +52,21 @@ export function ResetPasswordForm() {
       </div>
 
       <form className="auth-form" onSubmit={handleSubmit}>
-        <label htmlFor="new-password">كلمة المرور الجديدة</label>
-        <input
+        <PasswordField
           id="new-password"
-          type="password"
-          autoComplete="new-password"
+          label="كلمة المرور الجديدة"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
+          onChange={setPassword}
+          autoComplete="new-password"
           minLength={12}
           maxLength={128}
         />
-        <label htmlFor="confirm-new-password">تأكيد كلمة المرور</label>
-        <input
+        <PasswordField
           id="confirm-new-password"
-          type="password"
-          autoComplete="new-password"
+          label="تأكيد كلمة المرور"
           value={confirmation}
-          onChange={(event) => setConfirmation(event.target.value)}
-          required
+          onChange={setConfirmation}
+          autoComplete="new-password"
           minLength={12}
           maxLength={128}
         />
