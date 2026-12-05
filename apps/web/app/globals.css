@@ -395,3 +395,79 @@ a { -webkit-tap-highlight-color: transparent; }
 .quran-verse { margin: 0; color: #342044; font-family: 'Amiri','Traditional Arabic',Tahoma,serif; font-size: clamp(23px,3.2vw,36px); line-height: 2.05; font-weight: 600; }
 .quran-reference { margin: 22px 0 0; color: #916d36; font-size: 13px; font-weight: 800; }
 .quran-caption { margin: 18px 0 0; color: var(--muted); font-size: 12px; line-height: 2; }
+
+
+.profile-editor {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.profile-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.profile-editor-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.profile-draft-state {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+.profile-editor-intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.9;
+}
+.profile-editor-form {
+  display: grid;
+  gap: 9px;
+}
+.profile-editor-form label {
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.profile-editor-form input,
+.profile-editor-form select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.profile-save-action {
+  width: 100%;
+  margin-top: 8px;
+  justify-content: center;
+}
+.profile-save-action:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.profile-save-message {
+  min-height: 20px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.profile-save-message.is-success {
+  color: #28764d;
+}
