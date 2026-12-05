@@ -220,3 +220,8 @@ No cross-member Storage SELECT policy, public bucket, media metadata/grant/conse
 ## 14. Data rights, retention and deletion freeze gate
 
 `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md` is required before any new domain schema is approved. Each field/object must have a country-reviewed retention schedule, deletion/cascade semantics, export/correction rules, processor deletion, backup restore suppression and narrowly scoped legal-hold behavior. Do not create scheduled deletion jobs or retention defaults from guesses.
+
+
+## 7. Account/profile lifecycle schema dependency
+
+Before approving any physical state column, enum, event table or transition function, reconcile it with `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`. Account, profile publication, verification, media, requests, conversations and deletion are separate lifecycle domains. Do not collapse them into a single status or infer cross-domain side effects from one status change. The canonical state vocabulary is conceptual until the final ERD and decision log approve its physical representation.
