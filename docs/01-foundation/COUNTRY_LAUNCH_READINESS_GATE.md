@@ -185,3 +185,10 @@ Country-specific verification implementation must follow `docs/03-data/IDENTITY_
 For each country and feature, the readiness record must include an authoritative legal source and reviewed interpretation, the approved threshold, provider coverage and evidence classes, required assurance, validity/reverification, appeals, retention/deletion, residency/transfer and operational review capacity. The platform minimum is 18; any higher applicable approved threshold controls. If the rule or its source is unknown, the country/feature remains blocked. No global fallback or assumed Arab-country threshold is permitted.
 
 Provider outage, missing/stale policy, inconclusive evidence or country mismatch must fail closed for sensitive operations. This addition does not assess or approve any country.
+
+
+## 11. Safety reporting and moderation readiness
+
+Every country must assess the report categories, prohibited-conduct definitions, legally required notices/escalations, moderator language and staffing coverage, evidence handling, retention/deletion/legal-hold, appeal rights/timelines and any imminent-risk operating procedure described in `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`.
+
+Do not enable reports that imply a staffed response capability the platform does not have. Do not publish emergency contact details or promise emergency intervention without verified country-specific evidence. Unknown legal duties, absent review capacity or unapproved evidence handling keep the affected feature blocked. This section does not approve any country or operating SLA.
