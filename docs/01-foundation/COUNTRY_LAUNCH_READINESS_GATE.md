@@ -192,3 +192,10 @@ Provider outage, missing/stale policy, inconclusive evidence or country mismatch
 Every country must assess the report categories, prohibited-conduct definitions, legally required notices/escalations, moderator language and staffing coverage, evidence handling, retention/deletion/legal-hold, appeal rights/timelines and any imminent-risk operating procedure described in `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`.
 
 Do not enable reports that imply a staffed response capability the platform does not have. Do not publish emergency contact details or promise emergency intervention without verified country-specific evidence. Unknown legal duties, absent review capacity or unapproved evidence handling keep the affected feature blocked. This section does not approve any country or operating SLA.
+
+
+## 12. Privacy and media-sharing readiness
+
+Before enabling profile-field visibility or photo sharing in a country, assess the requirements in `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`: lawful basis/consent notice, field-level audiences, recipient-specific grants, withdrawal, media delivery and revocation guarantees, download/copy disclosures, image moderation, storage/processing residency, cross-border transfer, retention/deletion and legal hold.
+
+No country is approved for photo sharing by this section. Unknown consent, storage, residency or deletion requirements keep the relevant media feature disabled.
