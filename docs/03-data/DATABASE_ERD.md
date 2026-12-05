@@ -142,7 +142,7 @@ This diagram is intentionally separate from the conceptual target diagram above.
 
 ```mermaid
 erDiagram
-    AUTH_USERS ||--|| USER_ACCOUNTS : "id"
+    AUTH_USERS ||--o| USER_ACCOUNTS : "id"
     USER_ACCOUNTS ||--o| USER_PROFILES : "account_id"
     USER_ACCOUNTS ||--o| MEMBERSHIP_CODES : "account_id nullable"
     USER_ACCOUNTS ||--o| PLATFORM_OWNER_REGISTRY : "account_id unique"
