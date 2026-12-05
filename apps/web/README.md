@@ -39,3 +39,10 @@ The auth callback is `/auth/callback`. For local use, add this redirect to the l
 - No service-role/secret key is allowed in browser or mobile configuration.
 - Discovery, profile editing, marriage requests, messaging and owner console are not implemented yet.
 - A hosted Supabase preview project is connected: `https://ldvbrdispbcsgfccglmg.supabase.co`. The `api-v1` Edge Function is deployed with JWT verification enabled, and the `profile-photos` bucket is private. The preview project is not production. `APP_ALLOWED_ORIGINS` and the hosted Auth site/redirect allowlist still need the final Preview origin configured before end-to-end email flows can be considered verified.
+
+
+## Hosted preview and database migration alignment
+
+- The Supabase preview project's applied migration versions are mirrored by the filenames under `supabase/migrations/`; keep these version prefixes synchronized before running `supabase db push`.
+- The hosted preview uses `https://ldvbrdispbcsgfccglmg.supabase.co`; do not use it as production.
+- The deployed Vercel Preview is protected by team SSO. `APP_ALLOWED_ORIGINS` and the Supabase Auth site/redirect allowlist still need configuration for the final Preview origin before end-to-end email flows are verified.
