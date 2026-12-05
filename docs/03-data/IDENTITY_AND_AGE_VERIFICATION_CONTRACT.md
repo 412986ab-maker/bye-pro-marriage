@@ -222,3 +222,8 @@ Until the decisions above are approved and reconciled:
 - do not treat this document as legal review, provider approval or launch authorization.
 
 This contract is complete only when country policies and decisions are evidenced, proposed fields are approved in the field dictionary, lifecycle/visibility and retention rules are reconciled, ERD/OpenAPI match the approved model, server-side policy enforcement exists, and positive/negative security tests pass from a clean environment.
+
+
+## 15. Safety escalation and case access linkage
+
+Suspected underage use, impersonation or identity fraud may be reported under `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`, but a report is not proof and does not authorize unrestricted access to identity evidence. Verification decisions remain within the country-aware verification workflow. Only specifically assigned, authorized reviewers may access the minimum evidence needed for a case, with purpose-bound audit. No automated risk score or report alone may make a consequential identity decision.
