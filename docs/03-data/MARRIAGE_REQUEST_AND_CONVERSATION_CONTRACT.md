@@ -214,3 +214,8 @@ Photo and private-field sharing are governed by `PRIVACY_AND_MEDIA_ACCESS_GRANTS
 ## 13. Requests and conversation data lifecycle dependency
 
 Request events, conversation membership, messages and attachments must follow `DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Their deletion, de-identification, export and legal-hold effects remain explicit decisions; do not infer cascade behavior or retention periods from account deletion.
+
+
+## 14. Notification and audit dependency
+
+Notifications may be emitted only from authoritative server-side request/conversation state transitions under `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`. A notification or deep link never accepts/declines a request or authorizes a conversation read; current recipient, relationship, block and account state must be revalidated. Sensitive transitions and access are governed by `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`.
