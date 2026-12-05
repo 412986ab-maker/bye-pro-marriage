@@ -201,3 +201,10 @@ A profile must remain private and undiscoverable until every server-side eligibi
 No verification schema may be finalized until country-specific legal age sources/thresholds, provider coverage, accepted evidence, data minimization, validity, appeals, retention/deletion, residency and reviewer access are approved. The provider's result is not itself the platform decision. Unknown country policy or unavailable policy evaluation fails closed.
 
 The contract is design-only: it authorizes no migration, verification endpoint, callback, client form, identity-document collection or biometric processing. Any proposed field must first be approved in the field dictionary and reconciled with the lifecycle matrix, country gate, ERD and OpenAPI.
+
+
+## 12. Safety, reports, blocks and moderation freeze gate
+
+`SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` is a required design companion before proposing safety-domain schema or API work. It defines reporter confidentiality, block enforcement, case-scoped evidence access, proportionate restrictions, appeals and audit requirements.
+
+No report, block, case, evidence, restriction or appeal migration/endpoint/UI is authorized until country-specific categories and notice rules, moderator staffing, evidence/retention/deletion/legal-hold policy, restriction authority/expiry, appeals, block effects on existing requests/conversations and operational escalation are approved. A report is not an automatic finding; AI triage cannot independently impose severe penalties.
