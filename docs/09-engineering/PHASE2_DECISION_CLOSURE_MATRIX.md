@@ -54,7 +54,7 @@ A decision may be marked partially resolved only if the remaining scope is expli
 
 ## 5. Current safe implementation boundary
 
-CI run 47568525488 proves the current committed migration chain can be replayed on a clean local Supabase stack and its existing pgTAP/API checks pass. It does not close any row in this matrix, approve a launch country, prove Production parity, or authorize Phase 2 data collection.
+CI run 47569961527 on commit `3ce97a39c858c9e875ba9be1d268fe6f7ccf64b9` completed all five jobs successfully. Its database job replayed the migration chain on a clean local Supabase stack and passed the existing pgTAP/API integration checks; web type-check/build and Flutter analyze/tests also passed. No APK was packaged. This does not close any row in this matrix, approve a launch country, prove Production parity, or authorize Phase 2 data collection.
 
 Until the relevant decision cluster is closed:
 - preserve the current physical schema and owner-only photo Storage policies;
