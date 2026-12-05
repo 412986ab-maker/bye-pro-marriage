@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 
 enum AuthMode { login, register }
@@ -59,6 +60,7 @@ class _AuthScreenState extends State<AuthScreen> {
         final response = await auth.signUp(
           email: email,
           password: password,
+          emailRedirectTo: AppConfig.authRedirectUrl,
         );
 
         if (response.session == null) {

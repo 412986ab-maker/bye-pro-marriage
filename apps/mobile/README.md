@@ -35,7 +35,7 @@ For a physical device, use the reachable LAN address of the development computer
 ## Current authentication boundary
 
 - Email/password signup and sign-in use Supabase Auth.
-- Accounts requiring email confirmation must confirm the address before signing in.
+- Accounts requiring email confirmation must confirm the address before signing in. Android returns through `com.byepro.marriage://auth-callback/`; CI adds and validates the Android intent filter.
 - The app reads account status and membership code only through the shared `api-v1` Edge Function.
 - No service-role key is included in the app.
 - Profile publication, identity/age verification, discovery, marriage requests and messaging are not yet available.

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSupabasePublicConfig } from "../../lib/supabase/config";
 import { createClient } from "../../lib/supabase/server";
 import { signOutAction } from "./actions";
+import { ChangeEmailForm } from "../_components/change-email-form";
 
 type AccountResponse = {
   data?: {
@@ -30,6 +31,10 @@ export default async function AccountPage() {
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
 
   if (claimsError || !claimsData?.claims) redirect("/login");
+
+  const currentEmail = typeof claimsData.claims.email === "string"
+    ? claimsData.claims.email
+    : "";
 
   // getClaims validates the JWT before the access token is used for the RLS API call.
   const { data: sessionData } = await supabase.auth.getSession();
@@ -107,6 +112,19 @@ export default async function AccountPage() {
             </div>
           </>
         )}
+        <div className="account-security-section">
+          <div>
+            <p className="eyebrow">أمان الحساب</p>
+            <h2>البريد الإلكتروني</h2>
+            <p className="current-email" dir="ltr">{currentEmail || "—"}</p>
+          </div>
+          <ChangeEmailForm />
+          <p className="auth-footnote">
+            تغيير البريد لا ينشئ حساباً جديداً ولا يغيّر رمز العضوية أو صلاحيات
+            مرتبطة بمعرّف الحساب الثابت. يجب تأكيد العنوان الجديد، وقد يتطلب
+            الإعداد تأكيد العنوان الحالي أيضاً.
+          </p>
+        </div>
         <div className="account-notice">
           <strong>قبل نشر الملف الزوجي</strong>
           <p>

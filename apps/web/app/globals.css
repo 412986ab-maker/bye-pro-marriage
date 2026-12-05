@@ -339,3 +339,52 @@ a { -webkit-tap-highlight-color: transparent; }
   .account-header { margin-bottom: 30px; }
   .membership-code-panel strong { font-size: 23px; }
 }
+
+
+.account-security-section {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 19px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.account-security-section h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.current-email {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+.change-email-form {
+  display: grid;
+  gap: 9px;
+}
+.change-email-form label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.change-email-form input {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.change-email-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.account-security-section .auth-footnote {
+  margin: 0;
+}
