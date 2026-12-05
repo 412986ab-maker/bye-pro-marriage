@@ -49,8 +49,11 @@ export function evaluateOwnerAccess(
   }
 
   const subject = input.claims.sub;
-  if (!UUID_PATTERN.test(subject) || !input.registryAccountId ||
-      subject !== input.registryAccountId) {
+  if (!input.registryAccountId) {
+    return { allowed: false, reason: "OWNER_NOT_PROVISIONED" };
+  }
+
+  if (!UUID_PATTERN.test(subject) || subject !== input.registryAccountId) {
     return { allowed: false, reason: "SUBJECT_MISMATCH" };
   }
 
