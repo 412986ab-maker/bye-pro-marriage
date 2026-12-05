@@ -101,3 +101,100 @@ export function evaluateRequestCreation(
     maximumActiveRequests: null,
   };
 }
+
+
+export type RequestTransitionAction = "accept" | "decline" | "withdraw" | "expire" | "block";
+
+export type RequestTransitionInput = Readonly<{
+  request: Readonly<{
+    senderId: string;
+    recipientId: string;
+    state: RequestState;
+    expiresAt: string;
+  }>;
+  action: RequestTransitionAction;
+  actorId: string | null;
+  /** True only for a trusted server-side expiry/block workflow. */
+  trustedWorkflow: boolean;
+  blocked: boolean;
+  policyAvailable: boolean;
+}>;
+
+export type RequestTransitionDecision =
+  | { allowed: true; nextState: Exclude<RequestState, "pending"> }
+  | {
+      allowed: false;
+      reason:
+        | "POLICY_UNAVAILABLE"
+        | "REQUEST_NOT_PENDING"
+        | "UNAUTHORIZED_ACTOR"
+        | "TRUSTED_WORKFLOW_REQUIRED"
+        | "BLOCK_NOT_ACTIVE"
+        | "BLOCKED"
+        | "REQUEST_EXPIRED"
+        | "REQUEST_NOT_EXPIRED";
+      terminalState?: "blocked" | "expired";
+    };
+
+/**
+ * Pure state-transition authorization. Persistence, row locking, idempotency,
+ * conversation creation and server timestamps belong to one database transaction.
+ */
+export function evaluateRequestTransition(
+  input: RequestTransitionInput,
+  now: Date,
+): RequestTransitionDecision {
+  if (!input.policyAvailable) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
+  if (input.request.state !== "pending") {
+    return { allowed: false, reason: "REQUEST_NOT_PENDING" };
+  }
+
+  if (input.action === "block") {
+    if (!input.trustedWorkflow) {
+      return { allowed: false, reason: "TRUSTED_WORKFLOW_REQUIRED" };
+    }
+    if (!input.blocked) {
+      return { allowed: false, reason: "BLOCK_NOT_ACTIVE" };
+    }
+    return { allowed: true, nextState: "blocked" };
+  }
+
+  if (input.blocked) {
+    return { allowed: false, reason: "BLOCKED", terminalState: "blocked" };
+  }
+
+  const expiry = Date.parse(input.request.expiresAt);
+  if (!Number.isFinite(expiry)) {
+    return { allowed: false, reason: "POLICY_UNAVAILABLE" };
+  }
+
+  if (input.action === "expire") {
+    if (!input.trustedWorkflow) {
+      return { allowed: false, reason: "TRUSTED_WORKFLOW_REQUIRED" };
+    }
+    if (now.getTime() < expiry) {
+      return { allowed: false, reason: "REQUEST_NOT_EXPIRED" };
+    }
+    return { allowed: true, nextState: "expired" };
+  }
+
+  if (now.getTime() >= expiry) {
+    return { allowed: false, reason: "REQUEST_EXPIRED", terminalState: "expired" };
+  }
+
+  if (input.action === "accept" || input.action === "decline") {
+    if (input.actorId !== input.request.recipientId) {
+      return { allowed: false, reason: "UNAUTHORIZED_ACTOR" };
+    }
+    return { allowed: true, nextState: input.action === "accept" ? "accepted" : "declined" };
+  }
+
+  if (input.action === "withdraw") {
+    if (input.actorId !== input.request.senderId) {
+      return { allowed: false, reason: "UNAUTHORIZED_ACTOR" };
+    }
+    return { allowed: true, nextState: "withdrawn" };
+  }
+
+  return { allowed: false, reason: "POLICY_UNAVAILABLE" };
+}
