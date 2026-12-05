@@ -197,3 +197,10 @@ Before enabling any request or conversation feature:
 - [ ] Web and Android consume the same API contract.
 
 Documentation completion is not feature completion or production approval.
+
+
+## 11. Safety report and block dependency
+
+Apply `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` to report intake, bilateral block enforcement, restriction gates, case-scoped moderation and appeals.
+
+Every request, acceptance, decline, withdrawal, conversation read and message send must re-check current block and restriction state on the server. A block immediately suppresses future discovery and denies new interactions; the effect on already-pending/accepted requests and existing conversations/messages remains open under D-019. A report is not proof and does not automatically change request or conversation state. No moderator receives routine message access by virtue of a report.
