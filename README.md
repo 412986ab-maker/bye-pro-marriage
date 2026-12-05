@@ -89,3 +89,6 @@ python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2
 
 
 مرجع الإشعارات الموحدة وتفضيلاتها وحماية محتوى شاشة القفل: `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`. مرجع سجل التدقيق والموافقات وإصدارات الإشعارات والسحب: `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. الوثيقتان حوكميتان ولا تفعّلان جمع رموز الأجهزة أو إرسال الإشعارات أو التقاط الموافقات.
+
+
+مرجع مكافحة الحسابات الوهمية والاحتيال والتحرش والرسائل المزعجة وجمع البيانات آلياً: `docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. هو عقد تصميم وحوكمة فقط ولا يعني أن المنصة تنفذ كشف الاحتيال أو تفرض العقوبات حالياً.
