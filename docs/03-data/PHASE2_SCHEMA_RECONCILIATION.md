@@ -1,0 +1,161 @@
+# PHASE 2 — PHYSICAL / CONCEPTUAL SCHEMA RECONCILIATION
+
+Version: 0.1-draft  
+Date: 2026-12-05  
+Status: verified repository-source inventory; design-only; no live database introspection and no migration authorization
+
+## 1. Purpose and authority
+
+This document reconciles three different things that must never be conflated:
+
+1. **Physical repository schema** — SQL migrations and Storage policies actually committed on the inspected branch.
+2. **Conceptual target model** — candidate entities and relationships in `DATABASE_ERD.md`, field dictionary and domain contracts.
+3. **Live hosted schema** — the deployed Supabase project's current state, which is not established by reading repository files.
+
+For this review, repository files are the evidence source. No claim is made that the hosted Supabase Preview database exactly matches the migration chain. A read-only live catalog inspection is still required before any migration plan is approved.
+
+This is a reconciliation record, not a schema freeze approval, implementation instruction, migration, or authorization to collect data.
+
+## 2. Verified migration inventory on this branch
+
+The inspected branch contains eight SQL migration files:
+
+| Migration | Verified responsibility | Resulting physical surface |
+|---|---|---|
+| `20261205180249_initial_identity_and_profiles.sql` | Initial identity/profile tables, code generator, Auth trigger, RLS and column grants | `user_accounts`, `membership_codes`, `user_profiles` |
+| `20261205180251_reserve_membership_codes_on_delete.sql` | Reserve a member code before account deletion | Membership-code lifecycle trigger |
+| `20261205180254_harden_membership_code_concurrency.sql` | Collision-safe code allocation | Replaced Auth signup trigger function |
+| `20261205180256_bound_membership_code_retries.sql` | Bounded generation/allocation retries | Replaced generator and signup trigger |
+| `20261205180301_enforce_identity_data_invariants.sql` | Code format/lifecycle checks and city constraints | Membership-code constraints; city-name length and country dependency |
+| `20261205180303_platform_owner_foundation.sql` | Private owner registry and separate owner public-page metadata | `platform_owner_registry`, `platform_owner_public_profile` |
+| `20261205180305_numeric_membership_codes_and_owner_code.sql` | Numeric ordinary member codes and reserved `MRG-PRO-0000` exception | Replaced membership-code constraint and generator |
+| `20261205180718_private_profile_photo_storage.sql` | Private profile-photo bucket and owner-only object policies | Storage bucket `profile-photos`; not a relational photo metadata table |
+
+The repository quality workflow currently checks the first seven migration filenames but does not explicitly assert the private-photo Storage migration file. This reconciliation adds that missing file-presence check.
+
+## 3. Physical schema facts extracted from migrations
+
+### 3.1 Relational tables
+
+| Physical table | Key / relation | Relevant fields and constraints | Access boundary |
+|---|---|---|---|
+| `public.user_accounts` | `id` PK, FK to `auth.users(id)` with cascade | `account_status`: `active`, `restricted`, `suspended`, `closed`; timestamps | RLS enabled; owner SELECT policy; no client write grant |
+| `public.membership_codes` | UUID PK; unique nullable `account_id`; unique `code` | Ordinary numeric `MRG-NNNN-NNNN`; owner exception `MRG-PRO-0000`; `active/reserved` consistency; reserved code detached from account | RLS enabled; owner SELECT policy; no client write grant |
+| `public.user_profiles` | `account_id` PK/FK to user account with cascade | `display_name`, `country_code`, free-form `city_name`, profile status, global visibility, timestamps; name/city length and city-requires-country checks | RLS enabled; owner SELECT/UPDATE; update grant limited to display name, country, city and visibility |
+| `public.platform_owner_registry` | Singleton boolean PK; unique account FK with delete restrict | One privileged owner account and provisioning timestamp | RLS enabled; no anon/authenticated grants; service-role SELECT only |
+| `public.platform_owner_public_profile` | Singleton boolean PK; unique owner account FK to registry | Display title, public bio, enabled flag and timestamps | RLS enabled; no anon/authenticated grants; service-role SELECT/UPDATE |
+
+### 3.2 Storage
+
+- Bucket: `profile-photos`.
+- Bucket is private, with a 10 MiB file-size limit and JPEG, PNG, WebP and AVIF MIME allowlist.
+- Object paths are scoped to the authenticated account UUID in the first folder segment.
+- Authenticated owner-only INSERT, SELECT, UPDATE and DELETE policies exist.
+- No cross-member read policy, signed-URL delivery workflow, member photo-grant service or relational photo metadata table is created by this migration.
+- The bucket policy checks the owner path; it does not by itself prove malware scanning, EXIF removal, moderation, consent, grant expiry or cross-member access safety.
+
+### 3.3 Functions and triggers
+
+The migrations define or replace:
+- `generate_membership_code()`;
+- `handle_new_auth_user()` and the Auth signup trigger;
+- `reserve_membership_code_on_account_delete()`;
+- `set_updated_at()` and timestamp triggers for account/profile/owner public-profile records.
+
+The migration chain bounds generation/allocation retries and reserves a member code when the account is deleted. The owner account registry uses UUID identity, not email identity.
+
+## 4. Physical-to-conceptual mapping
+
+| Conceptual domain/entity | Repository physical evidence | Reconciliation status |
+|---|---|---|
+| Auth identity / account | Supabase Auth plus `user_accounts` | Partial physical foundation exists |
+| Membership identifier | `membership_codes` | Physical foundation exists; candidate ERD must preserve numeric format and owner exception |
+| Owner authority / official owner page | `platform_owner_registry`, `platform_owner_public_profile` | Physical tables exist but are omitted from the current ERD diagram |
+| Member profile header | `user_profiles` | Partial; current fields and states are narrower than target |
+| Country catalogue | None | Conceptual only |
+| City catalogue | None; profile stores `city_name` text | Conceptual only; migration mapping unresolved |
+| Typed profile details / field visibility | None | Conceptual only |
+| Partner preferences | None | Conceptual only |
+| Private identity / verification cases | None | Conceptual only |
+| Consent ledger / audit events | None | Conceptual only |
+| Photo metadata / grants | Private Storage bucket only | Conceptual only; no relational metadata or grant rows |
+| Publication review / immutable snapshots | None | Conceptual only |
+| Discovery projection / search index | None | Conceptual only |
+| Marriage requests / request events | None | Conceptual only |
+| Conversations / members / messages | None | Conceptual only |
+| Blocks / reports / moderation / appeals | None | Conceptual only |
+| Notification inbox / preferences / outbox | None | Conceptual only |
+| Rights requests / retention jobs / deletion orchestration | None | Conceptual only |
+
+## 5. Reconciliation findings and implementation blockers
+
+### R-001 — The ERD is conceptual, not a complete physical inventory
+The existing ERD diagram is a candidate target and correctly labels itself as non-migration design. It omits the two physical owner tables and does not distinguish the private Storage bucket from a future relational `profile_photos` entity. The ERD must show physical inventory separately from the conceptual target.
+
+### R-002 — The schema-freeze inventory is incomplete
+The opening physical-schema section of `PHASE2_SCHEMA_FREEZE.md` lists only the three initial tables. It does not include the later owner migrations or the private Storage migration. The verified inventory in this document supersedes that abbreviated inventory for branch-source facts; it does not establish hosted database state.
+
+### R-003 — Geography has a data migration dependency
+The current `user_profiles.city_name` is free-form text and is constrained only by length and presence of a country code. The target `city_id` FK and controlled `cities` catalogue do not exist. Do not add the catalogue FK or drop `city_name` until a source, localized catalogue, alias strategy, country mapping, unmatched-value correction flow, backfill, dual-read/write period and rollback are approved.
+
+### R-004 — Profile visibility is currently one global field
+The physical `user_profiles.visibility` check allows `private`, `members`, `approved_connections`. The target field-level visibility model is not implemented. Do not interpret the current global value as per-field consent or as permission to publish every profile field.
+
+### R-005 — Lifecycle target exceeds physical constraints
+Physical account states are `active/restricted/suspended/closed`; physical profile states are `draft/pending_review/published/hidden/suspended`. Proposed states such as `pending_confirmation`, `closure_pending`, `changes_requested`, `approved_unpublished`, `rejected` and `deletion_pending` are not physical states in this migration chain. Do not expose or persist them as if implemented.
+
+### R-006 — Photo Storage is not photo sharing
+The private bucket is an owner-only upload/read foundation. It is not a member-facing photo album, metadata model, consent ledger or cross-member grant mechanism. Do not loosen Storage policies or issue signed URLs to other members before the privacy/media contract and its unresolved decisions are approved.
+
+### R-007 — Owner registry must remain outside member discovery
+Owner authority and the official owner-page record are separate from matrimonial member profiles. Their private RLS and service-role-only grants must not be weakened or folded into public discovery. Any future public owner-page projection requires a separate explicit server-side contract.
+
+### R-008 — Hosted schema parity is unverified
+Migration files show intended repository history, not the exact current state of the Supabase Preview project. Before migration planning, capture read-only catalog evidence for tables, columns, constraints, triggers, policies, grants, functions and Storage bucket policies; compare it to a clean local `supabase db reset`. Do not apply, repair or alter the hosted database during this evidence-gathering step.
+
+## 6. Required canonical ERD structure
+
+The next ERD revision must contain two separately labeled views:
+
+1. **Current physical baseline** — only entities, fields, constraints, triggers, grants and Storage rules established by committed migrations.
+2. **Conceptual target** — candidate domains and relationships, each marked design-only and linked to the owning contract.
+
+Every conceptual entity must carry a status marker:
+- `implemented` — backed by migration and tests;
+- `partial` — only a limited foundation exists;
+- `design_only` — no physical schema exists;
+- `blocked` — unresolved decision prevents implementation.
+
+No conceptual entity may be promoted to implemented based solely on a Mermaid relationship or a contract document.
+
+## 7. Migration planning gates
+
+Before a Phase 2 migration plan can be reviewed:
+
+- [ ] Read-only hosted Supabase catalog snapshot captured and compared with repository migrations.
+- [ ] Clean local migration replay result recorded.
+- [ ] Physical ERD checked against every migration, trigger, grant, RLS policy and Storage policy.
+- [ ] Conceptual ERD linked to the approved field dictionary and domain contracts.
+- [ ] Country and city catalogue source, localization, update owner and alias strategy approved.
+- [ ] Legacy city backfill and unmatched-value handling approved.
+- [ ] Field-level visibility and publication policy approved.
+- [ ] Account/profile lifecycle representation and compatibility mapping approved.
+- [ ] Photo metadata, consent, grant, expiry and revocation model approved.
+- [ ] Owner registry/public-page boundary preserved and tested.
+- [ ] Retention, deletion, legal hold, backup restore and data residency approved.
+- [ ] RLS, Storage, API, lifecycle and negative tests specified.
+- [ ] Backward-compatible rollout, client/API compatibility and rollback plan reviewed.
+- [ ] Product, privacy/legal, security and engineering approvals recorded.
+
+Until these gates are satisfied, the safe scope remains documentation, source inspection and non-sensitive engineering only.
+
+## 8. Decision-log links
+
+This reconciliation adds or clarifies:
+- D-065 — repository physical inventory is migration-derived and distinct from live hosted schema.
+- D-066 — ERD must separate physical baseline from conceptual target and mark implementation status.
+- D-067 — city catalogue/backfill and legacy free-form city mapping remain blocked.
+- D-068 — private owner tables and Storage bucket must appear in the physical inventory without implying public member access.
+- D-069 — no Phase 2 migration plan until hosted/local schema parity and rollback evidence are reviewed.
+
+These decisions are governance-only unless explicitly marked otherwise in the decision log. They do not authorize schema or runtime changes.
