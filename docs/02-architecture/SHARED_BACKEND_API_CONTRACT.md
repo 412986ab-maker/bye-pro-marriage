@@ -118,6 +118,8 @@ The following routes are contract proposals only. They return 404 until separate
 
 ### Platform owner control plane
 
+Implementation and security gates are governed by `docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md`. The route list below is a future contract only; it does not indicate that any owner endpoint currently exists.
+
 - No owner route is implemented by this member API yet.
 - Every future `/owner/*` operation requires the backend to resolve the current authenticated Auth UUID and match it against the private singleton `platform_owner_registry`.
 - Never authorize through an email address, JWT email claim, display name, client-provided role, profile flag, or membership code.

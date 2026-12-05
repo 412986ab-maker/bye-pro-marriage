@@ -49,6 +49,8 @@ No raw database row is exposed to the website or Android app. A future public pa
 
 ## 4. Owner console and platform privileges
 
+The detailed control-plane contract, capability matrix, MFA/step-up gates, audit requirements, API route boundaries, public DTO and acceptance tests are maintained in `docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md`. This document is normative for future implementation; no owner console route or privileged mutation is deployed yet.
+
 The owner console is a distinct protected application area, not merely a differently colored member screen. Its planned control areas include:
 - member accounts and account-state operations;
 - identity/age verification workflows and review queues;
@@ -67,7 +69,7 @@ AI signals can prioritize review; they must not independently impose consequenti
 The owner may change the login/contact email at any time through the authenticated account-security workflow.
 
 Required behavior:
-1. Require a recent authenticated session and step-up verification; require MFA for the owner before production.
+1. Require a recent authenticated session and explicit reauthentication to the current email/phone using Supabase Auth nonce; require MFA/AAL2 step-up for the owner before production.
 2. Submit the new email through the Supabase Auth email-change flow.
 3. Confirm the new address (and any additional confirmation required by the configured Auth policy).
 4. Notify the previous address about the change where the provider supports it.
@@ -161,7 +163,7 @@ Implemented in the owner-foundation migration:
 
 Not yet implemented:
 - owner UUID provisioning in a hosted Supabase Auth project;
-- web and Android email-change request UI; hosted Auth provider settings, verified redirect behavior and owner-specific step-up/MFA enforcement remain to be completed;
+- web and Android email-change request UI is implemented with current-address reauthentication OTP; hosted Auth provider settings, production redirect verification and owner-specific MFA/AAL2 step-up enforcement remain to be completed;
 - mandatory owner MFA and recovery;
 - owner console and public owner page in Next.js/Flutter;
 - audit-event infrastructure and audited ownership transfer;

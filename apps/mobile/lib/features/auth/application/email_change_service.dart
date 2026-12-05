@@ -14,17 +14,37 @@ class EmailChangeService {
     return null;
   }
 
+  static String? validateNonce(String? value) {
+    final nonce = value?.trim() ?? '';
+    if (nonce.isEmpty || nonce.length > 128) {
+      return 'أدخل رمز التحقق المرسل إلى بريدك الحالي.';
+    }
+    return null;
+  }
+
+  Future<void> sendReauthenticationCode() async {
+    await Supabase.instance.client.auth.reauthenticate();
+  }
+
   Future<void> requestEmailChange(
     String email, {
+    required String nonce,
     required String redirectTo,
   }) async {
-    final validation = validateEmail(email);
-    if (validation != null) {
+    final emailValidation = validateEmail(email);
+    if (emailValidation != null) {
       throw const FormatException('invalid_email_address');
+    }
+    final nonceValidation = validateNonce(nonce);
+    if (nonceValidation != null) {
+      throw const FormatException('invalid_reauthentication_nonce');
     }
 
     await Supabase.instance.client.auth.updateUser(
-      UserAttributes(email: email.trim()),
+      UserAttributes(
+        email: email.trim(),
+        nonce: nonce.trim(),
+      ),
       emailRedirectTo: redirectTo,
     );
   }

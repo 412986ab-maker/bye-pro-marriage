@@ -38,7 +38,7 @@ For a physical device, use the reachable LAN address of the development computer
 
 ## Current authentication boundary
 
-- Email/password signup, sign-in, password recovery and email-change requests use Supabase Auth. Email changes return through the Android deep link and retain the same Auth UUID and membership code after confirmation. Recovery returns through the Android deep link and requires a verified recovery session before setting a new password.
+- Email/password signup, sign-in, password recovery and email-change requests use Supabase Auth. Email changes first send a Supabase reauthentication OTP to the current email; the new address is submitted with that nonce and the Android redirect, then normal Auth email confirmations must be completed. The account UUID and membership code remain unchanged. Recovery returns through the Android deep link and requires a verified recovery session before setting a new password.
 - Accounts requiring email confirmation must confirm the address before signing in. Android returns through `com.byepro.marriage://auth-callback/`; CI adds and validates the Android intent filter.
 - The app reads account status and membership code only through the shared `api-v1` Edge Function.
 - No service-role key is included in the app.

@@ -45,4 +45,23 @@ void main() {
       );
     });
   });
+  group('EmailChangeService.validateNonce', () {
+    test('accepts a non-empty reauthentication code', () {
+      expect(EmailChangeService.validateNonce('123456'), isNull);
+    });
+
+    test('rejects an empty or whitespace-only code', () {
+      expect(
+        EmailChangeService.validateNonce('   '),
+        'أدخل رمز التحقق المرسل إلى بريدك الحالي.',
+      );
+    });
+
+    test('rejects an excessively long code', () {
+      expect(
+        EmailChangeService.validateNonce('1' * 129),
+        'أدخل رمز التحقق المرسل إلى بريدك الحالي.',
+      );
+    });
+  });
 }
