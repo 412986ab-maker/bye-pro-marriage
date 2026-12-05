@@ -94,3 +94,8 @@ Apply `../03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. Keep anti-enu
 ## Account sessions and recovery
 
 The normative design is `ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`. The Auth UUID is the stable account identity; email, phone, membership code and client metadata do not grant ownership. Do not claim universal MFA, global session revocation or hardened recovery until provider configuration and end-to-end tests establish those behaviors.
+
+
+## Account and profile lifecycle authorization
+
+Apply `../03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`. State changes are server-side commands with actor/resource authorization, expected-state concurrency checks, policy version, idempotency and audit. Never expose generic client-writable status fields or infer authorization from a status label alone.
