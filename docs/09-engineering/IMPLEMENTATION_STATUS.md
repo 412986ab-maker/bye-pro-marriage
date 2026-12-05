@@ -408,3 +408,12 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - Owner actions require server-side identity verification, MFA/step-up and audit. Moderators/support cannot administer integrations or access their credentials.
 - This does not grant blanket access to private member content. Any exceptional content processing must be purpose-bound, case-scoped, minimized, time-limited and audited. External models cannot directly impose final bans or mutate protected data/roles.
 - Documentation only: no AI control panel, owner authorization implementation, MCP provider connection, credentials, model runtime, external data transfer, migrations, API endpoints or UI were created or enabled. No CI result is implied for these commits.
+
+
+## Mithaq AI owner control-plane specification — 2026-12-06
+
+- Added `docs/05-ai/MITHAQ_AI_OWNER_CONTROL_PLANE.md` as the detailed design for the owner-exclusive AI administration surface under D-072.
+- Specified internal-first task routing, external integrations disconnected by default, provider billing/terms verification, exact MCP tool scopes, task-specific data allowlists, server-side secret handling, owner MFA/step-up, audit, and emergency revocation.
+- Explicitly blocked paid provider use absent a separate owner decision; MCP does not make inference free. Claude/Grok are optional and cannot receive unrestricted database, Storage, Auth, or member-content access.
+- Added design acceptance criteria for owner authorization, provider isolation, default-deny privacy, kill-switch behavior, and deterministic safety during AI outages.
+- Documentation only. No UI, API, MCP server, provider connection, credentials, model runtime, data pipeline, migration, or member-data processing was created or enabled. CI must be checked for the resulting commits.
