@@ -1,5 +1,6 @@
 import {
   buildCorsHeaders,
+  buildCorsRejectionHeaders,
   extractApiPath,
   getAllowedOrigins,
 } from "./http.ts";
@@ -53,6 +54,19 @@ Deno.test("browser CORS rejects unconfigured origins", () => {
 
   if (buildCorsHeaders(request, allowed, sdkCorsHeaders) !== null) {
     throw new Error("Unconfigured origin must be rejected");
+  }
+});
+
+Deno.test("CORS rejection uses a non-wildcard, non-real origin", () => {
+  const headers = buildCorsRejectionHeaders();
+  if (headers.get("Access-Control-Allow-Origin") !== "https://cors-denied.invalid") {
+    throw new Error("Rejected origins must receive the fixed deny origin");
+  }
+  if (headers.get("Access-Control-Allow-Origin") === "*") {
+    throw new Error("Rejected origins must never receive wildcard CORS");
+  }
+  if (headers.get("Vary") !== "Origin") {
+    throw new Error("CORS denial must vary by request origin");
   }
 });
 

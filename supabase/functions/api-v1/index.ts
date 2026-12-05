@@ -6,6 +6,7 @@ import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.
 
 import {
   buildCorsHeaders,
+  buildCorsRejectionHeaders,
   errorResponse,
   extractApiPath,
   getAllowedOrigins,
@@ -110,7 +111,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       "ORIGIN_NOT_ALLOWED",
       "This origin is not allowed.",
       requestId,
-      null,
+      buildCorsRejectionHeaders(),
     );
   }
 

@@ -56,6 +56,17 @@ export function buildCorsHeaders(
   return headers;
 }
 
+export function buildCorsRejectionHeaders(): Headers {
+  const headers = new Headers();
+  // The local Supabase gateway can add its default wildcard when a response
+  // omits this header. This reserved, non-resolving origin deliberately matches
+  // no real website, so the browser still denies access while the gateway
+  // cannot turn a rejected request into wildcard CORS.
+  headers.set("Access-Control-Allow-Origin", "https://cors-denied.invalid");
+  headers.set("Vary", "Origin");
+  return headers;
+}
+
 export function jsonResponse(
   body: JsonRecord,
   status: number,

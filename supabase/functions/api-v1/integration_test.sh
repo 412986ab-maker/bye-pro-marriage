@@ -165,9 +165,11 @@ cors_status="$(
     -H "Origin: https://untrusted.example"
 )"
 test "$cors_status" = "403"
-if grep -qi '^access-control-allow-origin: \*' "$headers_file"; then
-  echo "Wildcard CORS origin must never be emitted." >&2
+cors_allow_origin="$(awk 'BEGIN { IGNORECASE=1 } /^access-control-allow-origin:/ { sub(/^[^:]*:[[:space:]]*/, ""); value=$0 } END { print value }' "$headers_file")"
+if [[ "$cors_allow_origin" == "*" || "$cors_allow_origin" == "https://untrusted.example" ]]; then
+  echo "Rejected CORS origin received an unsafe allow-origin header: $cors_allow_origin" >&2
   exit 1
 fi
+test "$cors_allow_origin" = "https://cors-denied.invalid"
 
 echo "API integration passed: authenticated member reads, missing/invalid token rejection, 405, 404 and exact-origin CORS."
