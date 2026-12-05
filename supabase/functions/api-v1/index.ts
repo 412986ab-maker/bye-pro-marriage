@@ -4,6 +4,7 @@ import {
 } from "npm:@supabase/supabase-js@2.120.0";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 
+import { resolveAccountCapabilities } from "../_shared/account_capabilities.ts";
 import {
   buildCorsHeaders,
   buildCorsRejectionHeaders,
@@ -167,12 +168,29 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   const accountId = authData.user.id;
 
+  const account = await loadAccount(supabase, accountId);
+  if (account.failed) return unavailable(requestId, cors);
+  if (!account.row) {
+    return errorResponse(404, "ACCOUNT_NOT_FOUND", "The account could not be found.", requestId, cors);
+  }
+  const capabilities = resolveAccountCapabilities(account.row.account_status);
+  if (!capabilities.canReadOwnAccount) {
+    return errorResponse(403, "ACCOUNT_ACCESS_DISABLED", "This account cannot access member features.", requestId, cors);
+  }
+
   if (route === "/me/profile") {
     if (request.method === "GET") {
+      if (!capabilities.canReadOwnProfile) {
+        return errorResponse(403, "PROFILE_ACCESS_DISABLED", "This profile is not available to this account.", requestId, cors);
+      }
       const profile = await loadProfile(supabase, accountId);
       if (profile.failed) return unavailable(requestId, cors);
       if (!profile.row) return errorResponse(404, "PROFILE_NOT_FOUND", "The profile could not be found.", requestId, cors);
       return successResponse({ profile: profileDto(profile.row) }, requestId, cors);
+    }
+
+    if (!capabilities.canUpdateOwnProfile) {
+      return errorResponse(403, "PROFILE_UPDATE_NOT_ALLOWED", "This account cannot update its profile right now.", requestId, cors);
     }
 
     let payload: unknown;
@@ -225,12 +243,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return successResponse({ membership_code: membership.row.code }, requestId, cors);
   }
 
-  const [account, membership] = await Promise.all([
-    loadAccount(supabase, accountId),
-    loadMembershipCode(supabase, accountId),
-  ]);
-  if (account.failed || membership.failed) return unavailable(requestId, cors);
-  if (!account.row) return errorResponse(404, "ACCOUNT_NOT_FOUND", "The account could not be found.", requestId, cors);
+  const membership = await loadMembershipCode(supabase, accountId);
+  if (membership.failed) return unavailable(requestId, cors);
   if (!membership.row) return unavailable(requestId, cors);
 
   return successResponse({
