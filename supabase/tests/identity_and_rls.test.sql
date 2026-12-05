@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(21);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -85,6 +85,16 @@ select ok(not has_table_privilege('authenticated', 'public.membership_codes', 'D
   'Authenticated role cannot delete or recycle membership codes');
 select ok(not has_table_privilege('authenticated', 'public.user_profiles', 'DELETE'),
   'Authenticated role cannot delete profile rows directly');
+select ok(not has_table_privilege('anon', 'public.user_accounts', 'SELECT'),
+  'Anonymous role cannot read application accounts');
+select ok(not has_table_privilege('anon', 'public.membership_codes', 'SELECT'),
+  'Anonymous role cannot read membership codes');
+select ok(not has_column_privilege('authenticated', 'public.user_profiles', 'profile_status', 'UPDATE'),
+  'Authenticated role cannot publish or suspend a profile directly');
+select ok(not has_column_privilege('authenticated', 'public.user_accounts', 'account_status', 'UPDATE'),
+  'Authenticated role cannot change account status');
+select ok(not has_table_privilege('authenticated', 'public.membership_codes', 'UPDATE'),
+  'Authenticated role cannot modify or rotate membership codes');
 
 -- Deleting the Auth user cascades to user_accounts. The membership code must survive,
 -- become ownerless, and be marked reserved so it can never be reissued.
