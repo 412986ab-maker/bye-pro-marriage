@@ -87,3 +87,18 @@ This document records an architectural direction only. It does **not** mean Mith
 - `AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`
 - `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`
 - `ACCESS_CONTROL_MATRIX.md`
+
+
+## 10. Owner-exclusive AI and security control plane — 2026-12-06
+
+The product owner approved that all administrative control of AI monitoring integrations is exclusive to the verified platform owner account. This includes connecting/disconnecting external assistants such as Claude or Grok through MCP, enabling/disabling each integration, granting/revoking its approved tool scopes, setting task-routing policies, reviewing integration activity, and emergency suspension.
+
+- These controls are exposed only through the owner control plane after server-side owner identity verification and MFA/step-up authentication.
+- Moderators, support staff and ordinary administrators cannot connect providers, view provider credentials, change AI policies, expand scopes, or administer the AI control plane.
+- Claude/Grok integrations are optional external assistants, not the primary monitoring runtime. Their availability, MCP connectivity, API billing, provider terms and data-processing location must be verified; MCP itself does not make inference free or autonomous.
+- The owner may administer integrations, but owner status does not create blanket permission to read private member messages, credentials, identity evidence or private media. Any exceptional content access must be purpose-bound, case-scoped, time-limited, minimized and audited under the relevant privacy/safety contract.
+- External model calls must use explicit allowlisted fields and task scopes. No bulk export or unrestricted database/storage access is permitted. Secrets remain server-side and are never exposed in dashboards or model context.
+- Models may classify, summarize and recommend actions. Enforcement authority remains in deterministic platform policy and authorized human review; no external model may directly ban accounts, alter roles, change database records or grant itself broader access.
+- The owner control plane itself must be protected against account takeover, with strong MFA/step-up, session controls, audit of every privileged change, and emergency integration revocation.
+
+This is an approved governance and architecture decision, not an implemented permission system or active Claude/Grok connection. No provider has been connected and no member data has been shared by this documentation change.
