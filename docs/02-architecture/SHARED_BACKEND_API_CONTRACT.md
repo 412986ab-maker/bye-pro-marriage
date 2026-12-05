@@ -73,7 +73,18 @@ Standard status mapping:
 - Codes are identifiers, never passwords or bearer tokens, and are never reissued after account deletion.
 - No account ID, email or another member's code can be supplied as a selector.
 
-### GET /me/profile\n- Returns only the current member's own profile fields: display name, country code, city name, publication state, visibility and update timestamp.\n- Requires the verified JWT subject and uses the caller's RLS-scoped client.\n- Default visibility is `private`; choosing another visibility does not publish a draft profile or enable discovery.\n\n### PUT /me/profile\n- Updates only `display_name`, `country_code`, `city_name` and `visibility`.\n- Unknown fields, account IDs, publication state, verification state and moderation fields are rejected.\n- Display name and city are bounded to 100 characters; country uses a two-letter code; a city requires a country.\n- The profile remains in its current lifecycle state; this route cannot submit for review or publish.\n\n## 6. Staged routes — not implemented
+### GET /me/profile
+- Returns only the current member's own profile fields: display name, country code, city name, publication state, visibility and update timestamp.
+- Requires the verified JWT subject and uses the caller's RLS-scoped client.
+- Default visibility is `private`; choosing another visibility does not publish a draft profile or enable discovery.
+
+### PUT /me/profile
+- Updates only `display_name`, `country_code`, `city_name` and `visibility`.
+- Unknown fields, account IDs, publication state, verification state and moderation fields are rejected.
+- Display name and city are bounded to 100 characters; country uses a two-letter code; a city requires a country.
+- The profile remains in its current lifecycle state; this route cannot submit for review or publish.
+
+## 6. Staged routes — not implemented
 The following routes are contract proposals only. They return 404 until separately implemented and tested.
 
 ### Account and own profile
