@@ -269,3 +269,20 @@ Use `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md` for threat taxonomy, signal
 ## 19. Lifecycle transition dependency
 
 Account restrictions, account suspension and profile suspension are distinct lifecycle actions. Apply `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` for transition authority, immutable review snapshots and re-evaluation triggers. The effect on existing requests, conversations and messages remains governed by D-019 and must not be inferred from a generic suspended status.
+
+
+
+## 20. Selected report, moderator-access and fraud safeguards — D-022 / D-029 / D-051 (2026-12-06)
+
+### Report categories and decisions (D-029)
+The initial report taxonomy is: impersonation/identity misuse; suspected underage use; financial fraud/scam; harassment/threats; inappropriate or prohibited content/behavior; spam/automation/abuse; and urgent safety concern. A report is an allegation, not proof. AI may classify and prioritize only; a human reviewer decides consequential restrictions or sanctions. Reporter identity and evidence remain confidential and case-scoped. The affected member receives a safe explanation and an appeal route, except where a narrowly documented safety/legal restriction prevents disclosure.
+
+No universal appeal deadline or emergency response SLA is invented. Before activation, document country-specific duties, staffed language coverage, escalation coverage, evidence schedule and appeal operations.
+
+### Exceptional moderator access (D-022)
+There is no routine browsing of private messages, photos or identity evidence. Exceptional access must be tied to an assigned case and exact resource, a specific purpose, minimum fields, step-up authentication and approval by two authorized people. Access expires at the end of a session and no later than 30 minutes after grant. Every view/export is audited and independently reviewable. Emergency access remains narrowly scoped and receives mandatory post-event review; it does not bypass retention or country rules.
+
+### Fraud signals (D-051)
+Do not deploy hidden device fingerprinting or continuous location tracking. Use only minimized event-linked security signals needed to detect abuse. Shared IP/device, VPN, travel, accessibility tooling, report count or an AI score is never sufficient alone for a consequential penalty. Risk indicators are advisory, must be tested for false positives/bias, and any consequential restriction requires human review and an appeal path.
+
+These decisions do not authorize report intake, telemetry, evidence collection, moderator tools or scoring until country/legal, staffing, audit, retention and implementation gates pass.
