@@ -1,6 +1,6 @@
 # PHASE 1 — SECURITY REVIEW NOTES
 Review date: 2026-12-05
-Scope: static review of the three identity migrations and the 27-assertion pgTAP suite at commit 716df3255f41a7855018b4f23223399c48439ad4.
+Scope: static review of the three identity migrations, the earlier 23-assertion pgTAP suite, and the subsequently added 27-assertion test changes. The expanded suite is awaiting CI; do not treat its new assertions as passed until the latest workflow is green.
 Status: preliminary review; not a production security certification.
 
 ## Verified by source inspection
@@ -13,7 +13,7 @@ Status: preliminary review; not a production security certification.
 - The SECURITY DEFINER functions use an empty search_path and schema-qualified object references.
 - Execution on the trigger/helper functions is revoked from PUBLIC, anon and authenticated.
 - The code alphabet contains 32 symbols, so byte modulo 32 introduces no modulo bias. Eight symbols provide 40 random bits; uniqueness is enforced by the database, not by probability alone.
-- The latest GitHub Actions run 47521880033 completed successfully. Both repository-checks and database-tests succeeded; the latter started the local Supabase stack, applied all migrations from a clean database, and ran pgTAP successfully.
+- GitHub Actions run 47521880033 completed successfully for the earlier 23-assertion suite. The expanded 27-assertion suite is under a new workflow run and has not yet been confirmed green.
 
 ## Remaining verification gaps
 1. The expanded 27-assertion suite now forces a deterministic membership-code collision and verifies the retry branch assigns the next unique candidate.
