@@ -17,13 +17,11 @@ Phase 1 — تأسيس قاعدة البيانات والهوية واختبار
 - وثائق أولية لفصل الهوية عن الملف والتفضيلات والخصوصية والحوكمة وERD.
 
 ## نتائج التحقق المؤكدة
-- Workflow run: 47521880033.
-- Commit: 716df3255f41a7855018b4f23223399c48439ad4.
-- repository-checks: success.
-- database-tests: success.
-- Start local Supabase stack: success.
-- Apply all migrations from a clean database: success.
-- Run pgTAP identity and RLS tests: success.
+- Workflow run 47521880033 on commit 716df3255f41a7855018b4f23223399c48439ad4: success for the earlier 23-assertion suite.
+- The new 27-assertion suite adds deterministic collision-retry and signup-rollback coverage.
+- Workflow run 47523199533 was still running against commit d6b085284e3c3758c605755e868f281fbe808021 at last check; its repository-checks job succeeded, while database-tests had not completed.
+- Workflow run 47523244650 was queued for the latest ERD commit a588d0e59e27f4754e51b9671f93b8dea130adb9.
+- Therefore, the expanded 27-assertion suite is NOT yet marked as passed.
 - لم يتم ربط مشروع Supabase مستضاف أو نشر قاعدة بيانات إنتاجية.
 
 ## مراجعة الأمان الأولية
