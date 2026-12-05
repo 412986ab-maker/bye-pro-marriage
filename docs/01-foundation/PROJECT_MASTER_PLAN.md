@@ -100,3 +100,9 @@ Membership، Authentication، Platform Owner، Owner Console، Profile، Prefere
 - Every country starts as `not_assessed`; registration and profile publication remain blocked until its country readiness record is approved.
 - The mandatory launch procedure is documented in `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`.
 - The first launch is limited to one approved country/cohort; later countries are assessed individually. No country-specific age or privacy rule is guessed or copied from another country.
+
+## Privacy and media access governance
+- Field-level visibility is private by default and controlled independently of profile publication.
+- Photo sharing requires a separate explicit grant to a specific member and selected media; accepting a marriage request does not grant photo access.
+- The current private owner-only Storage baseline must remain until a reviewed server-side media delivery design and its revocation tests are approved.
+- Normative design: `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`.
