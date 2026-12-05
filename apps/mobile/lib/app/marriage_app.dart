@@ -15,7 +15,7 @@ class MarriageApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'منصة الزواج الجاد',
+      title: 'ميثاق للزواج',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       themeMode: ThemeMode.system,
