@@ -240,3 +240,10 @@ A verification outcome is not a client-editable profile field. The trusted serve
 Read `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` for report confidentiality, block enforcement, case-scoped moderator access, restrictions and appeals.
 
 A block is enforced server-side across discovery, profile detail, requests, conversations, messages and photo grants. It suppresses future discovery and new interactions in both directions. Its effect on existing requests, conversations, messages and historical grants remains an explicit open decision (D-019); do not invent those semantics. Report evidence, reporter identity and moderator notes remain case-scoped and never enter member/discovery projections.
+
+
+## 13. Privacy and media access grant linkage
+
+Apply `PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md` to every field and photo. Private remains the default; publication never broadens a field or photo audience by itself. Specific-member media access requires an explicit owner action, exact resource scope and current server-side grant validation.
+
+Every photo read re-checks owner, recipient, photo moderation/lifecycle, grant validity, block, account/profile restrictions and country/feature policy. Request acceptance is not a photo grant. Revocation prevents future authorization, subject to the documented residual lifetime of any already-issued signed URL; use an authorization-checking proxy if immediate revocation is required.
