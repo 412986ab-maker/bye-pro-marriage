@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/account_api.dart';
 import '../../../core/network/current_account.dart';
@@ -189,7 +189,7 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
             const SizedBox(height: 12),
             const _FieldLabel('جمهور الظهور المفضّل'),
             DropdownButtonFormField<String>(
-              value: _visibility,
+              initialValue: _visibility,
               decoration: const InputDecoration(border: OutlineInputBorder()),
               items: const [
                 DropdownMenuItem(value: 'private', child: Text('خاص — أنا فقط')),
