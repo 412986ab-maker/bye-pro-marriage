@@ -389,3 +389,13 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - D-070 is resolved and removed from the blocking matrix. D-016 is clarified so that local legal/privacy/age/identity requirements are assessed for the relevant feature or data flow, not used as an automatic global registration lock.
 - The open decision inventory is now 17 items. This is a product-scope decision only; no country laws, age thresholds, verification providers or retention periods have been invented or approved.
 - No database migration, API route, UI, new personal-data collection, APK, PR, merge or deployment was performed in this documentation update. CI for the resulting commits must be checked separately.
+
+
+## Mithaq AI central architecture direction — 2026-12-06
+
+- The product owner approved a centrally hosted, internally operated Mithaq AI direction with no paid third-party AI API keys or AI subscriptions.
+- Architecture is documented in `docs/05-ai/MITHAQ_AI_CENTRAL_ARCHITECTURE.md`; decision D-071 is recorded in `docs/01-foundation/DECISION_LOG.md`.
+- The design requires resource-aware staged rollout, isolation from API/database workloads, bounded asynchronous queues, graceful degradation, and deterministic safety controls that remain active if AI is unavailable.
+- AI outputs are advisory signals. Sensitive enforcement decisions require authorized human review. No blanket moderator access to private content is granted.
+- This is documentation and architectural direction only. No model/runtime, inference server, worker, AI endpoint, GPU capacity, telemetry, automated moderation, database migration or member-data processing was installed or enabled. Model licenses, Arabic evaluation, capacity, privacy and operational gates remain to be assessed before activation.
+- “No paid AI API” does not mean zero hosting cost; compute, storage, bandwidth, monitoring and staffing still require capacity planning.
