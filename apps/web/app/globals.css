@@ -1,15 +1,15 @@
 :root {
   color-scheme: light;
-  --page: #f3f1eb;
-  --surface: #fffefa;
-  --surface-soft: #e9eee9;
-  --ink: #142d2a;
-  --muted: #67746f;
-  --line: rgba(20, 45, 42, 0.13);
-  --brand: #17443e;
-  --brand-deep: #0d302b;
-  --accent: #b58a52;
-  --accent-soft: #e8d9bf;
+  --page: #f7f2f8;
+  --surface: #fffafd;
+  --surface-soft: #eee5f2;
+  --ink: #241632;
+  --muted: #74677d;
+  --line: rgba(49, 29, 65, 0.14);
+  --brand: #56306f;
+  --brand-deep: #211638;
+  --accent: #c49b59;
+  --accent-soft: #ead9ba;
   --radius-large: 34px;
   --radius-medium: 22px;
   --content-width: 1180px;
@@ -67,7 +67,7 @@ a { -webkit-tap-highlight-color: transparent; }
 .hero-visual {
   position: relative; min-height: 440px; overflow: hidden; display: flex; align-items: center; justify-content: center;
   border-radius: var(--radius-large);
-  background: radial-gradient(circle at 70% 25%, rgba(181, 138, 82, 0.26), transparent 13rem), linear-gradient(145deg, #1b4942, #0b2926 72%);
+  background: radial-gradient(circle at 70% 25%, rgba(181, 138, 82, 0.26), transparent 13rem), linear-gradient(145deg, #56306f, #211638 72%);
   color: #f8f4ea; box-shadow: 0 26px 70px rgba(16, 47, 43, 0.16);
 }
 .visual-orbit { position: absolute; border: 1px solid rgba(235, 220, 191, 0.19); border-radius: 50%; transform: rotate(-23deg); }
@@ -388,3 +388,10 @@ a { -webkit-tap-highlight-color: transparent; }
 .account-security-section .auth-footnote {
   margin: 0;
 }
+
+.quran-section { padding: 8px 0 88px; text-align: center; }
+.quran-section > .eyebrow { justify-content: center; }
+.quran-panel { max-width: 940px; margin-inline: auto; padding: clamp(28px, 5vw, 54px); border: 1px solid rgba(196,155,89,.52); border-radius: 28px; background: linear-gradient(145deg,#fffafd,#f2eaf4); box-shadow: 0 18px 48px rgba(33,22,56,.08); }
+.quran-verse { margin: 0; color: #342044; font-family: 'Amiri','Traditional Arabic',Tahoma,serif; font-size: clamp(23px,3.2vw,36px); line-height: 2.05; font-weight: 600; }
+.quran-reference { margin: 22px 0 0; color: #916d36; font-size: 13px; font-weight: 800; }
+.quran-caption { margin: 18px 0 0; color: var(--muted); font-size: 12px; line-height: 2; }
