@@ -140,3 +140,21 @@ The product owner delegated selection of suitable defaults for the Phase 2 decis
 - **CI evidence:** the earlier run 243 validates its recorded code commit only; documentation-only commits after it have not been represented as a fresh CI pass.
 
 This section supersedes the earlier generic “all decisions open” wording only for the selected product-policy scope above. It does not close the listed evidence gates or authorize feature activation.
+
+
+## 2026-12-06 product-owner approval — policy baseline
+
+The product owner approved the policy directions for all 17 decisions. The detailed authoritative choices and residual gates are recorded in the Phase 2 owner-decision addendum under “Explicit product-owner approval and superseding policy baseline”. Therefore the decision selection is closed; this matrix tracks implementation/readiness evidence, not unanswered product preference.
+
+- D-018: 30-day request expiry, no numeric cap, one pending request per pair, no duplicate opposite-direction request.
+- D-019: immediate block barrier; no automatic conversation restoration after unblock.
+- D-020: active-system conversation/message deletion within 24 hours after authenticated request; backup and legal-hold caveats apply.
+- D-021: explicit recipient-specific photo grants, 7-day expiry, revocable, no downloads by default.
+- D-022/D-029: case-scoped two-person moderator access, report taxonomy, human review and appeals.
+- D-025: photo identity proof, provider/manual verification, no default raw-document or biometric retention.
+- D-034: per-field audience controls, private by default.
+- D-039/D-045: minimized country-scoped audit retention and provider-neutral notification outbox; provider/retention readiness still gated.
+- D-051/D-056/D-061/D-062/D-064: advisory fraud controls, strong MFA/recovery, central capability gate, immutable published snapshots, phased account deletion.
+- D-067/D-069: controlled geography catalogue and clean-replay/rollback gate.
+
+The approved policy baseline does not close external legal, provider, staffing, backup, or hosted-schema evidence. Do not activate a feature or perform a migration while its corresponding readiness gate is unmet.
