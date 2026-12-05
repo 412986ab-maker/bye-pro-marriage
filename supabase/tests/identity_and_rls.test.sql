@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(35);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -269,6 +269,112 @@ select is((select count(*)::int from public.user_accounts
 select is((select count(*)::int from public.user_profiles
   where account_id = '10000000-0000-4000-8000-000000000005'), 0,
   'Exhausted code-allocation retries roll back the profile row');
+
+
+-- Database constraints reject malformed membership identifiers.
+do $
+begin
+  begin
+    insert into public.membership_codes (account_id, code, code_status, reserved_at)
+    values (null, 'MRG-0000-0000', 'reserved', now());
+    raise exception 'malformed membership code was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$;
+
+select ok(not exists (
+  select 1 from public.membership_codes where code = 'MRG-0000-0000'
+), 'Database constraint rejects malformed membership-code format');
+
+-- A reserved code must have no account owner and must have a reservation time.
+do $
+begin
+  begin
+    insert into public.membership_codes (account_id, code, code_status, reserved_at)
+    values (null, 'MRG-ABCD-EFGH', 'reserved', null);
+    raise exception 'inconsistent membership-code lifecycle was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$;
+
+select ok(not exists (
+  select 1 from public.membership_codes
+   where code = 'MRG-ABCD-EFGH'
+), 'Database constraint rejects an incomplete reserved-code state');
+
+-- City input is bounded during the transitional free-text phase.
+do $
+begin
+  begin
+    update public.user_profiles
+       set country_code = 'LY',
+           city_name = repeat('x', 101)
+     where account_id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'overlong city name was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$;
+
+select is((select city_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'), null,
+  'Database constraint limits transitional city-name length');
+
+-- A city cannot be stored without a country identifier.
+do $
+begin
+  begin
+    update public.user_profiles
+       set country_code = null,
+           city_name = 'Tripoli'
+     where account_id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'city without country was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$;
+
+select is((select city_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'), null,
+  'Database constraint requires a country when city is supplied');
+
+-- A reserved membership code is a permanent tombstone and cannot be reissued.
+do $
+declare
+  prior_code text;
+begin
+  select saved.code into prior_code
+    from phase1_saved_codes saved
+   limit 1;
+
+  if prior_code is null then
+    raise exception 'reserved fixture code is missing';
+  end if;
+
+  begin
+    insert into public.membership_codes (account_id, code, code_status, reserved_at)
+    values (null, prior_code, 'reserved', now());
+    raise exception 'membership code reuse unexpectedly succeeded';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$;
+
+select is((
+  select count(*)::int
+    from public.membership_codes mc
+    join phase1_saved_codes saved on saved.id = mc.id
+   where mc.account_id is null
+     and mc.code_status = 'reserved'
+     and mc.reserved_at is not null
+), 1, 'Unique constraint prevents reissuing a permanently reserved membership code');
 
 select * from finish();
 rollback;
