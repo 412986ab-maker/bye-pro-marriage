@@ -1,0 +1,98 @@
+# PHASE 2 — IMPLEMENTATION READINESS GAP REGISTER
+
+Version: 0.1-draft  
+Date: 2026-12-05  
+Status: evidence-based engineering assessment; not an implementation or release approval
+
+## 1. Purpose
+
+This register separates verified repository implementation from approved design and unresolved decisions. It is the hand-off gate between Phase 1 account/profile foundations and Phase 2 member-facing capabilities.
+
+Evidence reviewed on this branch:
+- `docs/02-architecture/OPENAPI.yaml`
+- `supabase/functions/api-v1/index.ts`
+- `supabase/functions/api-v1/integration_test.sh`
+- `supabase/tests/identity_and_rls.test.sql`
+- `docs/03-data/PHASE2_SCHEMA_FREEZE.md`
+- `docs/03-data/PHASE2_FIELD_DICTIONARY.md`
+- `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md`
+- `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md`
+- `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`
+
+This is a source inspection, not a live penetration test, CI run, legal review or hosted-environment verification.
+
+## 2. Verified implementation boundary
+
+### Implemented in repository source
+
+- Supabase Auth-backed account identity.
+- Private account and membership-code reads.
+- Owner-scoped private profile read/update through `GET/PUT /me/profile`.
+- API derives account identity from the validated JWT subject.
+- Profile mutation has an explicit field allowlist and rejects unknown fields.
+- Existing RLS/integration tests cover account/profile isolation between two authenticated users.
+- OpenAPI currently documents only `/me`, `/me/membership-code` and `/me/profile` routes.
+
+### Not implemented
+
+- Public/member discovery and profile publication.
+- Country/feature policy service consumed by API routes.
+- Identity/age verification provider workflow.
+- Marriage-request storage, endpoints, UI or notifications.
+- Conversation storage, endpoints, UI or message delivery.
+- Message attachments, media grants or moderator case-scoped message access.
+- Member block/report/restriction workflows.
+- Owner control-plane runtime and MFA enforcement.
+
+No Phase 2 request or message data is currently authorized to be collected.
+
+## 3. Confirmed design-to-code gaps
+
+| ID | Area | Repository evidence | Required closure before implementation |
+|---|---|---|---|
+| GAP-01 | API scope | OpenAPI and Edge Function expose account/profile routes only | Approved versioned DTOs and route tests for each new capability |
+| GAP-02 | Discovery | No discovery route or publication workflow | Final profile schema, field-level visibility, eligibility and anti-enumeration policy |
+| GAP-03 | Country policy | Country readiness document exists; current API has no country-policy integration | Server-owned feature gate with fail-closed behavior and failure tests |
+| GAP-04 | Geography | Current profile API persists free-form `city_name`; target design expects controlled catalogue IDs | Approved catalogue source and a loss-aware legacy mapping plan |
+| GAP-05 | Verification | No provider workflow or verified age outcome | Country-specific provider coverage, minimum-data model, validity and appeal rules |
+| GAP-06 | Requests | No request table, route or UI | Close request expiry, limits, duplicate, cooldown, re-request and block semantics |
+| GAP-07 | Conversations | No conversation table, route or UI | Atomic acceptance/conversation transaction, immutable membership and race/replay tests |
+| GAP-08 | Messaging | No message or attachment implementation | Retention, deletion, legal hold, attachment scanning, notification privacy and moderator escalation policy |
+| GAP-09 | Safety | Request contract describes blocks/restrictions but runtime workflows are absent | Capability matrix and state transitions for block, restriction, suspension, closure and appeal |
+| GAP-10 | Operations | No evidence here of production readiness or independent security/legal approval | Country-specific approval records, incident/support operations and independent review |
+
+## 4. Mandatory implementation sequence
+
+1. Resolve product decisions in the request/conversation contract and decision log. No arbitrary durations or thresholds.
+2. Complete the country readiness assessment for the intended first launch jurisdiction; keep all unassessed countries and features blocked.
+3. Resolve profile/publication, real-name, age/identity and controlled-geography decisions.
+4. Reconcile final ERD, field dictionary, lifecycle matrix and retention/deletion schedule.
+5. Approve the shared API/OpenAPI DTOs and explicit server-side policy-gate interface.
+6. Implement database invariants and RLS only after the schema gate passes.
+7. Implement server mutations and authorization before exposing web or Android controls.
+8. Add positive, negative, cross-account, enumeration, race, idempotency and fail-closed tests against a clean local database.
+9. Integrate web and Android against the same versioned API.
+10. Complete independent security, privacy/legal, operational and country launch reviews before enabling any live cohort.
+
+## 5. Release-blocking acceptance evidence
+
+A phase is not complete because a document or UI exists. Evidence must include:
+- Final ERD and approved field-level dictionary.
+- Country-specific approval record and feature matrix.
+- OpenAPI matching the actual server implementation.
+- RLS and API tests proving horizontal isolation and role/state enforcement.
+- Fail-closed tests for unavailable policy services.
+- Race/replay tests proving one terminal request transition and at most one conversation per accepted request.
+- Retention/deletion/legal-hold and backup-restore tests.
+- Web/Android contract compatibility tests.
+- Independent review sign-off.
+
+## 6. Build and deployment constraints
+
+- Routine quality checks may analyze and test source, validate the web app and run clean local database tests.
+- Routine CI must not package or upload an APK unless the user explicitly requests that task.
+- This branch remains separate. Do not open a PR, merge to `main`, deploy production, connect a production domain or change protection settings without explicit approval.
+
+## 7. Current conclusion
+
+Phase 1 account/profile foundations are present in source. Phase 2 marriage-request, conversation and messaging features remain design-only. The next safe work is decision closure and schema/API review—not creating tables or client screens prematurely.
