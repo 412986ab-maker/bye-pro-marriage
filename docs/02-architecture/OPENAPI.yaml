@@ -88,6 +88,95 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /me/profile:
+    get:
+      operationId: getMyProfile
+      summary: Read the authenticated member's own private profile.
+      description: >
+        Returns only the profile belonging to the verified JWT subject.
+        Profile visibility does not publish the profile or enable discovery.
+      responses:
+        "200":
+          description: Own editable profile projection.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [profile]
+                    properties:
+                      profile:
+                        $ref: "#/components/schemas/OwnProfile"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    put:
+      operationId: updateMyProfile
+      summary: Update allowlisted fields on the authenticated member's own profile.
+      description: >
+        Accepts display_name, country_code, city_name and visibility only.
+        Publication, verification and moderation fields are rejected. The
+        profile remains draft unless a separate reviewed workflow changes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                display_name:
+                  type: [string, "null"]
+                  minLength: 1
+                  maxLength: 100
+                country_code:
+                  type: [string, "null"]
+                  pattern: "^[A-Za-z]{2}$"
+                city_name:
+                  type: [string, "null"]
+                  minLength: 1
+                  maxLength: 100
+                visibility:
+                  type: string
+                  enum: [private, members, approved_connections]
+      responses:
+        "200":
+          description: Updated own profile projection.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [profile]
+                    properties:
+                      profile:
+                        $ref: "#/components/schemas/OwnProfile"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          description: Invalid profile fields or country/city combination.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 components:
   securitySchemes:
     bearerAuth:
@@ -102,6 +191,25 @@ components:
         request_id:
           type: string
           format: uuid
+    OwnProfile:
+      type: object
+      required: [display_name, country_code, city_name, profile_status, visibility, updated_at]
+      properties:
+        display_name:
+          type: [string, "null"]
+        country_code:
+          type: [string, "null"]
+        city_name:
+          type: [string, "null"]
+        profile_status:
+          type: string
+          enum: [draft, pending_review, published, hidden, suspended]
+        visibility:
+          type: string
+          enum: [private, members, approved_connections]
+        updated_at:
+          type: string
+          format: date-time
     ErrorEnvelope:
       type: object
       required: [error]
@@ -131,12 +239,12 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
     MethodNotAllowed:
-      description: Only GET and CORS preflight are supported.
+      description: Only documented methods and CORS preflight are supported.
       headers:
         Allow:
           schema:
             type: string
-            example: "GET, OPTIONS"
+            example: "GET, PUT, OPTIONS"
       content:
         application/json:
           schema:
