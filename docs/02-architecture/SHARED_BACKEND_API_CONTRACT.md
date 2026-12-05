@@ -222,3 +222,10 @@ Future endpoints must derive owner/grantor/grantee from the validated JWT and se
 ## 11. Data rights and deletion API boundary
 
 The normative design is `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. No rights-request, export, correction, deletion orchestration or legal-hold API is implemented. Future routes must derive the subject from the validated JWT, return allowlisted data only, prevent cross-account export, keep legal-hold operations separately privileged and never claim completion before eligible primary/processor/backup work is reconciled.
+
+
+## 12. Notification and audit API boundary
+
+Notification preferences, inbox, device endpoint registration, durable outbox and provider delivery are not implemented in the current API. Any future notification is derived from committed server-side domain events; push payloads are generic, and deep links resolve through authenticated server-side authorization. Apply `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md`.
+
+Sensitive state transitions, consent and privileged reads require the actor/resource/purpose/outcome audit semantics in `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. No client may submit an authoritative audit event, actor role, consent timestamp or provider token owner.
