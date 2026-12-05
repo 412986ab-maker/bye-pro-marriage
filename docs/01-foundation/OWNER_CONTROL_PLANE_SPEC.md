@@ -227,3 +227,8 @@ Tests must prove:
 8. Exercise incident, recovery, country pause and ownership transfer procedures before production.
 
 No hosted owner provisioning, owner console or production activation is authorized by this design document. The owner control plane remains blocked until its security, audit and MFA gates pass.
+
+
+## Audit and consent boundary
+
+All privileged owner/control-plane actions must follow `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. The owner control plane must not treat a platform-owner role as blanket access to audit content, member consent evidence, private photos, identity evidence or conversations. Each exceptional read/action requires a distinct capability, purpose, scope, approval where required and auditable outcome.
