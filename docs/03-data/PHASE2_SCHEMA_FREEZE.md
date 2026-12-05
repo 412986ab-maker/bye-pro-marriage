@@ -225,3 +225,14 @@ No cross-member Storage SELECT policy, public bucket, media metadata/grant/conse
 ## 7. Account/profile lifecycle schema dependency
 
 Before approving any physical state column, enum, event table or transition function, reconcile it with `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md`. Account, profile publication, verification, media, requests, conversations and deletion are separate lifecycle domains. Do not collapse them into a single status or infer cross-domain side effects from one status change. The canonical state vocabulary is conceptual until the final ERD and decision log approve its physical representation.
+
+## 15. Repository migration inventory reconciliation — 2026-12-05
+
+The earlier three-table summary in section 2 describes the initial identity migration only; it is not the complete migration-derived physical inventory on the current implementation branch.
+
+The branch contains eight migrations. In addition to `user_accounts`, `membership_codes` and `user_profiles`, later migrations create `platform_owner_registry` and `platform_owner_public_profile`, enforce numeric member codes and reserve `MRG-PRO-0000`, and create a private owner-only `profile-photos` Storage bucket. The bucket is not a relational photo metadata table or a member-sharing workflow.
+
+Use `PHASE2_SCHEMA_RECONCILIATION.md` as the detailed evidence-based inventory and mapping between physical repository schema, conceptual ERD and the unverified live hosted schema. It supersedes the abbreviated table inventory for repository-source facts only. It does not prove hosted Supabase parity.
+
+No Phase 2 migration is authorized. Before planning one, capture a read-only hosted catalog snapshot, compare it with a clean local migration replay, and resolve the reconciliation checklist. In particular, preserve the current free-form `city_name`, global profile `visibility`, physical lifecycle constraints, private owner registry and owner-only Storage policy until approved compatibility and rollback plans exist.
+
