@@ -59,14 +59,14 @@ A decision may be marked partially resolved only if the remaining scope is expli
 
 ## 5. Current safe implementation boundary
 
-The latest recorded GitHub Actions verification is run [47576384321](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47576384321) (run 203) on commit `1352c63ca2f28c148109e1720e4b7c23d4cd9a0a`. All five jobs completed successfully:
+The latest recorded GitHub Actions verification is run [47581447289](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47581447289) (run 243) on commit `3f116847fcf8cbecff74b71bf59cbec52953fd6`. All five jobs completed successfully:
 - `repository-checks`: required foundation files, Phase 2 decision-validator unit tests and matrix validation, migration naming/non-empty checks, and committed-secret guard.
-- `api-checks`: Edge Function type-check, HTTP routing/CORS tests, and authenticated integration-script syntax validation.
+- `api-checks`: Edge Function type-check, owner authorization gate tests, HTTP routing/CORS tests, and authenticated integration-script syntax validation.
 - `web-checks`: web type-check and production build.
 - `android-checks`: Flutter analysis and tests, with Android platform shell generation; no APK packaging.
 - `database-tests`: local Supabase startup, clean migration replay, pgTAP identity/RLS tests, and authenticated Edge Function integration test.
 
-Detailed evidence: `docs/09-engineering/CI_RUN_203_EVIDENCE.md`.
+Detailed evidence: `docs/09-engineering/CI_RUN_243_EVIDENCE.md` (latest), with earlier run 203 evidence retained in `docs/09-engineering/CI_RUN_203_EVIDENCE.md`.
 
 This run validates the listed commit in CI only. It does not prove hosted Production parity, close any decision in this matrix, approve a launch country, or authorize Phase 2 data collection. No APK was packaged or uploaded; no hosted database change, PR, merge or deployment was performed.
 
