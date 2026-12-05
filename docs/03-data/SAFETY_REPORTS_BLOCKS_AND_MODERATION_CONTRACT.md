@@ -264,3 +264,8 @@ Safety notifications must follow `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT
 ## 18. Abuse and fraud policy dependency
 
 Use `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md` for threat taxonomy, signal reliability, proportionate enforcement, human review, anti-report-abuse safeguards and appeals. A report count, allegation, shared IP/device or AI score is not proof and must not independently trigger a consequential penalty. This linkage does not create operational moderation or risk-scoring capability.
+
+
+## 19. Lifecycle transition dependency
+
+Account restrictions, account suspension and profile suspension are distinct lifecycle actions. Apply `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` for transition authority, immutable review snapshots and re-evaluation triggers. The effect on existing requests, conversations and messages remains governed by D-019 and must not be inferred from a generic suspended status.
