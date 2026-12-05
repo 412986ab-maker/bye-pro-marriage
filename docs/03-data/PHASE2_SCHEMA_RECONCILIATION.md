@@ -31,7 +31,7 @@ The inspected branch contains eight SQL migration files:
 | `20261205180305_numeric_membership_codes_and_owner_code.sql` | Numeric ordinary member codes and reserved `MRG-PRO-0000` exception | Replaced membership-code constraint and generator |
 | `20261205180718_private_profile_photo_storage.sql` | Private profile-photo bucket and owner-only object policies | Storage bucket `profile-photos`; not a relational photo metadata table |
 
-The repository quality workflow currently checks the first seven migration filenames but does not explicitly assert the private-photo Storage migration file. This reconciliation adds that missing file-presence check.
+The repository quality workflow explicitly asserts the private-photo Storage migration file (`20261205180718_private_profile_photo_storage.sql`) in its required-foundation-file checks. This confirms file presence only; migration behavior and Storage authorization remain covered by database tests and source review.
 
 ## 3. Physical schema facts extracted from migrations
 
