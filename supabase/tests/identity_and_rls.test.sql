@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(21);
+select plan(23);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -75,7 +75,22 @@ select is((select count(*)::int from public.membership_codes
   where account_id = '10000000-0000-4000-8000-000000000002'), 0,
   'Member cannot read another membership code');
 
+-- An authenticated member may update only the explicitly granted fields on their own row.
+update public.user_profiles
+   set display_name = 'Member One'
+ where account_id = '10000000-0000-4000-8000-000000000001';
+update public.user_profiles
+   set display_name = 'Unauthorized Change'
+ where account_id = '10000000-0000-4000-8000-000000000002';
+
 reset role;
+
+select is((select display_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'),
+  'Member One', 'Member can update an explicitly granted field on their own profile');
+select is((select display_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000002'),
+  null, 'RLS prevents a member from changing another profile');
 
 select ok(not has_table_privilege('anon', 'public.user_profiles', 'SELECT'),
   'Anonymous role has no profile SELECT grant');
