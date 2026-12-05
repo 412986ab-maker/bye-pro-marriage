@@ -186,10 +186,24 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return errorResponse(400, validated.error ?? "INVALID_PROFILE", "One or more profile fields are invalid.", requestId, cors);
     }
     if ("city_name" in validated.data && validated.data.city_name !== null) {
-      const country = "country_code" in validated.data
-        ? validated.data.country_code
-        : (await loadProfile(supabase, accountId)).row?.country_code;
-      if (!country) return errorResponse(400, "COUNTRY_REQUIRED", "Choose a country before adding a city.", requestId, cors);
+      let country: unknown;
+      if ("country_code" in validated.data) {
+        country = validated.data.country_code;
+      } else {
+        const existingProfile = await loadProfile(supabase, accountId);
+        if (existingProfile.failed) return unavailable(requestId, cors);
+        country = existingProfile.row?.country_code;
+      }
+      if (!country) {
+        return errorResponse(400, "COUNTRY_REQUIRED", "Choose a country before adding a city.", requestId, cors);
+      }
+    }
+    if ("country_code" in validated.data && validated.data.country_code === null && !("city_name" in validated.data)) {
+      const existingProfile = await loadProfile(supabase, accountId);
+      if (existingProfile.failed) return unavailable(requestId, cors);
+      if (existingProfile.row?.city_name) {
+        return errorResponse(400, "CITY_MUST_BE_CLEARED", "Clear the city before removing its country.", requestId, cors);
+      }
     }
 
     const { data, error } = await supabase.from("user_profiles")
