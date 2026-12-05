@@ -218,3 +218,8 @@ Photo delivery is a separate authorization operation and must re-check current g
 ## 17. Platform integrity dependency
 
 Discovery and publication must apply the abuse/anti-enumeration boundary in `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`: minimized DTOs, server-side controls, cursor protections and non-differentiating responses for hidden/restricted/nonexistent accounts. Risk signals and internal enforcement rationale are never member discovery fields. This linkage does not authorize telemetry, risk scoring or new enforcement endpoints.
+
+
+## 14. Canonical lifecycle binding
+
+Use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` for the reconciled account/profile state vocabulary, allowed transitions, immutable review snapshots and cross-domain re-evaluation triggers. The `published` state alone never grants discovery: all account, country, verification, field audience, block and current policy gates are rechecked at read time. This binding does not authorize schema or endpoint implementation.
