@@ -399,3 +399,12 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - AI outputs are advisory signals. Sensitive enforcement decisions require authorized human review. No blanket moderator access to private content is granted.
 - This is documentation and architectural direction only. No model/runtime, inference server, worker, AI endpoint, GPU capacity, telemetry, automated moderation, database migration or member-data processing was installed or enabled. Model licenses, Arabic evaluation, capacity, privacy and operational gates remain to be assessed before activation.
 - “No paid AI API” does not mean zero hosting cost; compute, storage, bandwidth, monitoring and staffing still require capacity planning.
+
+
+## Owner-exclusive AI monitoring administration — 2026-12-06
+
+- The product owner approved D-072: administration of Mithaq AI monitoring integrations is exclusive to the verified platform owner. This includes Claude/Grok MCP connection lifecycle, tool scopes, policies, credential administration and emergency revocation.
+- The architecture and security rules are documented in `docs/05-ai/MITHAQ_AI_CENTRAL_ARCHITECTURE.md` and `docs/04-security/SECURITY_ARCHITECTURE.md`.
+- Owner actions require server-side identity verification, MFA/step-up and audit. Moderators/support cannot administer integrations or access their credentials.
+- This does not grant blanket access to private member content. Any exceptional content processing must be purpose-bound, case-scoped, minimized, time-limited and audited. External models cannot directly impose final bans or mutate protected data/roles.
+- Documentation only: no AI control panel, owner authorization implementation, MCP provider connection, credentials, model runtime, external data transfer, migrations, API endpoints or UI were created or enabled. No CI result is implied for these commits.
