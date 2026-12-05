@@ -43,6 +43,9 @@ jobs:
           test -f docs/03-data/DATABASE_ERD.md
           test -f docs/03-data/PHASE2_SCHEMA_FREEZE.md
           test -f supabase/tests/identity_and_rls.test.sql
+          test -f supabase/functions/api-v1/index.ts
+          test -f supabase/functions/_shared/http_test.ts
+          test -f docs/02-architecture/OPENAPI.yaml
           test -f apps/web/package.json
           test -f apps/web/app/page.tsx
           test -f apps/mobile/pubspec.yaml
@@ -70,6 +73,24 @@ jobs:
             echo "Potential environment secret file is tracked."
             exit 1
           fi
+
+  api-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+
+      - name: Type-check Edge Function
+        run: deno check supabase/functions/api-v1/index.ts
+
+      - name: Test HTTP routing and CORS rules
+        run: deno test supabase/functions/_shared/http_test.ts
 
   database-tests:
     runs-on: ubuntu-latest

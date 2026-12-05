@@ -1,16 +1,17 @@
 # SHARED BACKEND API CONTRACT
-Version: 0.1-draft | Base path: /api/v1 | Status: contract proposal, no endpoints deployed
+Version: 0.2-draft | Base path: /api/v1 | Status: two local-only authenticated Edge Function routes implemented; all remaining routes are staged
 
 ## 1. Purpose
 The website (Next.js) and Android application (Flutter) must call the same versioned backend contract. They must not implement separate privacy, matching, membership, or authorization rules.
 
 ## 2. Proposed deployment boundary
 - Supabase Auth issues access tokens.
-- A shared server-side API layer (initial candidate: Supabase Edge Functions) validates the bearer token and resolves the authenticated account UUID.
-- PostgreSQL is the source of truth; RLS remains enabled.
-- Service-role credentials are never shipped to browser/mobile clients. Any privileged function using them must independently validate identity, role, purpose, ownership, block state and consent, and must emit an audit event.
+- Supabase Edge Functions host the shared server-side API. The local `api-v1` function uses Supabase's request-scoped `@supabase/server` context.
+- The implemented member routes use `auth: 'user'` and a caller-scoped `ctx.supabase` client. PostgreSQL RLS remains the row-level authorization boundary.
+- The current function does not instantiate a service-role/admin client and does not need a service-role key.
+- Service-role/secret keys must never be shipped to browser/mobile clients. Any future privileged function must independently validate identity, role, purpose, ownership, block state and consent, and emit audit events.
 - Public client access to profile, verification, photos, requests and messages is denied until the corresponding endpoint and policy are implemented.
-- API responses use explicit response DTOs; never serialize database rows directly.
+- API responses use explicit DTO projections; never serialize whole database rows.
 
 ## 3. Common request rules
 - Authorization: Bearer access token for all member endpoints.
@@ -19,8 +20,10 @@ The website (Next.js) and Android application (Flutter) must call the same versi
 - Pagination uses opaque cursor tokens, with a bounded page size.
 - Mutating requests accept Idempotency-Key where retries could duplicate a state transition.
 - Server timestamps are UTC ISO-8601.
-- Clients must not submit owner_id, account_id, verification status, moderation status, publication status, or message sender identity as authoritative values. The server derives them from the authenticated context.
+- Clients must not submit owner_id, account_id, verification status, moderation status, publication status, or message sender identity as authoritative values.
+- The server derives account identity from the verified Auth JWT subject, never from email, profile fields, or a submitted account selector.
 - Reject unknown privileged fields rather than silently accepting them.
+- Responses use `Cache-Control: no-store` and a server-generated request ID.
 
 ## 4. Standard response and error envelope
 Success:
@@ -56,10 +59,25 @@ Standard status mapping:
 - 429 rate limit
 - 500 generic unexpected failure with request ID only
 
-## 5. Endpoint catalogue — staged, not yet implemented
+## 5. Implemented endpoint catalogue
+
+### GET /me
+- Returns the caller's current account status, account creation timestamp and own active membership code.
+- Account UUID is resolved only from the verified JWT subject.
+- Query uses the caller's RLS-scoped context and an explicit response projection.
+- Does not expose email, legal identity, private profile fields, verification evidence, owner registry or admin metadata.
+
+### GET /me/membership-code
+- Returns only the caller's active permanent membership code.
+- Ordinary-member codes follow `MRG-NNNN-NNNN` using decimal digits; the reserved platform-owner exception is `MRG-PRO-0000`.
+- Codes are identifiers, never passwords or bearer tokens, and are never reissued after account deletion.
+- No account ID, email or another member's code can be supplied as a selector.
+
+## 6. Staged routes — not implemented
+The following routes are contract proposals only. They return 404 until separately implemented and tested.
 
 ### Account and own profile
-- GET /me — current account summary, membership code, safe verification state.
+- GET /me/profile — owner's complete editable profile projection.
 - GET /me/profile — owner's complete editable profile projection.
 - PUT /me/profile — replace editable profile fields; server allowlist and validation.
 - GET /me/preferences — own private partner preferences.
@@ -73,7 +91,6 @@ Standard status mapping:
 - Format for ordinary members: `MRG-NNNN-NNNN`, with decimal digits only; example: `MRG-4827-1936`.
 - Reserved owner exception: `MRG-PRO-0000`; it is never generated or allocated to an ordinary member.
 - Codes are globally unique, permanent, and never reissued after account deletion. A code is an identifier only, not an authentication credential.
-- GET /me/membership-code — return only the caller's own permanent code.
 - POST /membership-code/lookup — future authenticated, rate-limited lookup; response must be minimal and must not expose private profile or confirm sensitive account state. Not available in Phase 1.
 
 ### Discovery
@@ -102,7 +119,8 @@ Standard status mapping:
 
 ### Platform owner control plane
 
-- Every `/owner/*` operation requires the backend to resolve the current authenticated Auth UUID and match it against the private singleton `platform_owner_registry`.
+- No owner route is implemented by this member API yet.
+- Every future `/owner/*` operation requires the backend to resolve the current authenticated Auth UUID and match it against the private singleton `platform_owner_registry`.
 - Never authorize through an email address, JWT email claim, display name, client-provided role, profile flag, or membership code.
 - `GET /owner/console` — owner-only dashboard summary and operational queues.
 - `GET /owner/public-profile` and `PUT /owner/public-profile` — retrieve/update the dedicated official owner page, with server-side field allowlists.
@@ -125,7 +143,11 @@ Standard status mapping:
 - Photo: pending_upload -> pending_scan -> approved | rejected; only approved media can be considered for display, and access still requires authorization.
 - Verification: pending -> approved | rejected | needs_more_information; only trusted verification workflow can set outcomes.
 
-## 7. Security and abuse controls
+## 7. Authentication, CORS and abuse controls
+- The Edge Function keeps Supabase JWT verification enabled and creates a user-authenticated Supabase context.
+- All database reads use the caller's RLS-scoped client; the API never trusts a client-supplied account UUID.
+- Browser CORS permits only exact origins in `APP_ALLOWED_ORIGINS`; origins outside this allowlist are rejected. Native clients without an Origin header still require a valid bearer token.
+- The local default origins are localhost only. Production must configure its actual HTTPS website origin before deployment.
 - Rate limits by account, IP/network signal and endpoint risk; avoid treating a shared IP as proof of multiple accounts.
 - Enumeration-resistant lookup and generic 404 responses where disclosure is unsafe.
 - Server-side validation and authorization on every request; never trust UI state.
@@ -136,8 +158,9 @@ Standard status mapping:
 
 ## 8. Contract acceptance gates
 - [ ] OpenAPI 3.1 document generated from the agreed schema.
-- [ ] Auth token validation and account mapping tested.
-- [ ] Request/response DTOs shared by web and Android.
+- [x] Auth JWT validation for the two local read routes.
+- [x] Current account and own membership code use the same RLS-scoped backend contract.
+- [x] Request/response DTOs defined for implemented routes.
 - [ ] Authorization matrix tested for every endpoint and role.
 - [ ] Rate limits, idempotency and cursor pagination tested.
 - [ ] State machine concurrency tests completed.

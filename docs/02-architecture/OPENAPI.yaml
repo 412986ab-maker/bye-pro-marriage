@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  title: BYE PRO MARRIAGE API
+  version: 0.1.0
+  description: >
+    Implemented local-only authenticated account read routes. Other routes in
+    the product contract remain planned and are not exposed by this API yet.
+servers:
+  - url: http://127.0.0.1:54321/functions/v1/api-v1
+    description: Local Supabase Edge Functions only; no hosted deployment configured.
+security:
+  - bearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: getCurrentAccount
+      summary: Read the authenticated member account summary.
+      description: >
+        Resolves the account UUID only from the verified Supabase Auth JWT.
+        Reads the account and active membership code under the caller's RLS context.
+        Does not expose the owner registry, email, profile details or verification evidence.
+      responses:
+        "200":
+          description: Current account summary.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [account, membership_code]
+                    properties:
+                      account:
+                        type: object
+                        required: [status, created_at]
+                        properties:
+                          status:
+                            type: string
+                            enum: [active, restricted, suspended, closed]
+                          created_at:
+                            type: string
+                            format: date-time
+                      membership_code:
+                        type: string
+                        pattern: "^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)$"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /me/membership-code:
+    get:
+      operationId: getMyMembershipCode
+      summary: Read only the authenticated member's permanent membership code.
+      description: >
+        Does not accept an account ID, email or membership code as a selector.
+        The membership code is an identifier and never an authentication credential.
+      responses:
+        "200":
+          description: The member's own membership code.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [membership_code]
+                    properties:
+                      membership_code:
+                        type: string
+                        pattern: "^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)$"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ResponseMeta:
+      type: object
+      required: [request_id]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            request_id:
+              type: string
+              format: uuid
+  responses:
+    Unauthenticated:
+      description: A valid signed-in session is required.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: The account or endpoint was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    MethodNotAllowed:
+      description: Only GET and CORS preflight are supported.
+      headers:
+        Allow:
+          schema:
+            type: string
+            example: "GET, OPTIONS"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unavailable:
+      description: The account data could not be read.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+x-implementation-status:
+  status: local-function-code-added
+  hosted-deployment: false
+  currently-implemented:
+    - GET /me
+    - GET /me/membership-code
+  not-implemented:
+    - signup
+    - profile-editing
+    - discovery
+    - marriage-requests
+    - conversations
+    - messaging
+    - owner-console
