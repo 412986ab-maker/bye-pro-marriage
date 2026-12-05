@@ -331,3 +331,13 @@ Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبي
 - أضيفت `docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md` لتجميع القرارات المفتوحة حسب نطاقها واعتمادها والأدلة المطلوبة وما تمنع تنفيذه.
 - المصفوفة لا تعتمد قرارات منتج أو قانون أو خصوصية بالنيابة عن أصحابها، ولا تمنح إذناً بجداول أو endpoints أو واجهات أو جمع بيانات.
 - رُبطت القرارات العابرة للنطاقات، وبالأخص D-019 للحظر والمحادثات القائمة، وD-020/D-039 للاحتفاظ، وD-061/D-064 لدورة الحياة، وD-067/D-069 للجغرافيا والمخطط.
+
+## Latest CI verification — 2026-12-05
+
+- Workflow run: [47569211703](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47569211703)
+- Commit: `bb5d818ba9cda2822c1529b307d937742e8dff42`
+- All five jobs completed successfully: repository-checks, api-checks, web-checks, android-checks and database-tests.
+- Web: dependency installation, type-check and production build completed successfully.
+- Android: Flutter setup, dependency resolution, analyze and tests completed successfully. No APK packaging or artifact upload occurred.
+- Database: local Supabase stack startup, clean migration replay, pgTAP identity/RLS tests and authenticated Edge Function integration test all completed successfully.
+- This verifies the recorded commit in CI only. It does not verify Production parity, change hosted Supabase, close Phase 2 product/legal decisions, or authorize deployment, PR or merge.
