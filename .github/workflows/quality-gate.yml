@@ -24,6 +24,8 @@ jobs:
           test -f docs/04-security/SECURITY_ARCHITECTURE.md
           test -f supabase/config.toml
           test -f supabase/migrations/20261205000100_initial_identity_and_profiles.sql
+          test -f supabase/migrations/20261205000200_reserve_membership_codes_on_delete.sql
+          test -f supabase/tests/identity_and_rls.test.sql
 
       - name: Check migration naming and non-empty files
         shell: bash
@@ -42,3 +44,27 @@ jobs:
             echo "Potential environment secret file is tracked."
             exit 1
           fi
+
+  database-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.1
+
+      - name: Start local Supabase stack
+        run: supabase start
+
+      - name: Apply all migrations from a clean database
+        run: supabase db reset
+
+      - name: Run pgTAP identity and RLS tests
+        run: supabase test db
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
