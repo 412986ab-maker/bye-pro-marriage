@@ -179,6 +179,64 @@ country_removal_status="$(
 test "$country_removal_status" = "400"
 jq -e '.error.code == "CITY_MUST_BE_CLEARED"' "$body_file" >/dev/null
 
+# A second authenticated member must not read or update the first member's row,
+# even when calling PostgREST directly instead of the application API.
+second_email="api-v1-second-$test_suffix@example.invalid"
+second_admin_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/admin/users" \
+    -H "apikey: $SERVICE_ROLE_KEY" \
+    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$second_email" --arg password "$test_password" \
+      '{email:$email,password:$password,email_confirm:true}')"
+)"
+second_user_id="$(printf '%s' "$second_admin_response" | jq -r '.id // empty')"
+: "${second_user_id:?Local Auth did not create the second API test user}"
+
+second_login_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/token?grant_type=password" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$second_email" --arg p "$test_password" \
+      '{email:$email,password:$p}')"
+)"
+second_access_token="$(printf '%s' "$second_login_response" | jq -r '.access_token // empty')"
+: "${second_access_token:?Local Auth did not return the second user access token}"
+
+cross_read_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' \
+    "$API_URL/rest/v1/user_profiles?select=account_id&account_id=eq.$test_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token"
+)"
+test "$cross_read_status" = "200"
+jq -e 'length == 0' "$body_file" >/dev/null
+
+cross_update_status="$(
+  curl --silent --show-error \
+    -X PATCH -o "$body_file" -w '%{http_code}' \
+    "$API_URL/rest/v1/user_profiles?account_id=eq.$test_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token" \
+    -H "Content-Type: application/json" \
+    -H "Prefer: return=representation" \
+    --data '{"display_name":"Cross-account attack"}'
+)"
+test "$cross_update_status" = "200"
+jq -e 'length == 0' "$body_file" >/dev/null
+
+owner_profile_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$owner_profile_status" = "200"
+jq -e '.data.profile.display_name == "Member Test"' "$body_file" >/dev/null
+
 method_status="$(
   curl --silent --show-error \
     -X POST -o "$body_file" -w '%{http_code}' "$base_url/me" \
