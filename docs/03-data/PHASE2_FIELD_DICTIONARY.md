@@ -240,3 +240,8 @@ Every field approved in this dictionary must link to `DATA_RIGHTS_RETENTION_AND_
 ## 16. Notifications, consent and audit linkage
 
 Notification endpoint/preferences/outbox fields and audit/consent ledger fields are governed by `NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. No device token, preference, consent, notification, audit or outbox field is approved for collection by these references alone. Each candidate field needs purpose, sensitivity, actor/writer, readers, country scope, DTO projection, retention/deletion and access audit.
+
+
+## 17. Abuse, fraud and platform-integrity linkage
+
+The normative boundary is `ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. No risk score, device fingerprint, behavioral telemetry, reputation field, model output or enforcement field is approved by this reference. Every future signal/evidence field requires source, purpose, reliability, country scope, sensitivity, access, member-safe projection, correction/appeal, retention/deletion and audit definition before schema approval.
