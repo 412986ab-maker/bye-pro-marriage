@@ -199,3 +199,8 @@ Do not enable reports that imply a staffed response capability the platform does
 Before enabling profile-field visibility or photo sharing in a country, assess the requirements in `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`: lawful basis/consent notice, field-level audiences, recipient-specific grants, withdrawal, media delivery and revocation guarantees, download/copy disclosures, image moderation, storage/processing residency, cross-border transfer, retention/deletion and legal hold.
 
 No country is approved for photo sharing by this section. Unknown consent, storage, residency or deletion requirements keep the relevant media feature disabled.
+
+
+## 13. Data rights and retention readiness
+
+Each country readiness record must assess the applicable rights, notices, response timelines, retention/deletion rules, legal holds, data export, processor/subprocessor deletion, backup expiry, residency and cross-border transfer under `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Unknown rules or unresolved operational ownership keep the affected data collection/feature blocked.
