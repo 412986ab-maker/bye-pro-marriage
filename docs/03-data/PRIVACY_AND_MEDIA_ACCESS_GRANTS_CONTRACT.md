@@ -240,3 +240,21 @@ Photo originals, derivatives, thumbnails, grant/consent metadata, access events,
 ## 16. Consent ledger and audit dependency
 
 Explicit media grants and revocations must be represented consistently with `../04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. A consent record is not sufficient authorization by itself; every media read still re-evaluates the current grant and all policy gates. Grant, revoke and exceptional media access events require purpose-limited audit coverage without logging URLs, object secrets or image content.
+
+
+
+## 17. Selected member-controlled visibility and photo-sharing defaults — D-021 / D-034 (2026-12-06)
+
+### Field visibility (D-034)
+- Every eligible profile field has its own audience setting; private is the default.
+- The controlled audience choices are: private; verified eligible members; or a member with whom the owner has a mutually accepted marriage request. A field may expose only the subset explicitly allowed by its field-dictionary classification.
+- Identity documents, full birth date, contact details, credentials, reports, risk signals, moderation notes and internal/system fields are never exposed to other members. No setting can override this deny-list.
+- Changing an audience affects future reads immediately after server authorization state is updated; cached projections must be invalidated or re-authorized.
+
+### Photo grants (D-021)
+- Photos are private by default. The owner selects exact photo resources and exact recipients and confirms a separate explicit grant.
+- A grant expires 7 days after creation and may be revoked at any time. Revocation must prevent new reads immediately; therefore delivery must use a per-read authorization proxy or equivalent mechanism, not a long-lived signed URL that remains usable after revocation.
+- In-product downloading is disabled. The platform cannot guarantee prevention of screenshots, screen capture or copying after an authorized display; explain this limitation to members.
+- A marriage request, acceptance or conversation does not grant photo access. Replacing or deleting a photo invalidates grants to the old resource.
+
+These defaults are product policy only. The current private owner-only Storage policy remains unchanged. Do not enable cross-member access until delivery, consent, audit, retention, country and negative cross-account tests are complete.
