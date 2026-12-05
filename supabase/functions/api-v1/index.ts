@@ -129,10 +129,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
   const route = extractApiPath(new URL(request.url).pathname);
+  if (route !== "/me" && route !== "/me/membership-code" && route !== "/me/profile") {
+    return errorResponse(404, "NOT_FOUND", "The requested endpoint was not found.", requestId, cors);
+  }
   const isProfileRoute = route === "/me/profile";
-  const methodAllowed = route === "/me" || route === "/me/membership-code"
-    ? request.method === "GET"
-    : isProfileRoute && ["GET", "PUT"].includes(request.method);
+  const methodAllowed = isProfileRoute
+    ? ["GET", "PUT"].includes(request.method)
+    : request.method === "GET";
 
   if (!methodAllowed) {
     const response = errorResponse(405, "METHOD_NOT_ALLOWED", "This method is not supported for this endpoint.", requestId, cors);
