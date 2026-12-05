@@ -45,9 +45,11 @@ erDiagram
 ### Account and membership
 - Auth provider owns credentials and login identities.
 - user_accounts is the private application account keyed by Auth UUID.
-- membership_codes has at most one active code per account and a globally unique code.
-- On account deletion, the membership code becomes ownerless/reserved; retain only the code and minimum anti-reuse metadata.
-- Membership code is never an authentication secret.
+- `membership_codes` has at most one active code per account and a globally unique code.
+- Ordinary member codes use exactly `MRG-NNNN-NNNN`, where each `N` is a decimal digit (`0–9`); example: `MRG-4827-1936`.
+- The sole reserved platform-owner exception is `MRG-PRO-0000`; ordinary signup generation cannot produce it.
+- On account deletion, the membership code becomes ownerless/reserved; retain only the code and minimum anti-reuse metadata. Never recycle a reserved code.
+- Membership code is an identifier only, never an authentication secret, password, OTP, or bearer token.
 
 ### Private identity and verification
 - private_identity_records is isolated from profile/discovery queries.
