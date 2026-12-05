@@ -70,3 +70,8 @@ No AI-only signal may independently impose a severe or consequential penalty. Ow
 The normative contract is `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. Private-by-default and field-level allowlists apply to every profile response. A marriage request is not consent to photos. Cross-member media access requires an exact server-authorized grant and a current check of account, profile, moderation, block and country policy.
 
 Keep Storage private and owner-scoped. Never add broad authenticated read policies or public object URLs to enable sharing. A signed URL is a bearer capability until expiry; use a per-read authorization gateway if immediate revocation is required. Keep signing secrets server-only and exclude URLs/object secrets from logs.
+
+
+## Data rights, deletion and backup integrity
+
+Apply `docs/03-data/DATA_RIGHTS_RETENTION_AND_DELETION_CONTRACT.md`. Rights requests must be authenticated, server-authorized and audited. Exports are allowlisted and exclude credentials, secrets and unauthorized third-party data. Deletion must account for processors, media derivatives, caches, search indexes, backups and restore replay. Legal holds are narrowly scoped, reviewed and do not grant ordinary product access.
