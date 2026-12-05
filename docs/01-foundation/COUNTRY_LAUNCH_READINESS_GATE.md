@@ -209,3 +209,8 @@ Each country readiness record must assess the applicable rights, notices, respon
 ## 14. Notifications, consent and audit readiness
 
 Before enabling push, email or consent-dependent features in a country, review notification categories, privacy-safe lock-screen content, optional versus mandatory notices, localization, withdrawal, provider/subprocessor processing and retention under `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. Confirm audit access/oversight, notice versioning and country-specific retention. Unknown provider, consent or audit obligations keep the feature disabled.
+
+
+## 15. Abuse prevention and moderation readiness
+
+Before enabling member discovery, requests, messaging or media in a country, approve the abuse taxonomy, country-specific identity/fraud rules, human review language coverage, escalation and appeal operations, privacy-safe telemetry, notice rules and retention under `docs/03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. Unknown operational ownership or absent review capacity keeps the affected feature disabled.
