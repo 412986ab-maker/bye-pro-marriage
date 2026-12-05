@@ -138,6 +138,38 @@ class LandingScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 28),
+                      Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF2EAF4),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: const Color(0x66C49B59)),
+                        ),
+                        child: const Column(
+                          children: [
+                            Text(
+                              '﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يَتَفَكَّرُونَ﴾',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Color(0xFF342044),
+                                fontSize: 21,
+                                height: 2.0,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            SizedBox(height: 12),
+                            Text(
+                              'سورة الروم — الآية ٢١',
+                              style: TextStyle(
+                                color: Color(0xFF916D36),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 28),
                       Text(
                         'المبادئ التي تحكم التجربة',
                         style: Theme.of(context).textTheme.titleLarge,
