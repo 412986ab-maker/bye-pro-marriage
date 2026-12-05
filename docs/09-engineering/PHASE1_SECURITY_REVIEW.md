@@ -28,7 +28,7 @@ Status: earlier Phase 1 suites passed; the current 50-assertion owner-foundation
 - Signup creation is trigger-driven. Membership-code generation and allocation each have a bounded retry limit of 10 and fail closed on exhaustion.
 - Database constraints enforce membership-code format and active/reserved lifecycle consistency.
 - Deleted accounts leave ownerless reserved membership-code tombstones.
-- The code `MRG-ABDU-ALSA` is reserved for the platform owner and cannot be allocated by the normal unique-code generator.
+- The code `MRG-PRO-0000` is reserved for the platform owner and cannot be allocated by the normal unique-code generator.
 - Owner authority is stored against an immutable Auth UUID in a singleton registry, not against an email address.
 - The owner registry has no direct anon/authenticated grants. The trusted service role has SELECT only.
 - Owner public-page metadata is separate from matrimonial profile/discovery. Its table has no direct anon/authenticated grants; trusted service role has SELECT/UPDATE only.
