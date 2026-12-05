@@ -59,6 +59,9 @@ jobs:
           test -f apps/web/app/reset-password/page.tsx
           test -f apps/web/app/_components/forgot-password-form.tsx
           test -f apps/web/app/_components/reset-password-form.tsx
+          test -f apps/web/app/_components/password-field.tsx
+          test -f apps/web/app/_components/copy-membership-code.tsx
+          test -f apps/web/app/auth-controls.css
           test -f apps/web/app/_components/change-email-form.tsx
           test -f apps/web/app/auth/callback/route.ts
           test -f apps/web/proxy.ts
@@ -71,6 +74,8 @@ jobs:
           test -f apps/mobile/lib/features/auth/presentation/reset_password_screen.dart
           test -f apps/mobile/lib/features/auth/application/auth_state_provider.dart
           test -f apps/mobile/lib/features/auth/presentation/auth_screen.dart
+          test -f apps/mobile/lib/features/auth/presentation/password_visibility_field.dart
+          test -f apps/mobile/test/password_visibility_field_test.dart
           test -f apps/mobile/lib/features/auth/presentation/auth_gate.dart
           test -f apps/mobile/lib/features/auth/presentation/account_screen.dart
           test -f apps/mobile/lib/features/auth/application/email_change_service.dart
