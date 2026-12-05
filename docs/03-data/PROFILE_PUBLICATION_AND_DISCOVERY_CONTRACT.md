@@ -201,3 +201,8 @@ The country-aware verification contract in `IDENTITY_AND_AGE_VERIFICATION_CONTRA
 For every publication and discovery operation, the server must consume only the current platform decision for the relevant country, feature, policy version and validity window. A provider pass alone is not sufficient. Pending, inconclusive, rejected, expired, revoked, mismatched or unavailable required verification denies publication/discovery. No client-supplied verification state is trusted, and no verification evidence or detailed rejection reason is returned in discovery DTOs.
 
 This linkage does not create an endpoint, field, database object or approval to enable publication.
+
+
+## 15. Safety and moderation dependency
+
+The contract `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` defines block and restriction decisions consumed by publication and discovery. The server must suppress discovery for active restrictions and enforce blocks in both directions on every relevant read, cursor page and profile-detail operation. A report alone is not a finding and must not automatically suspend a profile. The exact restriction states and appeal/expiry behavior require approved policy. No report or moderation endpoint is authorized by this linkage.
