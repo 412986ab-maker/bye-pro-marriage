@@ -52,7 +52,7 @@ insert into public.membership_codes (
 )
 values (
   null,
-  'MRG-BYPR-1111',
+  'MRG-BYPR-2222',
   'reserved',
   now()
 )
@@ -63,7 +63,7 @@ begin
   if not exists (
     select 1
       from public.membership_codes mc
-     where mc.code = 'MRG-BYPR-1111'
+     where mc.code = 'MRG-BYPR-2222'
        and mc.account_id is null
        and mc.code_status = 'reserved'
        and mc.reserved_at is not null
