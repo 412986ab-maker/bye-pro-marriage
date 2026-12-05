@@ -205,3 +205,11 @@ This contract is complete only when the action catalogue, consent purposes/notic
 ## 14. Authentication and recovery audit linkage
 
 Credential recovery, contact-method changes, factor enrollment/removal, session revocation, role changes and privileged step-up outcomes must be included in the approved security action catalogue. Record server-derived actor, safe outcome and policy reference only; never log passwords, OTPs, reset tokens, cookies, access tokens or full authorization headers. Apply `ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`.
+
+
+
+## 15. Selected audit/consent retention policy — D-039 / D-045 (2026-12-06)
+
+Audit and consent records are not retained forever by default and are not automatically erased by the 24-hour conversation deletion rule. Each event class requires a documented purpose, minimum fields, access roles, country/category retention period, deletion/de-identification trigger, backup behavior and legal-hold authority before collection. Generic audit must never contain message bodies, report narratives, raw identity documents, biometric data, image bytes, signed URLs, credentials or tokens. A hold is limited to specifically identified evidence, has an owner and review/release condition, and does not authorize broad access.
+
+For notifications, in-app inbox is the primary channel. OS push is optional and uses generic payloads only; no provider or device-token collection is authorized until provider/subprocessor, residency, cross-border transfer, deletion, security and country approvals are complete. Consent to OS notifications is distinct from consent to any processing purpose.
