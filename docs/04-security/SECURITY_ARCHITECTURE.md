@@ -89,3 +89,8 @@ The normative design is `AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`. Sensitive action
 ## Abuse prevention and platform integrity
 
 Apply `../03-data/ABUSE_FRAUD_AND_PLATFORM_INTEGRITY_CONTRACT.md`. Keep anti-enumeration and abuse controls server-side, minimize telemetry, and separate signal, evidence, triage and policy decision. No device fingerprinting, third-party reputation feed, hidden shadow restriction or AI-only consequential penalty is authorized. Shared networks/devices, VPNs and accessibility tools are not proof of fraud.
+
+
+## Account sessions and recovery
+
+The normative design is `ACCOUNT_SESSION_AND_RECOVERY_CONTRACT.md`. The Auth UUID is the stable account identity; email, phone, membership code and client metadata do not grant ownership. Do not claim universal MFA, global session revocation or hardened recovery until provider configuration and end-to-end tests establish those behaviors.
