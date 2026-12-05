@@ -33,4 +33,6 @@ A signed-in browser or native client must pass the user's actual Supabase Auth a
 
 Browser requests are allowed only from the exact origins in `APP_ALLOWED_ORIGINS`. An origin not on the allowlist is rejected. Native clients without an Origin header are still required to provide a valid bearer token. Do not use wildcard credentialed CORS.
 
+CI also runs `supabase/functions/api-v1/integration_test.sh` after the clean database reset and pgTAP suite. It creates a disposable, email-confirmed local Auth user, signs in through the public Auth flow, and exercises the two member GET endpoints, unsupported routes/methods and rejected CORS origins.
+
 There is no hosted Supabase project connected yet. Before deploying, configure the production website origin in the Edge Function environment and verify the hosted Auth issuer, allowed redirects, JWT validation, rate limits and RLS policies. Committing the function source does not mean it is deployed.
