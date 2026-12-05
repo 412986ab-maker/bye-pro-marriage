@@ -197,3 +197,12 @@ GitHub Actions run [47569961527](https://github.com/412986ab-maker/bye-pro-marri
 ## 21. Latest CI verification — 2026-12-05
 
 GitHub Actions run [47569961527](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47569961527), commit `3ce97a39c858c9e875ba9be1d268fe6f7ccf64b9`, completed all five jobs successfully. Repository checks confirmed the decision-closure matrix is present; API checks, web type-check/build, Flutter analyze/tests, clean local Supabase migration replay, pgTAP identity/RLS tests and authenticated Edge Function integration all passed. No APK packaging/artifact upload occurred. This validates the current workflow commit only; it does not prove hosted Production parity or authorize Phase 2 features, hosted changes, PR, merge or deployment.
+
+## 22. Decision-closure automation and first-launch jurisdiction
+
+- Added `scripts/validate_phase2_decision_matrix.py` and wired it into the repository quality gate. The validator checks that every open decision-log ID is represented in the closure matrix, that matrix references exist in the decision log, and that duplicate decision-log IDs are rejected.
+- The validator passed in GitHub Actions run 47572125711 (commit `fac47048a44068bff4898d2bf793433559723db0`); all five jobs in that run completed successfully. This is documentation-consistency evidence, not a decision approval.
+- Added D-070 as an explicitly open product-owner decision: select the first launch country and bounded initial feature/cohort scope. Country selection starts a country-specific assessment; it does not approve the country or enable service.
+- The closure matrix now includes D-070. No country has been inferred or marked ready, and no legal/age/provider/retention rule has been invented.
+- The open-decision inventory is now 18 items (D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067, D-069 and D-070).
+- No schema, API, UI, provider, telemetry, notification permission, data collection, hosted Supabase configuration or migration was changed. No APK was packaged; no PR, merge or deployment occurred.
