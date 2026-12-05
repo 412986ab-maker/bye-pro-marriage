@@ -57,3 +57,18 @@
 The normative field/media model is `docs/03-data/PRIVACY_AND_MEDIA_ACCESS_GRANTS_CONTRACT.md`. Member-facing photo access requires an exact, current grant from the owner to the authenticated recipient for the requested media, plus all current country, account, profile, moderation and block gates. The owner may access their own media. No broad moderator/support/owner gallery access is implied.
 
 Do not broaden Storage RLS to all authenticated users. Any server-side signer or media proxy must independently authorize every request and keep signing secrets server-side. Signed URLs remain usable until expiry; if immediate revocation is required, a proxy or equivalent per-read authorization is necessary.
+
+
+
+## Account capability policy selected for D-061 (2026-12-06)
+
+This is the target authorization policy, not evidence that current API/RLS already enforces it:
+
+| Account state | Member capabilities |
+|---|---|
+| active | Access own account/profile and only those publication, discovery, verification, request, conversation and media capabilities for which all independent gates pass. |
+| restricted | Retain safe account access and the specific capabilities not named in the restriction; disable publication/discovery and new requests/messaging whenever the restriction concerns safety, identity or integrity. Every restriction must name its scope, reason category, review owner and expiry/review condition. |
+| suspended | Suppress discovery and deny new interactions and media grants; revoke sensitive sessions/capabilities. Preserve only authenticated safety, appeal, support and legally required rights flows. |
+| closed | Deny all member features and new interactions; retain only the narrowly approved deletion/status/rights flows and legally required records. |
+
+Every route, RLS policy, Storage read and session must evaluate this centralized server-owned capability decision. The current API and RLS observations remain unchanged; implement only after endpoint × capability × storage × session tests and migration compatibility are approved.
