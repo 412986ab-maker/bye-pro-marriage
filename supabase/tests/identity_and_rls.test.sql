@@ -318,12 +318,13 @@ select ok(not exists (
 
 -- A reserved code must have no account owner and must have a reservation time.
 -- Earlier tests deliberately replace the generator to force collisions/failures.
--- Choose the first unused numeric code directly, independent of that test double.
+-- Choose one unused candidate from a small deterministic test-only range,
+-- independent of earlier tests that deliberately replace the generator.
 create temporary table phase1_invalid_lifecycle_candidate(code text) on commit drop;
 insert into phase1_invalid_lifecycle_candidate(code)
 select 'MRG-' || substr(lpad(candidate_value::text, 8, '0'), 1, 4)
        || '-' || substr(lpad(candidate_value::text, 8, '0'), 5, 4)
-  from generate_series(0, 99999999) as series(candidate_value)
+  from generate_series(0, 99) as series(candidate_value)
  where not exists (
    select 1
      from public.membership_codes mc
