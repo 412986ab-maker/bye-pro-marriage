@@ -29,7 +29,7 @@ insert into auth.users (
 select is((
   select count(*)::int
     from public.membership_codes
-   where code = 'MRG-ABDU-ALSA'
+   where code = 'MRG-PRO-0000'
      and account_id is null
      and code_status = 'reserved'
      and reserved_at is not null
@@ -67,7 +67,7 @@ select is(
   1, 'Auth signup creates one membership code'
 );
 select ok(
-  (select code ~ '^MRG-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$'
+  (select code ~ '^MRG-[0-9]{4}-[0-9]{4}$'
    from public.membership_codes
    where account_id = '10000000-0000-4000-8000-000000000001'),
   'Membership code follows the documented format'
@@ -304,7 +304,7 @@ do $$
 begin
   begin
     insert into public.membership_codes (account_id, code, code_status, reserved_at)
-    values (null, 'MRG-0000-0000', 'reserved', now());
+    values (null, 'MRG-12A4-5678', 'reserved', now());
     raise exception 'malformed membership code was accepted';
   exception when check_violation then
     null;
@@ -313,7 +313,7 @@ end;
 $$;
 
 select ok(not exists (
-  select 1 from public.membership_codes where code = 'MRG-0000-0000'
+  select 1 from public.membership_codes where code = 'MRG-12A4-5678'
 ), 'Database constraint rejects malformed membership-code format');
 
 -- A reserved code must have no account owner and must have a reservation time.
@@ -321,7 +321,7 @@ do $$
 begin
   begin
     insert into public.membership_codes (account_id, code, code_status, reserved_at)
-    values (null, 'MRG-ABCD-EFGH', 'reserved', null);
+    values (null, 'MRG-1111-2222', 'reserved', null);
     raise exception 'inconsistent membership-code lifecycle was accepted';
   exception when check_violation then
     null;
@@ -331,7 +331,7 @@ $$;
 
 select ok(not exists (
   select 1 from public.membership_codes
-   where code = 'MRG-ABCD-EFGH'
+   where code = 'MRG-1111-2222'
 ), 'Database constraint rejects an incomplete reserved-code state');
 
 -- City input is bounded during the transitional free-text phase.
@@ -422,7 +422,7 @@ update public.membership_codes
    set account_id = '10000000-0000-4000-8000-000000000003',
        code_status = 'active',
        reserved_at = null
- where code = 'MRG-ABDU-ALSA'
+ where code = 'MRG-PRO-0000'
    and account_id is null
    and code_status = 'reserved';
 
@@ -441,7 +441,7 @@ select is((select account_id::text from public.platform_owner_registry),
   'Platform ownership is bound to the stable account UUID');
 select is((select code from public.membership_codes
   where account_id = '10000000-0000-4000-8000-000000000003'),
-  'MRG-ABDU-ALSA', 'Owner receives the reserved distinctive membership code');
+  'MRG-PRO-0000', 'Owner receives the reserved distinctive membership code');
 select is((select display_title from public.platform_owner_public_profile),
   'مالك ومدير المنصة', 'Owner receives a dedicated official page profile');
 select is((select email from auth.users
