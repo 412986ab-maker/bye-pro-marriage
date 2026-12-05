@@ -39,3 +39,8 @@ file_size_limit = "10MiB"
 [functions.api-v1]
 # Authenticated member API. The handler also creates an RLS-scoped user client.
 verify_jwt = true
+
+
+[functions.owner-control]
+# Owner-only read-only control-plane endpoint; handler repeats JWT and owner checks.
+verify_jwt = true
