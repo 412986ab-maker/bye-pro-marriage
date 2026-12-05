@@ -56,3 +56,10 @@
 
 ## ملاحظة
 هذه وثيقة تصميم وليست شهادة امتثال أو بديلاً عن مراجعة أمنية وقانونية متخصصة.
+
+
+## Safety reports, blocks and moderation
+
+The normative design is `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md`. Reports are allegations for review, not automatic findings. Reporter identity and case evidence are confidential; moderator access is assigned-case-only, least-privilege and audited. Blocks are enforced server-side across all relevant resource operations and suppress future discovery/new interactions in both directions. The effect on existing requests and conversations remains an explicit open decision (D-019).
+
+No AI-only signal may independently impose a severe or consequential penalty. Owner status does not grant routine access to reports, identity evidence, private photos or messages. Do not collect report evidence or enable moderator operations until country-specific legal, staffing, retention, appeal, escalation and security controls are approved.
