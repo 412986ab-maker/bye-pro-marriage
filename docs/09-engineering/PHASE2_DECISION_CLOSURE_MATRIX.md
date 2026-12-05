@@ -105,3 +105,38 @@ Until the relevant decision cluster is closed:
 D-072 is approved as a governance direction: only the verified platform owner may administer Mithaq AI integrations and their MCP/provider scopes. The detailed owner control-plane design is `docs/05-ai/MITHAQ_AI_OWNER_CONTROL_PLANE.md`; the central runtime direction remains `docs/05-ai/MITHAQ_AI_CENTRAL_ARCHITECTURE.md` (D-071).
 
 This approval does not close unrelated Phase 2 data/security decisions and does not authorize external provider calls, paid API usage, member-data transfer, or production activation. External providers remain disconnected by default; the internal AI and deterministic safety path remain primary. Owner content access is not blanket access; exceptional access remains purpose-bound, case-scoped and audited. No implementation or CI success is implied.
+
+
+## 8. Owner-selected policy reconciliation — 2026-12-06
+
+The product owner delegated selection of suitable defaults for the Phase 2 decision set. The canonical choices are recorded in `docs/01-foundation/DECISION_LOG.md` and the owning contracts. The following table distinguishes product-policy resolution from remaining activation blockers.
+
+| Decision | Product-policy status | Remaining closure evidence / feature gate |
+|---|---|---|
+| D-018 request limits/lifecycle | Selected: no fixed total quota; one pending request per pair; 30-day expiry; 30-day cooldown after decline/expiry; duplicate/opposite-direction prevention; adaptive server abuse controls. | Concurrency/race/idempotency tests, abuse-control tuning and privacy review before request creation. |
+| D-019 block effects | Selected: immediate bilateral discovery/interactions denial; pending request terminally blocked; accepted conversation inaccessible during block and not auto-restored after unblock. | Cross-domain state transition and cache/session/media tests; evidence retention rules. |
+| D-020 message/conversation deletion | Selected: authenticated participant deletion request hides conversation immediately; active messages/history/attachments removed within 24 hours. | Provider/object/cache/backup deletion, restore replay, safety hold and country-specific evidence. |
+| D-039 audit retention | Selected: purpose-minimized, category-specific schedules; no indefinite default; narrowly scoped legal hold. | Actual per-country/category schedules, integrity design, backup expiry and named operational owner. |
+| D-021 photo sharing | Selected: explicit exact-photo/exact-recipient grant; 7-day expiry; revocable; in-product download disabled; no promise against screenshots. | Per-read revocation architecture, consent/audit and country/retention review. |
+| D-034 field visibility | Selected: per-field audience, private default; allowlisted audiences only; immutable deny-list for identity/contact/credentials/full DOB/reports/risk/internal data. | Complete field-by-field dictionary and country-required disclosure review. |
+| D-022 moderator access | Selected: no routine private-content browsing; case/resource/purpose scoped, two-person approval, step-up, max 30-minute session, audited review. | Staff roles, separation-of-duties, emergency operations and audit integrity. |
+| D-029 reports/safety | Selected taxonomy and human review for consequential actions; AI triage only; reporter/evidence confidentiality and appeal. | Country duties, language staffing, emergency escalation, evidence schedule and appeal timelines. |
+| D-025 identity verification | Selected: official document photo and data verification; provider-side/minimal processing preferred; no default biometric templates or raw-document retention by Mithaq. | Provider/country coverage, cross-border/legal review, retention, manual review and appeals before collection. |
+| D-051 fraud controls | Selected: minimized event-linked signals; no hidden device fingerprinting or continuous location; no single-signal/AI-only sanctions. | Signal catalogue, thresholds, bias/false-positive tests and retention before telemetry/scoring. |
+| D-056 authentication/recovery | Selected: immutable Auth UUID; privileged MFA/step-up; recovery/contact change no weaker than primary auth. | Verify Supabase assurance, token/session behavior, retries and cross-client tests before Auth changes. |
+| D-061 account capabilities | Selected target matrix for active/restricted/suspended/closed; server-owned central gate. | Endpoint × RLS/Storage × session capability matrix and negative tests before runtime changes. |
+| D-062 profile edits | Selected: last approved version remains published during review; pending edit private; owner/safety/legal may hide current version. | Immutable snapshots, concurrency and rollback tests. |
+| D-064 account deletion | Selected: closure immediately disables discovery/interactions; centralized idempotent deletion; only narrow evidenced legal/security retention; membership-code tombstone. | Auth/cache/provider/backup sequence, country exceptions and restore evidence. |
+| D-067 geography | Selected: controlled localized country/city catalogue; nationality separate from residence; unmatched legacy values reviewed, never guessed/deleted. | Select authoritative source/licence/update owner and legacy mapping before city migration. |
+| D-069 schema migration | Selected mandatory gate: hosted/local parity, clean replay, API/client compatibility, rehearsed rollback and restore evidence. | Fresh pre-migration evidence is still outstanding; no migration may proceed until then. |
+| D-045 notifications | Selected: in-app primary; optional generic OS push only; no provider/device-token transfer before assessment. | Provider/subprocessor, residency, cross-border transfer, deletion, consent and country approval. |
+
+### Closure classification
+
+- **Product policy selected:** the 17 decision topics above have a recorded default and rationale.
+- **Not yet legally/operationally closed:** country-specific retention, verification, report duties, staffing, provider contracts, cross-border transfers and appeal timelines remain evidence blockers.
+- **Not implemented:** no migration, endpoint, UI, provider SDK, telemetry, deletion job, notification token collection or member-data collection is authorized by these policy choices.
+- **Schema gate:** D-069 remains open as an evidence gate until a fresh hosted catalog inspection, clean local replay, compatibility review and rollback rehearsal are attached for the proposed migration.
+- **CI evidence:** the earlier run 243 validates its recorded code commit only; documentation-only commits after it have not been represented as a fresh CI pass.
+
+This section supersedes the earlier generic “all decisions open” wording only for the selected product-policy scope above. It does not close the listed evidence gates or authorize feature activation.
