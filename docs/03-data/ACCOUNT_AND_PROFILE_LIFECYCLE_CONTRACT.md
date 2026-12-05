@@ -210,3 +210,26 @@ Until open decisions are approved:
 - do not claim deletion is complete while processor/backup behavior is unverified.
 
 This contract is complete only when the state catalogue, transition authority, dependent-domain effects, field dictionary, ERD, country rules, rights/retention, API and audit design are approved together and transition/race/authorization tests pass.
+
+## 13. Current repository implementation — verified boundary
+
+The following is the current code/schema snapshot inspected on this branch; it is not the target design above:
+
+### Physical database states
+
+The initial migration `supabase/migrations/20261205180249_initial_identity_and_profiles.sql` currently constrains:
+- `user_accounts.account_status`: `active | restricted | suspended | closed`.
+- `user_profiles.profile_status`: `draft | pending_review | published | hidden | suspended`.
+- `user_profiles.visibility`: `private | members | approved_connections`.
+
+The physical schema does **not** currently include `pending_confirmation`, `closure_pending`, `changes_requested`, `approved_unpublished`, `rejected` or `deletion_pending` as profile/account enum/check values. These remain proposed conceptual states only. Auth confirmation is handled by Supabase Auth; do not infer a domain `pending_confirmation` row from the conceptual model.
+
+### Current API and clients
+
+- `supabase/functions/api-v1/index.ts` currently exposes only authenticated `GET /me`, `GET /me/membership-code`, `GET /me/profile` and `PUT /me/profile`.
+- The API derives the actor from `supabase.auth.getUser(accessToken)` and uses a user-scoped Supabase client.
+- The web account page and Flutter account screen display the four current account labels `active`, `restricted`, `suspended`, `closed`.
+- The web and Flutter profile editors update only owner-editable basics and visibility. The web UI explicitly says the profile remains a private draft and that choosing an audience does not publish it.
+- No review queue, reviewer decision API, immutable review snapshot service, publication command, profile suspension workflow, account closure workflow, deletion worker or cross-domain lifecycle orchestration was found in the inspected API/schema files.
+
+Therefore the existing profile editor and account status display are not evidence that the proposed lifecycle is implemented. Preserve current physical constraints until a separately approved ERD/migration plan reconciles the target state model. Do not change existing rows or client mappings as part of documentation-only governance.
