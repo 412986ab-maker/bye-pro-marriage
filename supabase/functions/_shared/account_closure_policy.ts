@@ -76,6 +76,8 @@ export type AccountDeletionStageInput = Readonly<{
   accountClosureConfirmed: boolean;
   workerAuthorized: boolean;
   policyAvailable: boolean;
+  /** Completed stages reported by the trusted deletion worker, not the member client. */
+  completedStages: readonly AccountDeletionStage[] | null | undefined;
   dependenciesComplete: boolean;
   activeLegalHold: boolean | null | undefined;
   legalHoldCoversStage: boolean | null | undefined;
@@ -85,7 +87,8 @@ export type AccountDeletionStageDecision =
   | { allowed: true; idempotent: true; authDeletionLast: true }
   | { allowed: false; reason:
       | "POLICY_UNAVAILABLE" | "INVALID_STAGE" | "CLOSURE_NOT_CONFIRMED" | "WORKER_NOT_AUTHORIZED"
-      | "DEPENDENCIES_INCOMPLETE" | "HOLD_STATE_UNAVAILABLE" | "LEGAL_HOLD_ACTIVE" | "HOLD_SCOPE_UNAVAILABLE" };
+      | "DEPENDENCIES_INCOMPLETE" | "STAGE_STATE_UNAVAILABLE" | "STAGE_DEPENDENCIES_INCOMPLETE"
+      | "HOLD_STATE_UNAVAILABLE" | "LEGAL_HOLD_ACTIVE" | "HOLD_SCOPE_UNAVAILABLE" };
 
 /** Deletion is a trusted, idempotent job; Auth deletion can only be the final stage. */
 export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): AccountDeletionStageDecision {
@@ -101,6 +104,21 @@ export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): 
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.accountClosureConfirmed !== true) return { allowed: false, reason: "CLOSURE_NOT_CONFIRMED" };
   if (input.workerAuthorized !== true) return { allowed: false, reason: "WORKER_NOT_AUTHORIZED" };
+  if (!Array.isArray(input.completedStages)) {
+    return { allowed: false, reason: "STAGE_STATE_UNAVAILABLE" };
+  }
+  const orderedStages: readonly AccountDeletionStage[] = [
+    "hide_and_restrict",
+    "delete_active_profile_content",
+    "delete_media",
+    "remove_account_records",
+    "delete_auth_user",
+  ];
+  const currentIndex = orderedStages.indexOf(input.stage);
+  const requiredStages = orderedStages.slice(0, currentIndex);
+  if (requiredStages.some((required) => !input.completedStages.includes(required))) {
+    return { allowed: false, reason: "STAGE_DEPENDENCIES_INCOMPLETE" };
+  }
   if (input.activeLegalHold !== true && input.activeLegalHold !== false) {
     return { allowed: false, reason: "HOLD_STATE_UNAVAILABLE" };
   }

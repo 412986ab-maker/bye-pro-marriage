@@ -61,7 +61,8 @@ Deno.test("deletion stages require trusted worker, confirmed closure and availab
   const valid = {
     stage: "delete_active_profile_content" as const,
     accountClosureConfirmed: true, workerAuthorized: true, policyAvailable: true,
-    dependenciesComplete: true, activeLegalHold: false, legalHoldCoversStage: false,
+    completedStages: ["hide_and_restrict"], dependenciesComplete: true,
+    activeLegalHold: false, legalHoldCoversStage: false,
   };
   const allowed = evaluateAccountDeletionStage(valid);
   if (!allowed.allowed || !allowed.idempotent || !allowed.authDeletionLast) {
@@ -76,6 +77,8 @@ Deno.test("deletion stages require trusted worker, confirmed closure and availab
     [{ activeLegalHold: undefined }, "HOLD_STATE_UNAVAILABLE"],
     [{ activeLegalHold: true, legalHoldCoversStage: true }, "LEGAL_HOLD_ACTIVE"],
     [{ activeLegalHold: true, legalHoldCoversStage: undefined }, "HOLD_SCOPE_UNAVAILABLE"],
+    [{ completedStages: undefined }, "STAGE_STATE_UNAVAILABLE"],
+    [{ completedStages: [] }, "STAGE_DEPENDENCIES_INCOMPLETE"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateAccountDeletionStage({ ...valid, ...override });
@@ -87,9 +90,45 @@ Deno.test("Auth user deletion is the last stage after every dependency completes
   const incomplete = evaluateAccountDeletionStage({
     stage: "delete_auth_user",
     accountClosureConfirmed: true, workerAuthorized: true, policyAvailable: true,
+    completedStages: [
+      "hide_and_restrict", "delete_active_profile_content", "delete_media", "remove_account_records",
+    ],
     dependenciesComplete: false, activeLegalHold: false, legalHoldCoversStage: false,
   });
   if (incomplete.allowed || incomplete.reason !== "DEPENDENCIES_INCOMPLETE") {
     throw new Error("Auth user must not be deleted before dependent data is handled");
   }
+});
+
+
+Deno.test("every deletion stage requires all earlier stages to be complete", () => {
+  const common = {
+    accountClosureConfirmed: true,
+    workerAuthorized: true,
+    policyAvailable: true,
+    dependenciesComplete: true,
+    activeLegalHold: false,
+    legalHoldCoversStage: false,
+  };
+  const cases = [
+    { stage: "hide_and_restrict" as const, completedStages: [] as const },
+    { stage: "delete_active_profile_content" as const, completedStages: ["hide_and_restrict"] as const },
+    { stage: "delete_media" as const, completedStages: ["hide_and_restrict", "delete_active_profile_content"] as const },
+    { stage: "remove_account_records" as const, completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media"] as const },
+    { stage: "delete_auth_user" as const, completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media", "remove_account_records"] as const },
+  ];
+  for (const item of cases) {
+    const result = evaluateAccountDeletionStage({ ...common, ...item });
+    if (!result.allowed) throw new Error(`Valid ordered stage was rejected: ${item.stage} / ${result.reason}`);
+  }
+
+  const outOfOrder = evaluateAccountDeletionStage({
+    ...common,
+    stage: "delete_media",
+    completedStages: ["hide_and_restrict"],
+  });
+  if (!outOfOrder.allowed && outOfOrder.reason !== "STAGE_DEPENDENCIES_INCOMPLETE") {
+    throw new Error("Out-of-order deletion failed for an unexpected reason");
+  }
+  if (outOfOrder.allowed) throw new Error("Media deletion was allowed before active profile content deletion");
 });

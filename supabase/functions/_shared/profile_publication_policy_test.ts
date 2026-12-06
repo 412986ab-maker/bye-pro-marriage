@@ -93,3 +93,15 @@ Deno.test("safety hold hides the published snapshot immediately", () => {
     throw new Error("Safety hold must hide published content without publishing pending edits");
   }
 });
+
+
+Deno.test("a second revision cannot replace an edit already awaiting review", () => {
+  const result = evaluateProfilePublication({
+    ...base,
+    pendingRevisionId: "revision-v2",
+    newRevisionId: "revision-v3",
+  });
+  if (result.allowed || result.reason !== "PENDING_REVISION_EXISTS") {
+    throw new Error("A pending profile revision was silently replaced");
+  }
+});

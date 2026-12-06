@@ -31,6 +31,7 @@ export type ProfilePublicationDecision =
         | "INVALID_PROFILE_OWNER" | "OWNER_AUTHORIZATION_REQUIRED"
         | "REVIEWER_NOT_AUTHORIZED" | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE"
         | "SAFETY_STATE_UNAVAILABLE" | "SAFETY_HOLD_ACTIVE" | "INVALID_REVISION"
+        | "PENDING_REVISION_EXISTS"
         | "NO_PENDING_REVISION" | "REVIEWED_REVISION_MISMATCH"
         | "SAFETY_AUTHORIZATION_REQUIRED";
     };
@@ -49,6 +50,9 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
   if (input.action === "submit_revision") {
     if (input.actorRole !== "owner" || input.actorId !== input.ownerAccountId) {
       return { allowed: false, reason: "OWNER_AUTHORIZATION_REQUIRED" };
+    }
+    if (input.pendingRevisionId !== null) {
+      return { allowed: false, reason: "PENDING_REVISION_EXISTS" };
     }
     if (!input.newRevisionId || !input.newRevisionId.trim()) {
       return { allowed: false, reason: "INVALID_REVISION" };
