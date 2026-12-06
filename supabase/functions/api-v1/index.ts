@@ -102,6 +102,13 @@ function validateProfilePayload(value: unknown): { data?: Record<string, unknown
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MEMBER_CODE_PATTERN = /^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)$/;
+
+function validateBlockMembershipCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim().toUpperCase();
+  return MEMBER_CODE_PATTERN.test(code) ? code : null;
+}
 
 function validateBlockTarget(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -242,12 +249,27 @@ Deno.serve(async (request: Request): Promise<Response> => {
       if (blocks.failed) {
         return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block list is temporarily unavailable.", requestId, cors);
       }
-      return successResponse({
-        blocks: (blocks.rows ?? []).map((row) => ({
-          target_account_id: row.blocked_account_id,
-          blocked_at: row.created_at,
-        })),
-      }, requestId, cors);
+      const rows = blocks.rows ?? [];
+      if (rows.length === 0) return successResponse({ blocks: [] }, requestId, cors);
+
+      const blockedAccountIds = rows.map((row) => row.blocked_account_id);
+      const { data: memberCodes, error: codeError } = await supabase.from("membership_codes")
+        .select("account_id, code")
+        .in("account_id", blockedAccountIds)
+        .eq("code_status", "active");
+      if (codeError) {
+        console.error("api-v1 blocked-member code lookup failed", { code: codeError.code ?? "BLOCK_CODE_LOOKUP_FAILED" });
+        return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block list is temporarily unavailable.", requestId, cors);
+      }
+      const codeByAccount = new Map((memberCodes ?? []).map((entry) => [entry.account_id, entry.code]));
+      const visibleBlocks = rows.map((row) => ({
+        target_membership_code: codeByAccount.get(row.blocked_account_id) ?? null,
+        blocked_at: row.created_at,
+      }));
+      if (visibleBlocks.some((entry) => entry.target_membership_code === null)) {
+        return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block list is temporarily unavailable.", requestId, cors);
+      }
+      return successResponse({ blocks: visibleBlocks }, requestId, cors);
     }
 
     let targetAccountId: string | null = null;
@@ -265,10 +287,24 @@ Deno.serve(async (request: Request): Promise<Response> => {
       targetAccountId = validated.targetAccountId;
     } else {
       const targetSegment = route!.slice("/me/blocks/".length);
-      targetAccountId = validateBlockTarget(targetSegment);
-      if (!targetAccountId) {
-        return errorResponse(400, "INVALID_TARGET_ACCOUNT", "A valid target account is required.", requestId, cors);
+      const membershipCode = validateBlockMembershipCode(targetSegment);
+      if (!membershipCode) {
+        return errorResponse(400, "INVALID_TARGET_MEMBERSHIP_CODE", "A valid member code is required.", requestId, cors);
       }
+      const { data: targetCode, error: targetCodeError } = await supabase.from("membership_codes")
+        .select("account_id")
+        .eq("code", membershipCode)
+        .eq("code_status", "active")
+        .maybeSingle();
+      if (targetCodeError) {
+        return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
+      }
+      // RLS returns a code row only for the caller's own account or an account
+      // they currently block. A missing row is therefore a safe, idempotent no-op.
+      if (!targetCode?.account_id) {
+        return successResponse({ blocked_by_you: false, changed: false }, requestId, cors);
+      }
+      targetAccountId = targetCode.account_id;
     }
 
     if (targetAccountId === accountId.toLowerCase()) {
@@ -298,7 +334,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     if (request.method === "POST") {
       if (!decision.changed) {
-        return successResponse({ target_account_id: targetAccountId, blocked_by_you: true, changed: false }, requestId, cors);
+        return successResponse({ blocked_by_you: true, changed: false }, requestId, cors);
       }
       const { error } = await supabase.from("member_blocks").insert({
         blocker_account_id: accountId,
@@ -306,7 +342,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       });
       if (error) {
         if (error.code === "23505") {
-          return successResponse({ target_account_id: targetAccountId, blocked_by_you: true, changed: false }, requestId, cors);
+          return successResponse({ blocked_by_you: true, changed: false }, requestId, cors);
         }
         if (error.code === "23503") {
           return errorResponse(404, "MEMBER_NOT_AVAILABLE", "This member is not available.", requestId, cors);
@@ -314,11 +350,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
         console.error("api-v1 block insert failed", { code: error.code ?? "BLOCK_CREATE_FAILED" });
         return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
       }
-      return successResponse({ target_account_id: targetAccountId, blocked_by_you: true, changed: true }, requestId, cors);
+      return successResponse({ blocked_by_you: true, changed: true }, requestId, cors);
     }
 
     if (!decision.changed) {
-      return successResponse({ target_account_id: targetAccountId, blocked_by_you: false, changed: false }, requestId, cors);
+      return successResponse({ blocked_by_you: false, changed: false }, requestId, cors);
     }
     const { error } = await supabase.from("member_blocks").delete()
       .eq("blocker_account_id", accountId)
@@ -327,7 +363,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       console.error("api-v1 block removal failed", { code: error.code ?? "BLOCK_REMOVE_FAILED" });
       return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
     }
-    return successResponse({ target_account_id: targetAccountId, blocked_by_you: false, changed: true }, requestId, cors);
+    return successResponse({ blocked_by_you: false, changed: true }, requestId, cors);
   }
 
   if (route === "/me/profile") {

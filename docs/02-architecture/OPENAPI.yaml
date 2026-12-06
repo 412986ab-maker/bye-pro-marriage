@@ -116,9 +116,9 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [target_account_id, blocked_at]
+                          required: [target_membership_code, blocked_at]
                           properties:
-                            target_account_id:
+                            target_membership_code:
                               type: string
                               format: uuid
                             blocked_at:
@@ -148,9 +148,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [target_account_id]
+              required: [target_membership_code]
               properties:
-                target_account_id:
+                target_membership_code:
                   type: string
                   format: uuid
       responses:
@@ -174,17 +174,17 @@ paths:
           $ref: "#/components/responses/NotFound"
         "503":
           $ref: "#/components/responses/Unavailable"
-  /me/blocks/{target_account_id}:
+  /me/blocks/{target_membership_code}:
     delete:
       operationId: unblockMember
       summary: Remove only the authenticated member's own outgoing block.
       parameters:
-        - name: target_account_id
+        - name: target_membership_code
           in: path
           required: true
           schema:
             type: string
-            format: uuid
+            pattern: "^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)$"
       responses:
         "200":
           description: The caller's block removed or already absent.
@@ -319,9 +319,9 @@ components:
       properties:
         data:
           type: object
-          required: [target_account_id, blocked_by_you, changed]
+          required: [blocked_by_you, changed]
           properties:
-            target_account_id:
+            target_membership_code:
               type: string
               format: uuid
             blocked_by_you:
@@ -391,7 +391,7 @@ x-implementation-status:
     - PUT /me/profile
     - GET /me/blocks
     - POST /me/blocks
-    - DELETE /me/blocks/{target_account_id}
+    - DELETE /me/blocks/{target_membership_code}
   not-implemented:
     - signup
     - discovery

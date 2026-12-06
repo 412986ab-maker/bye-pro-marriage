@@ -121,6 +121,29 @@ $$;
 SQL
 }
 
+assert_block_storage_state() {
+  assert_profile_private_state
+  psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+do $
+begin
+  if to_regclass('public.member_blocks') is null then
+    raise exception 'member_blocks table should exist while block storage is applied';
+  end if;
+  if to_regprocedure('app_private.member_pair_is_blocked(uuid)') is null then
+    raise exception 'private bilateral block helper must remain while member_blocks exists';
+  end if;
+  if exists (
+    select 1 from pg_policies
+     where schemaname='public' and tablename='membership_codes'
+       and policyname='members can read codes for own outgoing blocks'
+  ) then
+    raise exception 'blocked-member code visibility policy should be absent in the storage-only state';
+  end if;
+end
+$;
+SQL
+}
+
 assert_private_scope_state() {
   assert_profile_private_state
   psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'

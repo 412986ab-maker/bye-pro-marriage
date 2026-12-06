@@ -197,6 +197,13 @@ second_login_response="$(
 second_access_token="$(printf '%s' "$second_login_response" | jq -r '.access_token // empty')"
 : "${second_access_token:?Local Auth did not return the second user access token}"
 
+second_code_response="$(
+  curl --silent --show-error --fail-with-body \
+    "$base_url/me/membership-code" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token"
+)"
+second_member_code="$(printf '%s' "$second_code_response" | jq -er '.data.membership_code')"
 cross_read_status="$(
   curl --silent --show-error \
     -o "$body_file" -w '%{http_code}' \
@@ -239,7 +246,7 @@ block_create_status="$(
     --data "$(jq -n --arg target "$second_user_id" '{target_account_id:$target}')"
 )"
 test "$block_create_status" = "200"
-jq -e --arg target "$second_user_id" '.data.target_account_id == $target and .data.blocked_by_you == true and .data.changed == true' "$body_file" >/dev/null
+jq -e '.data.blocked_by_you == true and .data.changed == true' "$body_file" >/dev/null
 
 duplicate_block_status="$(
   curl --silent --show-error \
@@ -259,7 +266,7 @@ own_blocks_status="$(
     -H "Authorization: Bearer $access_token"
 )"
 test "$own_blocks_status" = "200"
-jq -e --arg target "$second_user_id" '.data.blocks | length == 1 and .[0].target_account_id == $target' "$body_file" >/dev/null
+jq -e --arg code "$second_member_code" '.data.blocks | length == 1 and .[0].target_membership_code == $code' "$body_file" >/dev/null
 
 other_blocks_status="$(
   curl --silent --show-error \
@@ -283,7 +290,7 @@ jq -e '.data.blocked_by_you == true and .data.changed == true' "$body_file" >/de
 
 unblock_own_status="$(
   curl --silent --show-error \
-    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$second_user_id" \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$second_member_code" \
     -H "apikey: $PUBLISHABLE_KEY" \
     -H "Authorization: Bearer $access_token"
 )"
@@ -293,7 +300,7 @@ jq -e '.data.blocked_by_you == false and .data.changed == true' "$body_file" >/d
 # A member cannot remove the other member's block by guessing the same target.
 unauthorized_unblock_status="$(
   curl --silent --show-error \
-    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$test_user_id" \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$member_code" \
     -H "apikey: $PUBLISHABLE_KEY" \
     -H "Authorization: Bearer $access_token"
 )"
@@ -307,11 +314,11 @@ reverse_block_still_exists="$(
     -H "Authorization: Bearer $second_access_token"
 )"
 test "$reverse_block_still_exists" = "200"
-jq -e --arg target "$test_user_id" '.data.blocks | length == 1 and .[0].target_account_id == $target' "$body_file" >/dev/null
+jq -e --arg code "$member_code" '.data.blocks | length == 1 and .[0].target_membership_code == $code' "$body_file" >/dev/null
 
 reverse_unblock_status="$(
   curl --silent --show-error \
-    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$test_user_id" \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$member_code" \
     -H "apikey: $PUBLISHABLE_KEY" \
     -H "Authorization: Bearer $second_access_token"
 )"
@@ -367,7 +374,7 @@ test "$restricted_block_status" = "200"
 jq -e '.data.blocked_by_you == true and .data.changed == true' "$body_file" >/dev/null
 restricted_unblock_status="$(
   curl --silent --show-error \
-    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$second_user_id" \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$second_member_code" \
     -H "apikey: $PUBLISHABLE_KEY" \
     -H "Authorization: Bearer $access_token"
 )"
