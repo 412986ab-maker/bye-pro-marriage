@@ -521,3 +521,11 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Added the Arab nationality selector to web and Android registration. It stores the user's explicit country choice in Auth user metadata as `nationality_country_code`.
 - A canonical 22-entry ISO alpha-2 catalogue is maintained at `shared/catalogues/arab_countries.json`; the web public asset and Flutter asset are synchronized copies validated in CI and by a Flutter catalogue test.
 - The value is self-declared only. It is not proof of citizenship, residence, identity/age eligibility, authorization, or a country signup restriction. Residence remains separate and is not inferred.
+
+
+## Additional lifecycle and notification policy gates — 2026-12-06
+
+- Added a privacy-safe notification policy: in-app delivery is primary, push requires user opt-in plus an approved/available provider and registered device, and push payloads contain only a generic notification pointer/category/time.
+- Added an account-closure decision helper: owner authentication and step-up are required; discovery, requests, conversations and media are disabled immediately; deletion is queued idempotently and Auth deletion is never the first step.
+- Added trusted deletion-stage gating with explicit closure confirmation, worker authorization, dependency completion and scoped legal-hold checks.
+- Added Deno tests and registered both helpers in CI. These policies do not activate notification providers, collect device tokens or run deletion jobs.

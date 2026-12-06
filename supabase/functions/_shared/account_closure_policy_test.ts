@@ -1,0 +1,99 @@
+import {
+  evaluateAccountClosureRequest,
+  evaluateAccountDeletionStage,
+} from "./account_closure_policy.ts";
+
+const now = new Date("2026-12-06T09:00:00.000Z");
+const base = {
+  actorAccountId: "member-a",
+  targetAccountId: "member-a",
+  authUserVerified: true,
+  stepUpVerified: true,
+  accountStatus: "active",
+  existingClosureRequestedAt: null,
+  now,
+};
+
+Deno.test("authenticated owner closure request immediately disables all member interactions", () => {
+  const result = evaluateAccountClosureRequest(base);
+  if (!result.allowed || !result.changed) throw new Error("Expected a new account closure request");
+  const effects = result.effects;
+  if (
+    !effects.disableDiscovery ||
+    !effects.disableMarriageRequests ||
+    !effects.disableConversationReadsAndSends ||
+    !effects.disableMediaReadsAndNewGrants ||
+    !effects.hideProfileImmediately ||
+    !effects.queueIdempotentDeletion ||
+    effects.deleteAuthUserImmediately ||
+    !effects.preserveMembershipCodeTombstone
+  ) throw new Error("Closure effects do not match the approved lifecycle");
+});
+
+Deno.test("closure requires owner identity, verified auth and step-up", () => {
+  const cases = [
+    [{ authUserVerified: false }, "AUTH_NOT_VERIFIED"],
+    [{ stepUpVerified: false }, "STEP_UP_REQUIRED"],
+    [{ actorAccountId: "member-b" }, "NOT_ACCOUNT_OWNER"],
+    [{ accountStatus: null }, "ACCOUNT_STATE_UNAVAILABLE"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const result = evaluateAccountClosureRequest({ ...base, ...override });
+    if (result.allowed || result.reason !== expected) throw new Error(`Expected ${expected}`);
+  }
+});
+
+Deno.test("repeated closure requests preserve the original timestamp", () => {
+  const first = evaluateAccountClosureRequest(base);
+  if (!first.allowed) throw new Error("Initial closure request denied");
+  const second = evaluateAccountClosureRequest({
+    ...base,
+    existingClosureRequestedAt: first.requestedAt,
+    now: new Date("2026-12-07T09:00:00.000Z"),
+  });
+  if (!second.allowed || second.changed || second.requestedAt !== first.requestedAt) {
+    throw new Error("Repeated closure reset the original request time");
+  }
+});
+
+Deno.test("deletion stages require trusted worker, confirmed closure and available legal-hold state", () => {
+  const valid = {
+    stage: "delete_active_profile_content" as const,
+    accountClosureConfirmed: true,
+    workerAuthorized: true,
+    policyAvailable: true,
+    dependenciesComplete: true,
+    activeLegalHold: false,
+    legalHoldCoversStage: false,
+  };
+  const allowed = evaluateAccountDeletionStage(valid);
+  if (!allowed.allowed || !allowed.idempotent || !allowed.authDeletionLast) {
+    throw new Error("Valid deletion worker stage should be allowed idempotently");
+  }
+  const cases = [
+    [{ workerAuthorized: false }, "WORKER_NOT_AUTHORIZED"],
+    [{ accountClosureConfirmed: false }, "CLOSURE_NOT_CONFIRMED"],
+    [{ policyAvailable: false }, "POLICY_UNAVAILABLE"],
+    [{ activeLegalHold: null }, "HOLD_STATE_UNAVAILABLE"],
+    [{ activeLegalHold: true, legalHoldCoversStage: true }, "LEGAL_HOLD_ACTIVE"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const result = evaluateAccountDeletionStage({ ...valid, ...override });
+    if (result.allowed || result.reason !== expected) throw new Error(`Expected ${expected}`);
+  }
+});
+
+Deno.test("Auth user deletion is the last stage after every dependency completes", () => {
+  const incomplete = evaluateAccountDeletionStage({
+    stage: "delete_auth_user",
+    accountClosureConfirmed: true,
+    workerAuthorized: true,
+    policyAvailable: true,
+    dependenciesComplete: false,
+    activeLegalHold: false,
+    legalHoldCoversStage: false,
+  });
+  if (incomplete.allowed || incomplete.reason !== "DEPENDENCIES_INCOMPLETE") {
+    throw new Error("Auth user must not be deleted before dependent data is handled");
+  }
+});

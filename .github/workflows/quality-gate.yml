@@ -57,6 +57,10 @@ jobs:
           test -f supabase/functions/_shared/moderator_content_access_test.ts
           test -f supabase/functions/_shared/conversation_deletion_policy.ts
           test -f supabase/functions/_shared/conversation_deletion_policy_test.ts
+          test -f supabase/functions/_shared/notification_policy.ts
+          test -f supabase/functions/_shared/notification_policy_test.ts
+          test -f supabase/functions/_shared/account_closure_policy.ts
+          test -f supabase/functions/_shared/account_closure_policy_test.ts
           test -f supabase/functions/_shared/marriage_request_policy.ts
           test -f supabase/functions/_shared/marriage_request_policy_test.ts
           test -f docs/01-foundation/DECISION_LOG.md
@@ -201,6 +205,12 @@ jobs:
 
       - name: Test conversation deletion policy
         run: deno test supabase/functions/_shared/conversation_deletion_policy_test.ts
+
+      - name: Test notification privacy and channel policy
+        run: deno test supabase/functions/_shared/notification_policy_test.ts
+
+      - name: Test account closure and deletion policy
+        run: deno test supabase/functions/_shared/account_closure_policy_test.ts
 
       - name: Test marriage request policy
         run: deno test supabase/functions/_shared/marriage_request_policy_test.ts

@@ -1,0 +1,97 @@
+export type AccountClosureInput = Readonly<{
+  actorAccountId: string | null;
+  targetAccountId: string | null;
+  authUserVerified: boolean;
+  stepUpVerified: boolean;
+  accountStatus: string | null | undefined;
+  existingClosureRequestedAt: string | null;
+  now: Date;
+}>;
+
+export type AccountClosureDecision =
+  | { allowed: true; changed: boolean; requestedAt: string; effects: Readonly<{
+      disableDiscovery: true;
+      disableMarriageRequests: true;
+      disableConversationReadsAndSends: true;
+      disableMediaReadsAndNewGrants: true;
+      hideProfileImmediately: true;
+      queueIdempotentDeletion: true;
+      deleteAuthUserImmediately: false;
+      preserveMembershipCodeTombstone: true;
+    }> }
+  | { allowed: false; reason:
+      | "AUTH_NOT_VERIFIED" | "STEP_UP_REQUIRED" | "INVALID_ACCOUNT"
+      | "NOT_ACCOUNT_OWNER" | "ACCOUNT_STATE_UNAVAILABLE" | "INVALID_EXISTING_REQUEST_TIME" };
+
+/** Immediate closure effects are separate from delayed data deletion. */
+export function evaluateAccountClosureRequest(input: AccountClosureInput): AccountClosureDecision {
+  if (input.authUserVerified !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
+  if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
+  if (!input.actorAccountId || !input.targetAccountId) return { allowed: false, reason: "INVALID_ACCOUNT" };
+  if (input.actorAccountId !== input.targetAccountId) return { allowed: false, reason: "NOT_ACCOUNT_OWNER" };
+  if (!input.accountStatus || !["active", "restricted", "suspended", "closed"].includes(input.accountStatus)) {
+    return { allowed: false, reason: "ACCOUNT_STATE_UNAVAILABLE" };
+  }
+
+  let requestedAt = input.now.getTime();
+  let changed = true;
+  if (input.existingClosureRequestedAt !== null) {
+    requestedAt = Date.parse(input.existingClosureRequestedAt);
+    changed = false;
+    if (!Number.isFinite(requestedAt) || requestedAt > input.now.getTime()) {
+      return { allowed: false, reason: "INVALID_EXISTING_REQUEST_TIME" };
+    }
+  }
+
+  return {
+    allowed: true,
+    changed,
+    requestedAt: new Date(requestedAt).toISOString(),
+    effects: {
+      disableDiscovery: true,
+      disableMarriageRequests: true,
+      disableConversationReadsAndSends: true,
+      disableMediaReadsAndNewGrants: true,
+      hideProfileImmediately: true,
+      queueIdempotentDeletion: true,
+      deleteAuthUserImmediately: false,
+      preserveMembershipCodeTombstone: true,
+    },
+  };
+}
+
+export type AccountDeletionStage =
+  | "hide_and_restrict"
+  | "delete_active_profile_content"
+  | "delete_media"
+  | "remove_account_records"
+  | "delete_auth_user";
+
+export type AccountDeletionStageInput = Readonly<{
+  stage: AccountDeletionStage;
+  accountClosureConfirmed: boolean;
+  workerAuthorized: boolean;
+  policyAvailable: boolean;
+  dependenciesComplete: boolean;
+  activeLegalHold: boolean | null;
+  legalHoldCoversStage: boolean;
+}>;
+
+export type AccountDeletionStageDecision =
+  | { allowed: true; idempotent: true; authDeletionLast: true }
+  | { allowed: false; reason:
+      | "POLICY_UNAVAILABLE" | "CLOSURE_NOT_CONFIRMED" | "WORKER_NOT_AUTHORIZED"
+      | "DEPENDENCIES_INCOMPLETE" | "HOLD_STATE_UNAVAILABLE" | "LEGAL_HOLD_ACTIVE" };
+
+/** Deletion is a trusted, idempotent job; Auth deletion can only be the final stage. */
+export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): AccountDeletionStageDecision {
+  if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
+  if (input.accountClosureConfirmed !== true) return { allowed: false, reason: "CLOSURE_NOT_CONFIRMED" };
+  if (input.workerAuthorized !== true) return { allowed: false, reason: "WORKER_NOT_AUTHORIZED" };
+  if (input.activeLegalHold === null) return { allowed: false, reason: "HOLD_STATE_UNAVAILABLE" };
+  if (input.activeLegalHold && input.legalHoldCoversStage) return { allowed: false, reason: "LEGAL_HOLD_ACTIVE" };
+  if (input.stage === "delete_auth_user" && input.dependenciesComplete !== true) {
+    return { allowed: false, reason: "DEPENDENCIES_INCOMPLETE" };
+  }
+  return { allowed: true, idempotent: true, authDeletionLast: true };
+}
