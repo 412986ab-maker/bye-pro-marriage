@@ -145,11 +145,11 @@ The following are mandatory re-evaluation triggers, not a preselected outcome fo
 | Profile suspended/rejected | Discovery, profile detail, photo access and appeal workflow | Automatic deletion of profile or messages |
 | Verification expires/revoked | Age/identity-dependent features and publication | Automatic account deletion |
 | Country/feature paused | Registration, publication, discovery, requests, media and messaging according to approved feature matrix | Moving the member to another country's policy |
-| Block created | Discovery, profile detail, new interactions and photo grants | A chosen effect on existing requests/messages; D-019 remains open |
+| Block created | Discovery, profile detail, new interactions, request state, conversation reads/sends and media reads | D-019 policy selected: pending request becomes terminal `blocked`; accepted conversation is inaccessible while blocked; unblock does not restore old conversation or grants. These effects still need wiring into each route. |
 | Deletion requested | Discovery, sessions, grants, export, processors, backups and legal hold | Immediate irreversible deletion of every record |
 | Deletion completed | All primary/derived/processor copies, restore replay and membership tombstone | Claiming backup expiry before it is verified |
 
-For existing requests, conversations and messages after block, suspension, closure or country pause, use the dedicated request/conversation and safety contracts. Where D-019 or another decision remains open, the affected operation remains disabled rather than guessed.
+For block behavior, apply the approved D-019 effects in the request/conversation and safety contracts. Those effects are policy-selected but not yet integrated into discovery, request, conversation, message or media routes. Suspension, closure, country pause and appeal effects remain separately gated where no approved transition/evidence exists.
 
 ## 9. Authorization and audit requirements
 
@@ -190,7 +190,7 @@ Before schema/API implementation, test:
 3. Whether closure and deletion are distinct domain states and the Auth-user deletion sequence.
 4. Exact field/change categories requiring re-review, snapshot/version persistence and optimistic concurrency, and appeal/resubmission rules by country/category. The published-version behavior itself is selected under D-062.
 5. Appeal eligibility and resubmission rules by country and moderation category.
-6. Effects on existing requests, conversations, messages, media grants and notifications after block/suspension/country pause (including D-019).
+6. Effects of suspension, closure and country pause on existing requests, conversations, messages, media grants and notifications; cross-domain implementation of the already selected D-019 block effects.
 7. Membership-code tombstone and personal-link retention after account deletion.
 8. Exact data deletion completion evidence across processors, caches, backups and restore.
 9. Country-specific retention, legal holds, notices and member rights timelines.

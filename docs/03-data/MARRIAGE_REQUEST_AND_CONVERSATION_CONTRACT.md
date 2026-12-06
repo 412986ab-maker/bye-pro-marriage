@@ -202,7 +202,7 @@ Documentation completion is not feature completion or production approval.
 
 Apply `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` to report intake, bilateral block enforcement, restriction gates, case-scoped moderation and appeals.
 
-Every request, acceptance, decline, withdrawal, conversation read and message send must re-check current block and restriction state on the server. A block immediately suppresses future discovery and denies new interactions; the effect on already-pending/accepted requests and existing conversations/messages remains open under D-019. A report is not proof and does not automatically change request or conversation state. No moderator receives routine message access by virtue of a report.
+Every request, acceptance, decline, withdrawal, conversation read and message send must re-check current block and restriction state on the server. D-019's effect on existing resources is selected: pending requests become terminal `blocked`; accepted conversations and their messages become inaccessible while the block is active; unblock does not restore the old conversation or media grants, and a new request/fresh acceptance is required. The remaining gap is integration of those checks and transitions in the future transactional routes. A report is not proof and does not automatically change request or conversation state. No moderator receives routine message access by virtue of a report.
 
 
 ## 12. Independent photo consent

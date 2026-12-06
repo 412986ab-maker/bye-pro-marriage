@@ -20,13 +20,13 @@ No member rows, credentials, private profile values or hosted configuration were
 
 **Resolution:** Keep D-067 only in the geography/schema migration cluster; keep D-021 and D-034 in the photo/private-field cluster. This is classification cleanup only and does not close any decision.
 
-### F-002 — D-019 remains the shared cross-domain blocker
+### F-002 — D-019 is the shared cross-domain implementation blocker
 
-**Finding:** The contracts consistently distinguish the immediate block rule for future discovery/new interactions from the unresolved treatment of existing requests, conversations, messages and grants. The request, safety, privacy and account-lifecycle documents all defer existing-resource semantics to D-019.
+**Finding:** D-019's product behavior is selected consistently: bilateral suppression; terminal `blocked` state for pending requests; existing conversation/message reads and sends denied while blocked; media reads denied; and no restoration of old conversation or media grants after unblock. The repository currently implements private block storage and own-block management, but discovery, request, conversation, message, media and notification/deep-link paths do not yet consume the bilateral predicate or terminalize pending requests.
 
-**Risk:** Implementing any one domain in isolation could produce inconsistent behavior (for example, a block denying message sends while a notification or signed media URL still exposes a resource).
+**Risk:** Implementing one domain in isolation could violate the selected behavior (for example, a block may deny message sends while a notification, stale cursor, cached profile or signed media URL still exposes a resource).
 
-**Required closure evidence:** One approved transition/effect matrix covering pending and accepted requests, existing conversations/messages, attachments, photo grants, notifications/deep links, account restriction/suspension/closure/deletion, unblock, legal hold and appeal. Include authorization re-check and residual signed-URL behavior. No default is inferred here.
+**Required closure evidence:** Wire the approved D-019 matrix into every future/current member-facing path and prove request terminalization, conversation/message denial, media revocation at read time, notification/deep-link re-authorization, cursor/cache invalidation, unblock non-restoration, and signed-URL residual behavior. Retention/legal-hold handling remains separate under D-020/D-039. The product behavior itself is no longer an open question.
 
 ### F-003 — Retention is consistently cross-cutting but has no approved schedule
 
@@ -116,3 +116,8 @@ The subsequent product-owner approval and the later selected-policy sections of 
 ## 9. D-062 approved policy binding — 2026-12-06
 
 The last approved published snapshot remains visible during review of a replacement edit; the pending edit is private. The owner can hide the publication, and an authorized safety/legal decision can suppress it. This closes the D-062 product visibility question. It does not authorize the snapshot/version fields, reviewer queue, publication endpoint, discovery surface or profile-version telemetry. Those require individual field records, retention/deletion approval, country readiness, API/ERD reconciliation, concurrency and rollback evidence.
+
+
+## 10. D-019 block implementation binding — 2026-12-06
+
+The selected D-019 behavior is no longer an open product decision. The current implementation includes a private active-edge table, narrow authenticated own-block RPCs and an owner-only management surface. The bilateral block predicate is available in the private schema but is not yet consumed by all dependent member routes. The next implementation gate is transactional integration and negative tests across discovery, request create/transition, conversation read/send, message/attachment reads, media grants, notification/deep-link resolution and cursor/session/cache invalidation. No block action deletes content or evidence; D-020/D-039 govern deletion and retention separately.

@@ -117,7 +117,7 @@ A member may block another member through a server-authorized action. The backen
 
 Unblocking is an explicit action by the blocker. It must not silently restore previous photo grants, reopen terminal requests or automatically re-establish consent.
 
-**Open interaction-history decisions:** the effect of a new block on already-pending marriage requests, accepted requests, existing conversations, message history, attachments and legal/safety evidence is governed by D-019 and must be decided before implementation. Until then, no implementation may infer that blocking deletes history, terminates every existing conversation, or preserves all access. The minimum invariant remains: the block immediately prevents new discovery and new interaction, and sensitive operations re-check current policy.
+**Selected D-019 interaction-history behavior:** a pending request between the pair transitions to terminal `blocked` through a trusted workflow; it is not marked declined and cannot resume. An accepted conversation becomes inaccessible to both members while the block is active; unblocking does not restore it, prior photo grants or queued actions, and a new request plus fresh mutual acceptance is required for a new conversation. A block does not itself delete messages or evidence. These behaviors are policy-approved; the remaining work is transactional persistence and enforcement in every request/conversation/message/media/notification read path. Retention and case-evidence handling remain governed by D-020/D-039 and country-specific gates.
 
 ## 7. Protective restrictions and enforcement ladder
 
@@ -233,13 +233,13 @@ No numeric rate threshold, review SLA, retention period, appeal deadline, staffi
 
 ## 14. Implementation boundary and completion rule
 
-Repository inspection for this branch confirms that the current API implements authenticated account and private own-profile operations only. There is no report intake, block mutation, moderator case workflow, evidence service, appeal route or restriction enforcement in the current API implementation/OpenAPI.
+Repository inspection for this branch confirms authenticated account/private-profile operations and a member-owned block service (`GET/POST/DELETE /me/blocks`) backed by private RPCs. Raw block-table UUID rows are not directly accessible to member clients. There is still no report intake, moderator case workflow, evidence service, appeal route or cross-domain discovery/request/conversation/media enforcement in the current API implementation/OpenAPI.
 
 Until the remaining report/moderation decisions and operational evidence above are satisfied:
 - do not add report/case/evidence/moderation tables or migrations;
 - do not add report, appeal or moderator endpoints;
 - do not collect report evidence or enable member-facing report/moderation workflows;
-- block behavior under D-019 is a separately selected member-safety feature and may be implemented independently with owner-only block rows, bilateral checks and no broad content access;
+- D-019 owner-only block storage and self-management are present on the Phase 2 branch. Do not claim full bilateral enforcement until discovery, profile detail, requests, conversations, messages, photo reads, notification/deep-link resolution and stale-session paths all consume both block directions;
 - do not grant owner/moderator access to private content;
 - do not enable AI processing of reports or identity evidence;
 - do not claim operational moderation coverage or emergency response.
@@ -289,3 +289,8 @@ There is no routine browsing of private messages, photos or identity evidence. E
 Do not deploy hidden device fingerprinting or continuous location tracking. Use only minimized event-linked security signals needed to detect abuse. Shared IP/device, VPN, travel, accessibility tooling, report count or an AI score is never sufficient alone for a consequential penalty. Risk indicators are advisory, must be tested for false positives/bias, and any consequential restriction requires human review and an appeal path.
 
 These decisions do not authorize report intake, telemetry, evidence collection, moderator tools or scoring until country/legal, staffing, audit, retention and implementation gates pass.
+
+
+## D-019 implementation status reconciliation — 2026-12-06
+
+D-019 is resolved at product-policy level. Its active-block behavior is bilateral: discovery/new requests/new interactions are denied; pending requests become terminal `blocked`; accepted conversations are inaccessible while blocked; unblock never restores old conversations or photo grants. The branch implements private block storage, own-list/create/remove RPCs and account management for own outgoing blocks. It does not yet connect the bilateral predicate or terminal transition to discovery, request, conversation, message, media, notification or deep-link operations. These cross-domain paths remain unavailable until each has trusted persistence, current-state checks and negative integration tests. No report/evidence/moderation collection is authorized by D-019 alone.
