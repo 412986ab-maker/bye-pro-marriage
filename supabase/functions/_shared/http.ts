@@ -39,7 +39,7 @@ export function buildCorsHeaders(
 
   // Do not keep the SDK's default wildcard. Browser access is exact-origin only.
   headers.delete("Access-Control-Allow-Origin");
-  headers.set("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   headers.set(
     "Access-Control-Allow-Headers",
     "authorization, x-client-info, apikey, content-type",
