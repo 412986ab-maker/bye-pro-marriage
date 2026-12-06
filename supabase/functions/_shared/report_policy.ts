@@ -34,6 +34,9 @@ export type ReportSubmissionInput = Readonly<{
   moderationCoverageReady: boolean;
   rateControlAvailable: boolean;
   rateAllowed: boolean;
+  /** Dedicated priority lane; it must be independently configured and rate-controlled. */
+  urgentRateControlAvailable: boolean | null | undefined;
+  urgentRateAllowed: boolean | null | undefined;
 }>;
 
 export type ReportSubmissionDecision =
@@ -55,6 +58,8 @@ export type ReportSubmissionDecision =
         | "MODERATION_COVERAGE_UNAVAILABLE"
         | "RATE_CONTROL_UNAVAILABLE"
         | "RATE_LIMITED"
+        | "URGENT_RATE_CONTROL_UNAVAILABLE"
+        | "URGENT_RATE_LIMITED"
         | "NARRATIVE_TOO_LONG"
         | "INVALID_NARRATIVE_LENGTH"
         | "ATTACHMENTS_NOT_SUPPORTED";
@@ -96,7 +101,14 @@ export function evaluateReportSubmission(input: ReportSubmissionInput): ReportSu
       return { allowed: false, reason: "NARRATIVE_TOO_LONG" };
     }
   }
-  if (input.rateAllowed !== true && input.category !== "urgent_safety_concern") {
+  if (input.category === "urgent_safety_concern") {
+    if (input.urgentRateControlAvailable !== true) {
+      return { allowed: false, reason: "URGENT_RATE_CONTROL_UNAVAILABLE" };
+    }
+    if (input.urgentRateAllowed !== true) {
+      return { allowed: false, reason: "URGENT_RATE_LIMITED" };
+    }
+  } else if (input.rateAllowed !== true) {
     return { allowed: false, reason: "RATE_LIMITED" };
   }
 

@@ -37,6 +37,7 @@ Deno.test("closure requires owner identity, verified auth and step-up", () => {
     [{ stepUpVerified: false }, "STEP_UP_REQUIRED"],
     [{ actorAccountId: "member-b" }, "NOT_ACCOUNT_OWNER"],
     [{ accountStatus: null }, "ACCOUNT_STATE_UNAVAILABLE"],
+    [{ now: new Date(Number.NaN) }, "CURRENT_TIME_INVALID"],
     [{ accountStatus: "closed" }, "CLOSED_ACCOUNT_REQUEST_MISSING"],
   ] as const;
   for (const [override, expected] of cases) {
@@ -133,4 +134,33 @@ Deno.test("every deletion stage requires all earlier stages to be complete", () 
     throw new Error("Out-of-order deletion failed for an unexpected reason");
   }
   if (outOfOrder.allowed) throw new Error("Media deletion was allowed before active profile content deletion");
+});
+
+
+Deno.test("a legal hold never delays immediate account hiding and interaction shutdown", () => {
+  const result = evaluateAccountDeletionStage({
+    stage: "hide_and_restrict",
+    accountClosureConfirmed: true,
+    workerAuthorized: true,
+    policyAvailable: true,
+    completedStages: [],
+    dependenciesComplete: false,
+    activeLegalHold: true,
+    legalHoldCoversStage: true,
+  });
+  if (!result.allowed) {
+    throw new Error(`Immediate closure must proceed while held data is preserved: ${result.reason}`);
+  }
+
+  const unknownHold = evaluateAccountDeletionStage({
+    stage: "hide_and_restrict",
+    accountClosureConfirmed: true,
+    workerAuthorized: true,
+    policyAvailable: true,
+    completedStages: [],
+    dependenciesComplete: false,
+    activeLegalHold: null,
+    legalHoldCoversStage: undefined,
+  });
+  if (!unknownHold.allowed) throw new Error("Unknown hold state cannot prevent non-destructive access shutdown");
 });

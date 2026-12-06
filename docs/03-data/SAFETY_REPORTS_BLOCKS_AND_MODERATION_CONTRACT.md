@@ -279,6 +279,8 @@ The initial report taxonomy is: impersonation/identity misuse; suspected underag
 
 No universal appeal deadline or emergency response SLA is invented. Before activation, document country-specific duties, staffed language coverage, escalation coverage, evidence schedule and appeal operations.
 
+Urgent safety reports use a separately configured priority rate-control lane. They are not subject to the ordinary report bucket, but they are never exempt from anti-abuse controls. If the urgent lane is unavailable or exhausted, the submission must fail closed with a safe escalation path; the ordinary limiter must not be silently bypassed.
+
 ### Exceptional moderator access (D-022)
 There is no routine browsing of private messages, photos or identity evidence. Exceptional access must be tied to an assigned case and exact resource, a specific purpose, minimum fields, step-up authentication and approval by two authorized people. Access expires at the end of a session and no later than 30 minutes after grant. Every view/export is audited and independently reviewable. Emergency access remains narrowly scoped and receives mandatory post-event review; it does not bypass retention or country rules.
 

@@ -20,7 +20,7 @@ export type AccountClosureDecision =
       preserveMembershipCodeTombstone: true;
     }> }
   | { allowed: false; reason:
-      | "AUTH_NOT_VERIFIED" | "STEP_UP_REQUIRED" | "INVALID_ACCOUNT"
+      | "AUTH_NOT_VERIFIED" | "STEP_UP_REQUIRED" | "INVALID_ACCOUNT" | "CURRENT_TIME_INVALID"
       | "NOT_ACCOUNT_OWNER" | "ACCOUNT_STATE_UNAVAILABLE" | "INVALID_EXISTING_REQUEST_TIME"
       | "CLOSED_ACCOUNT_REQUEST_MISSING" };
 
@@ -30,6 +30,7 @@ export function evaluateAccountClosureRequest(input: AccountClosureInput): Accou
   if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
   if (!input.actorAccountId || !input.targetAccountId) return { allowed: false, reason: "INVALID_ACCOUNT" };
   if (input.actorAccountId !== input.targetAccountId) return { allowed: false, reason: "NOT_ACCOUNT_OWNER" };
+  if (!Number.isFinite(input.now.getTime())) return { allowed: false, reason: "CURRENT_TIME_INVALID" };
   if (!input.accountStatus || !["active", "restricted", "suspended", "closed"].includes(input.accountStatus)) {
     return { allowed: false, reason: "ACCOUNT_STATE_UNAVAILABLE" };
   }
@@ -123,15 +124,19 @@ export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): 
   if (requiredStages.some((required) => !completedStages.includes(required))) {
     return { allowed: false, reason: "STAGE_DEPENDENCIES_INCOMPLETE" };
   }
-  if (input.activeLegalHold !== true && input.activeLegalHold !== false) {
-    return { allowed: false, reason: "HOLD_STATE_UNAVAILABLE" };
-  }
-  if (input.activeLegalHold === true) {
-    if (input.legalHoldCoversStage === true) {
-      return { allowed: false, reason: "LEGAL_HOLD_ACTIVE" };
+  // The first stage only disables access and hides the member immediately.
+  // Legal holds constrain data destruction, never the access-shutdown action.
+  if (input.stage !== "hide_and_restrict") {
+    if (input.activeLegalHold !== true && input.activeLegalHold !== false) {
+      return { allowed: false, reason: "HOLD_STATE_UNAVAILABLE" };
     }
-    if (input.legalHoldCoversStage !== false) {
-      return { allowed: false, reason: "HOLD_SCOPE_UNAVAILABLE" };
+    if (input.activeLegalHold === true) {
+      if (input.legalHoldCoversStage === true) {
+        return { allowed: false, reason: "LEGAL_HOLD_ACTIVE" };
+      }
+      if (input.legalHoldCoversStage !== false) {
+        return { allowed: false, reason: "HOLD_SCOPE_UNAVAILABLE" };
+      }
     }
   }
   if (input.stage === "delete_auth_user" && input.dependenciesComplete !== true) {

@@ -13,6 +13,8 @@ const base = {
   moderationCoverageReady: true,
   rateControlAvailable: true,
   rateAllowed: true,
+  urgentRateControlAvailable: true,
+  urgentRateAllowed: true,
 };
 
 Deno.test("valid report is an allegation receipt and never an automatic sanction", () => {
@@ -62,14 +64,35 @@ Deno.test("report intake fails closed without policy, staffed coverage or rate-c
   }
 });
 
-Deno.test("urgent safety reports are not blocked by an ordinary rate decision", () => {
+Deno.test("urgent safety reports use a dedicated priority lane instead of bypassing rate control", () => {
   const result = evaluateReportSubmission({
     ...base,
     category: "urgent_safety_concern",
     rateAllowed: false,
+    urgentRateControlAvailable: true,
+    urgentRateAllowed: true,
   });
   if (!result.allowed || result.automatedSanction) {
-    throw new Error("Urgent safety report should reach review without an automatic sanction");
+    throw new Error("An urgent report with available priority capacity should reach human review");
+  }
+});
+
+Deno.test("urgent safety lane fails closed when its independent rate control is missing or exhausted", () => {
+  const cases = [
+    [{ urgentRateControlAvailable: false }, "URGENT_RATE_CONTROL_UNAVAILABLE"],
+    [{ urgentRateControlAvailable: null }, "URGENT_RATE_CONTROL_UNAVAILABLE"],
+    [{ urgentRateControlAvailable: undefined }, "URGENT_RATE_CONTROL_UNAVAILABLE"],
+    [{ urgentRateAllowed: false }, "URGENT_RATE_LIMITED"],
+    [{ urgentRateAllowed: null }, "URGENT_RATE_LIMITED"],
+    [{ urgentRateAllowed: undefined }, "URGENT_RATE_LIMITED"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const result = evaluateReportSubmission({
+      ...base, category: "urgent_safety_concern", ...override,
+    });
+    if (result.allowed || result.reason !== expected) {
+      throw new Error(`Expected ${expected}: ${JSON.stringify(result)}`);
+    }
   }
 });
 

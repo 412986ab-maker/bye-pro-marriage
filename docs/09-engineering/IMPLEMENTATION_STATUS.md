@@ -601,3 +601,11 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Database replay applied the branch's nine migrations from an empty local database; pgTAP passed 67 assertions including direct authenticated UPDATE denial and closed-account profile/membership reads; the candidate migration rollback/reapply rehearsal passed; authenticated API integration passed; local Supabase stopped successfully.
 - This evidence applies to the named commit only. Any later commit requires its own CI result. Hosted Supabase Preview remains unchanged.
 - Phase 2 is not complete: the DB-backed request, chat, report, media-grant, audit, notification-outbox and deletion-worker domains remain unimplemented.
+
+
+## Urgent-report rate lane and closure/legal-hold separation — 2026-12-06
+
+- Replaced the unrestricted urgent-report rate bypass with a separately configured priority rate lane. Ordinary report limits do not block the urgent lane, but the urgent lane itself must be available and explicitly allow the submission; missing, unknown or exhausted priority state fails closed.
+- Ensured a scoped legal hold cannot block the first, non-destructive account-closure stage. Account hiding and interaction shutdown proceed immediately; holds apply only to the relevant destructive data stage.
+- Added fail-closed input validation for an invalid closure clock and tests for the new urgent and legal-hold boundaries.
+- Updated the owning safety and account-lifecycle contracts. No report endpoint, rate-limit store, deletion worker, schema change or hosted configuration has been activated.
