@@ -220,7 +220,7 @@ The following remain blockers:
 2. Moderator staffing, operating hours, language coverage, training, escalation and independent review capacity.
 3. Report evidence types, attachment limits, scanning provider, storage location and access model.
 4. Retention/deletion/legal-hold periods for report metadata, evidence, moderator notes and audit events by country.
-5. Block effects on pending/accepted requests, existing conversations, messages, attachments and historic photo grants (D-019).
+5. D-019 block effects are selected in the linked marriage-request contract; the remaining work is implementing and testing the block state and enforcing it across each member-facing domain.
 6. Restriction/severity matrix, authority, durations, review/expiry behavior and second-review requirements.
 7. Reporter receipt/status and reported-member notice policy.
 8. Appeals eligibility, reviewer separation, correction route and country-specific timelines.
@@ -235,10 +235,11 @@ No numeric rate threshold, review SLA, retention period, appeal deadline, staffi
 
 Repository inspection for this branch confirms that the current API implements authenticated account and private own-profile operations only. There is no report intake, block mutation, moderator case workflow, evidence service, appeal route or restriction enforcement in the current API implementation/OpenAPI.
 
-Until the decisions above are approved and reconciled:
-- do not add report/block/moderation tables or migrations;
-- do not add report, block, appeal or moderator endpoints;
-- do not add member-facing report/block UI or collect evidence;
+Until the remaining report/moderation decisions and operational evidence above are satisfied:
+- do not add report/case/evidence/moderation tables or migrations;
+- do not add report, appeal or moderator endpoints;
+- do not collect report evidence or enable member-facing report/moderation workflows;
+- block behavior under D-019 is a separately selected member-safety feature and may be implemented independently with owner-only block rows, bilateral checks and no broad content access;
 - do not grant owner/moderator access to private content;
 - do not enable AI processing of reports or identity evidence;
 - do not claim operational moderation coverage or emergency response.
