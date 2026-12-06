@@ -21,16 +21,16 @@ Deno.test("in-app notifications remain primary and push is disabled without prov
 
 Deno.test("push requires user opt-in, approved available provider and a registered device", () => {
   const cases = [
-    [{ inAppEnabled: false }, false, false],
-    [{ pushEnabled: false }, true, false],
+    [{ inAppEnabled: false, providerApproved: true }, false, true],
+    [{ pushEnabled: false, providerApproved: true }, true, false],
     [{ providerApproved: false }, true, false],
-    [{ providerAvailable: false }, true, false],
-    [{ deviceTokenRegistered: false }, true, false],
+    [{ providerAvailable: false, providerApproved: true }, true, false],
+    [{ deviceTokenRegistered: false, providerApproved: true }, true, false],
   ] as const;
   for (const [override, inApp, push] of cases) {
     const result = resolveNotificationChannels({ ...base, ...override });
     if (result.inApp !== inApp || result.push !== push) {
-      throw new Error("Notification channel gate did not enforce opt-in/provider readiness");
+      throw new Error("Notification channel gate did not enforce independent opt-in/provider readiness");
     }
   }
   const enabled = resolveNotificationChannels({ ...base, providerApproved: true });

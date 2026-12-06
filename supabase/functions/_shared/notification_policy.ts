@@ -23,12 +23,11 @@ export type NotificationChannels = Readonly<{
 /** In-app is the primary channel; push is strictly opt-in and provider-gated. */
 export function resolveNotificationChannels(input: NotificationChannelInput): NotificationChannels {
   const inApp = input.inAppEnabled === true;
-  if (!inApp) return { inApp: false, push: false, pushReason: "USER_DISABLED" };
-  if (input.pushEnabled !== true) return { inApp: true, push: false, pushReason: "USER_DISABLED" };
-  if (input.providerApproved !== true) return { inApp: true, push: false, pushReason: "PROVIDER_NOT_APPROVED" };
-  if (input.providerAvailable !== true) return { inApp: true, push: false, pushReason: "PROVIDER_UNAVAILABLE" };
-  if (input.deviceTokenRegistered !== true) return { inApp: true, push: false, pushReason: "DEVICE_NOT_REGISTERED" };
-  return { inApp: true, push: true };
+  if (input.pushEnabled !== true) return { inApp, push: false, pushReason: "USER_DISABLED" };
+  if (input.providerApproved !== true) return { inApp, push: false, pushReason: "PROVIDER_NOT_APPROVED" };
+  if (input.providerAvailable !== true) return { inApp, push: false, pushReason: "PROVIDER_UNAVAILABLE" };
+  if (input.deviceTokenRegistered !== true) return { inApp, push: false, pushReason: "DEVICE_NOT_REGISTERED" };
+  return { inApp, push: true };
 }
 
 export type SafePushInput = Readonly<{
