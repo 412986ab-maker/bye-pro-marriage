@@ -5,13 +5,13 @@ export type BlockPolicyInput = Readonly<{
   action: BlockCommand;
   authUserVerified: boolean;
   actorAccountStatus: string | null | undefined;
-  pairIsBlocked: boolean | null;
+  actorHasOutgoingBlock: boolean | null;
   existingBlock: Readonly<{ blockerId: string; blockedId: string }> | null;
   policyAvailable: boolean;
 }>;
 
 export type BlockPolicyDecision =
-  | { allowed: true; changed: boolean; pairIsBlocked: boolean; effects: Readonly<{
+  | { allowed: true; changed: boolean; actorHasOutgoingBlock: boolean; effects: Readonly<{
       denyDiscovery: boolean;
       denyNewRequests: boolean;
       denyConversationReadsAndSends: boolean;
@@ -51,24 +51,24 @@ export function evaluateBlockCommand(input: BlockPolicyInput): BlockPolicyDecisi
   if (input.actorAccountStatus === "closed" || !["active", "restricted", "suspended"].includes(input.actorAccountStatus)) {
     return { allowed: false, reason: "ACCOUNT_CLOSED" };
   }
-  if (typeof input.pairIsBlocked !== "boolean") {
+  if (typeof input.actorHasOutgoingBlock !== "boolean") {
     return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
   }
 
   if (input.action === "block") {
     return {
       allowed: true,
-      changed: !input.pairIsBlocked,
-      pairIsBlocked: true,
+      changed: !input.actorHasOutgoingBlock,
+      actorHasOutgoingBlock: true,
       effects: BLOCK_EFFECTS,
     };
   }
 
-  if (!input.pairIsBlocked) {
+  if (!input.actorHasOutgoingBlock) {
     return {
       allowed: true,
       changed: false,
-      pairIsBlocked: false,
+      actorHasOutgoingBlock: false,
       effects: BLOCK_EFFECTS,
     };
   }
@@ -84,7 +84,7 @@ export function evaluateBlockCommand(input: BlockPolicyInput): BlockPolicyDecisi
   return {
     allowed: true,
     changed: true,
-    pairIsBlocked: false,
+    actorHasOutgoingBlock: false,
     effects: BLOCK_EFFECTS,
   };
 }
