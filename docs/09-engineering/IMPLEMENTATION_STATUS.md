@@ -630,3 +630,14 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Supabase security/performance/health advisors now report only one warning: Auth leaked-password protection is disabled. The two prior exposed SECURITY DEFINER warnings are gone.
 - The repository migration and rollback filenames are aligned with Preview's exact migration version. The quality gate now checks both migrations and rehearses rollback/reapply of both; the latest CI result must still be verified before declaring the repository chain green.
 - No production database or Auth settings were changed.
+
+
+## Member block storage/API implementation increment — 2026-12-06
+
+- Added `public.member_blocks` as an active-state-only, unilateral edge table with pair primary key, no-self constraint, owner-only RLS, server-generated timestamp and no client UPDATE permission.
+- Added authenticated `GET /me/blocks`, `POST /me/blocks` and `DELETE /me/blocks/{target_account_id}` routes to api-v1. A member can list/remove only their own outgoing block; a member cannot inspect or remove another member's outgoing block.
+- Restricted/suspended members retain block/unblock as a self-protection action. Closed/unknown accounts are denied; unverified email is denied for block mutations; self-block and malformed targets are rejected; unknown target IDs receive a generic response.
+- Added local integration coverage for create/idempotency/list, reverse block, one-sided unblock, no-op unblock, self-block rejection, malformed targets and block access while the actor is restricted.
+- Added pgTAP checks for grants, RLS isolation, member-to-member privacy, no self-block, closed-account denial and the lookup index; expanded the down/up migration rehearsal to include the block migration.
+- Block record storage and own-block management are implemented in source; discovery/request/conversation/media enforcement is not yet wired because those member-facing routes are not yet implemented. The block policy helper defines the required bilateral effects; each future interaction route must query both directions before granting access.
+- Migration `20261206154000_member_blocks.sql` is local to the Phase 2 branch and has not yet been applied to Preview. No production database or deployment was changed.
