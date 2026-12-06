@@ -61,6 +61,24 @@ Deno.test("only the assigned stepped-up reviewer can approve the exact pending r
     if (denied.allowed || denied.reason !== expected) throw new Error(`Expected ${expected}: ${JSON.stringify(denied)}`);
   }
 });
+Deno.test("publication policy fails closed when snapshot state is missing or malformed", () => {
+  const cases = [
+    [{ currentlyVisiblePublishedSnapshotId: undefined }, "INVALID_REVISION"],
+    [{ currentlyVisiblePublishedSnapshotId: "" }, "INVALID_REVISION"],
+    [{ currentlyVisiblePublishedSnapshotId: " published-v1 " }, "INVALID_REVISION"],
+    [{ pendingRevisionId: undefined }, "INVALID_REVISION"],
+    [{ pendingRevisionId: " " }, "INVALID_REVISION"],
+    [{ approvedUnpublishedRevisionId: undefined }, "INVALID_REVISION"],
+    [{ approvedUnpublishedRevisionId: " approved-v2 " }, "INVALID_REVISION"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const result = evaluateProfilePublication({ ...base, ...override });
+    if (result.allowed || result.reason !== expected) {
+      throw new Error("Missing/malformed revision state must fail closed: " + JSON.stringify(result));
+    }
+  }
+});
+
 Deno.test("review approval preserves an owner-hidden profile; only explicit owner publication makes it visible again", () => {
   const ownerHidden = evaluateProfilePublication({
     ...base,

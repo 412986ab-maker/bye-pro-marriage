@@ -30,6 +30,11 @@ export type ProfilePublicationInput = Readonly<{
   reviewedRevisionId: string | null;
 }>;
 
+function isNullOrCleanSnapshotId(value: unknown): value is string | null {
+  return value === null ||
+    (typeof value === "string" && value.length > 0 && value.trim() === value);
+}
+
 export type ProfilePublicationDecision =
   | {
       allowed: true;
@@ -63,6 +68,11 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
       typeof input.ownerAccountId !== "string" || !input.ownerAccountId.trim() ||
       input.ownerAccountId !== input.ownerAccountId.trim()) {
     return { allowed: false, reason: "INVALID_PROFILE_OWNER" };
+  }
+  if (!isNullOrCleanSnapshotId(input.currentlyVisiblePublishedSnapshotId) ||
+      !isNullOrCleanSnapshotId(input.pendingRevisionId) ||
+      !isNullOrCleanSnapshotId(input.approvedUnpublishedRevisionId)) {
+    return { allowed: false, reason: "INVALID_REVISION" };
   }
 
   // Owner hiding is immediate and non-destructive; it does not depend on the hold lookup.
