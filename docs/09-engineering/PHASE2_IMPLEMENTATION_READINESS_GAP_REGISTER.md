@@ -202,7 +202,12 @@ GitHub Actions run [47569961527](https://github.com/412986ab-maker/bye-pro-marri
 
 - Added `scripts/validate_phase2_decision_matrix.py` and wired it into the repository quality gate. The validator checks that every open decision-log ID is represented in the closure matrix, that matrix references exist in the decision log, and that duplicate decision-log IDs are rejected.
 - The validator passed in GitHub Actions run 47572125711 (commit `fac47048a44068bff4898d2bf793433559723db0`); all five jobs in that run completed successfully. This is documentation-consistency evidence, not a decision approval.
-- Added D-070 as an explicitly open product-owner decision: select the first launch country and bounded initial feature/cohort scope. Country selection starts a country-specific assessment; it does not approve the country or enable service.
-- The closure matrix now includes D-070. No country has been inferred or marked ready, and no legal/age/provider/retention rule has been invented.
-- The open-decision inventory is now 18 items (D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067, D-069 and D-070).
+- D-070 was subsequently resolved by the product owner on 2026-12-06: basic registration is open across all Arab countries from the initial release; nationality and residence remain separate; no single launch country or blanket signup gate applies. Local evidence gates only the affected feature/data flow.
+- The closure matrix marks D-070 resolved. Country feature readiness is assessed independently; no country is treated as legally approved for every feature.
+- The remaining open decision inventory is 17 items (D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067 and D-069).
 - No schema, API, UI, provider, telemetry, notification permission, data collection, hosted Supabase configuration or migration was changed. No APK was packaged; no PR, merge or deployment occurred.
+
+
+## 23. D-070 geographic registration decision reconciliation — 2026-12-06
+
+D-070 is closed in the decision log and decision-closure matrix. Basic account registration must be available across all Arab countries from the first release. Nationality is a registration field; residence, if required, is separate. There is no single first-launch country and no blanket signup restriction by nationality or country. Local legal, age, identity, privacy and safety readiness remains feature/data-flow specific: a member may hold a private account/draft while publication, discovery, requests, conversations or a particular data-processing feature stays disabled until its own gate passes. A country-specific registration restriction requires a documented rule that explicitly applies to registration, not a generalized feature-readiness status.
