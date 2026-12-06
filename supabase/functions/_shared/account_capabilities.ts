@@ -70,6 +70,7 @@ export function resolveAccountCapabilities(
         status: "suspended",
         canReadOwnAccount: true,
         canReadOwnProfile: true,
+        canManageOwnBlocks: true,
         canUpdateOwnProfile: false,
         canDiscoverMembers: false,
         canCreateMarriageRequests: false,
