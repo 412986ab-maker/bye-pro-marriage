@@ -307,6 +307,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
       targetAccountId = targetCode.account_id;
     }
 
+    if (!targetAccountId) {
+      return errorResponse(400, "INVALID_TARGET_ACCOUNT", "A valid target account is required.", requestId, cors);
+    }
     if (targetAccountId === accountId.toLowerCase()) {
       return errorResponse(400, "INVALID_TARGET_ACCOUNT", "You cannot block your own account.", requestId, cors);
     }
