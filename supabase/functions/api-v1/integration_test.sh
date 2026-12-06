@@ -133,7 +133,7 @@ profile_status="$(
     -H "Authorization: Bearer $access_token"
 )"
 test "$profile_status" = "200"
-jq -e '.data.profile.visibility == "private" and .data.profile.profile_status == "draft"' "$body_file" >/dev/null
+jq -e '.data.profile.profile_status == "draft" and (has("country_code") | not) and (has("city_name") | not) and (has("visibility") | not)' "$body_file" >/dev/null
 
 update_status="$(
   curl --silent --show-error \
@@ -141,10 +141,10 @@ update_status="$(
     -H "apikey: $PUBLISHABLE_KEY" \
     -H "Authorization: Bearer $access_token" \
     -H "Content-Type: application/json" \
-    --data '{"display_name":"Member Test","country_code":"ly","city_name":"Tripoli","visibility":"members"}'
+    --data '{"display_name":"Member Test"}'
 )"
 test "$update_status" = "200"
-jq -e '.data.profile.display_name == "Member Test" and .data.profile.country_code == "LY" and .data.profile.city_name == "Tripoli" and .data.profile.visibility == "members" and .data.profile.profile_status == "draft"' "$body_file" >/dev/null
+jq -e '.data.profile.display_name == "Member Test" and .data.profile.profile_status == "draft" and (has("country_code") | not) and (has("city_name") | not) and (has("visibility") | not)' "$body_file" >/dev/null
 
 invalid_profile_status="$(
   curl --silent --show-error \
@@ -157,27 +157,19 @@ invalid_profile_status="$(
 test "$invalid_profile_status" = "400"
 jq -e '.error.code == "INVALID_PROFILE_FIELDS" and (has("data") | not)' "$body_file" >/dev/null
 
-city_without_country_status="$(
-  curl --silent --show-error \
-    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
-    -H "apikey: $PUBLISHABLE_KEY" \
-    -H "Authorization: Bearer $access_token" \
-    -H "Content-Type: application/json" \
-    --data '{"country_code":null,"city_name":"Tripoli"}'
-)"
-test "$city_without_country_status" = "400"
-jq -e '.error.code == "COUNTRY_REQUIRED"' "$body_file" >/dev/null
-
-country_removal_status="$(
-  curl --silent --show-error \
-    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
-    -H "apikey: $PUBLISHABLE_KEY" \
-    -H "Authorization: Bearer $access_token" \
-    -H "Content-Type: application/json" \
-    --data '{"country_code":null}'
-)"
-test "$country_removal_status" = "400"
-jq -e '.error.code == "CITY_MUST_BE_CLEARED"' "$body_file" >/dev/null
+# Free-form geography and a global visibility switch are rejected.
+for legacy_payload in '{"country_code":"LY"}' '{"city_name":"Tripoli"}' '{"visibility":"members"}'; do
+  legacy_status="$(
+    curl --silent --show-error \
+      -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+      -H "apikey: $PUBLISHABLE_KEY" \
+      -H "Authorization: Bearer $access_token" \
+      -H "Content-Type: application/json" \
+      --data "$legacy_payload"
+  )"
+  test "$legacy_status" = "400"
+  jq -e '.error.code == "INVALID_PROFILE_FIELDS" and (has("data") | not)' "$body_file" >/dev/null
+done
 
 # A second authenticated member must not read or update the first member's row,
 # even when calling PostgREST directly instead of the application API.

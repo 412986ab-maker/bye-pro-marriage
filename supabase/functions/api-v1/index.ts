@@ -20,10 +20,7 @@ type AccountRow = { account_status: string; created_at: string };
 type MembershipCodeRow = { code: string };
 type ProfileRow = {
   display_name: string | null;
-  country_code: string | null;
-  city_name: string | null;
   profile_status: string;
-  visibility: string;
   updated_at: string;
 };
 
@@ -67,7 +64,7 @@ async function loadMembershipCode(supabase: UserScopedSupabase, accountId: strin
 
 async function loadProfile(supabase: UserScopedSupabase, accountId: string) {
   const { data, error } = await supabase.from("user_profiles")
-    .select("display_name, country_code, city_name, profile_status, visibility, updated_at")
+    .select("display_name, profile_status, updated_at")
     .eq("account_id", accountId).maybeSingle();
   if (error) return { row: null, failed: true as const };
   return { row: data as ProfileRow | null, failed: false as const };
@@ -76,10 +73,7 @@ async function loadProfile(supabase: UserScopedSupabase, accountId: string) {
 function profileDto(row: ProfileRow) {
   return {
     display_name: row.display_name,
-    country_code: row.country_code,
-    city_name: row.city_name,
     profile_status: row.profile_status,
-    visibility: row.visibility,
     updated_at: row.updated_at,
   };
 }
@@ -87,38 +81,18 @@ function profileDto(row: ProfileRow) {
 function validateProfilePayload(value: unknown): { data?: Record<string, unknown>; error?: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "INVALID_PROFILE" };
   const input = value as Record<string, unknown>;
-  const allowed = new Set(["display_name", "country_code", "city_name", "visibility"]);
+  const allowed = new Set(["display_name"]);
   if (Object.keys(input).length === 0 || Object.keys(input).some((key) => !allowed.has(key))) {
     return { error: "INVALID_PROFILE_FIELDS" };
   }
-
-  const output: Record<string, unknown> = {};
-  if ("display_name" in input) {
-    if (input.display_name !== null && typeof input.display_name !== "string") return { error: "INVALID_DISPLAY_NAME" };
-    const name = typeof input.display_name === "string" ? input.display_name.trim() : null;
-    if (name !== null && (name.length < 1 || name.length > 100)) return { error: "INVALID_DISPLAY_NAME" };
-    output.display_name = name;
+  if (input.display_name !== null && typeof input.display_name !== "string") {
+    return { error: "INVALID_DISPLAY_NAME" };
   }
-  if ("country_code" in input) {
-    if (input.country_code !== null && (typeof input.country_code !== "string" || !/^[A-Za-z]{2}$/.test(input.country_code.trim()))) {
-      return { error: "INVALID_COUNTRY_CODE" };
-    }
-    output.country_code = typeof input.country_code === "string" ? input.country_code.trim().toUpperCase() : null;
+  const name = typeof input.display_name === "string" ? input.display_name.trim() : null;
+  if (name !== null && (name.length < 1 || name.length > 100)) {
+    return { error: "INVALID_DISPLAY_NAME" };
   }
-  if ("city_name" in input) {
-    if (input.city_name !== null && typeof input.city_name !== "string") return { error: "INVALID_CITY_NAME" };
-    const city = typeof input.city_name === "string" ? input.city_name.trim() : null;
-    if (city !== null && (city.length < 1 || city.length > 100)) return { error: "INVALID_CITY_NAME" };
-    output.city_name = city;
-  }
-  if ("visibility" in input) {
-    if (!["private", "members", "approved_connections"].includes(String(input.visibility))) {
-      return { error: "INVALID_VISIBILITY" };
-    }
-    output.visibility = input.visibility;
-  }
-
-  return { data: output };
+  return { data: { display_name: name } };
 }
 
 Deno.serve(async (request: Request): Promise<Response> => {
@@ -203,30 +177,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!validated.data) {
       return errorResponse(400, validated.error ?? "INVALID_PROFILE", "One or more profile fields are invalid.", requestId, cors);
     }
-    if ("city_name" in validated.data && validated.data.city_name !== null) {
-      let country: unknown;
-      if ("country_code" in validated.data) {
-        country = validated.data.country_code;
-      } else {
-        const existingProfile = await loadProfile(supabase, accountId);
-        if (existingProfile.failed) return unavailable(requestId, cors);
-        country = existingProfile.row?.country_code;
-      }
-      if (!country) {
-        return errorResponse(400, "COUNTRY_REQUIRED", "Choose a country before adding a city.", requestId, cors);
-      }
-    }
-    if ("country_code" in validated.data && validated.data.country_code === null && !("city_name" in validated.data)) {
-      const existingProfile = await loadProfile(supabase, accountId);
-      if (existingProfile.failed) return unavailable(requestId, cors);
-      if (existingProfile.row?.city_name) {
-        return errorResponse(400, "CITY_MUST_BE_CLEARED", "Clear the city before removing its country.", requestId, cors);
-      }
-    }
-
     const { data, error } = await supabase.from("user_profiles")
       .update(validated.data).eq("account_id", accountId)
-      .select("display_name, country_code, city_name, profile_status, visibility, updated_at")
+      .select("display_name, profile_status, updated_at")
       .maybeSingle();
     if (error) {
       console.error("api-v1 profile update failed", { code: error.code ?? "PROFILE_UPDATE_FAILED" });

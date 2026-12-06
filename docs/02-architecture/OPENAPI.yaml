@@ -126,9 +126,11 @@ paths:
       operationId: updateMyProfile
       summary: Update allowlisted fields on the authenticated member's own profile.
       description: >
-        Accepts display_name, country_code, city_name and visibility only.
-        Publication, verification and moderation fields are rejected. The
-        profile remains draft unless a separate reviewed workflow changes it.
+        Accepts display_name only. Free-form country/city fields and the legacy
+        global visibility switch are not writable: nationality and residence are
+        separate, geography uses a controlled catalogue, and field audiences are
+        governed independently. Publication, verification and moderation fields
+        are rejected; the profile remains draft until a reviewed workflow changes it.
       requestBody:
         required: true
         content:
@@ -142,16 +144,6 @@ paths:
                   type: [string, "null"]
                   minLength: 1
                   maxLength: 100
-                country_code:
-                  type: [string, "null"]
-                  pattern: "^[A-Za-z]{2}$"
-                city_name:
-                  type: [string, "null"]
-                  minLength: 1
-                  maxLength: 100
-                visibility:
-                  type: string
-                  enum: [private, members, approved_connections]
       responses:
         "200":
           description: Updated own profile projection.
@@ -199,20 +191,13 @@ components:
           format: uuid
     OwnProfile:
       type: object
-      required: [display_name, country_code, city_name, profile_status, visibility, updated_at]
+      required: [display_name, profile_status, updated_at]
       properties:
         display_name:
-          type: [string, "null"]
-        country_code:
-          type: [string, "null"]
-        city_name:
           type: [string, "null"]
         profile_status:
           type: string
           enum: [draft, pending_review, published, hidden, suspended]
-        visibility:
-          type: string
-          enum: [private, members, approved_connections]
         updated_at:
           type: string
           format: date-time
