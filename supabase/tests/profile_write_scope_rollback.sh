@@ -317,6 +317,9 @@ psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_CODES"
 assert_block_legacy_state
 
 # Remove all block dependencies before rolling back the private helpers.
+# Reinstall the guarded layer first; the previous isolated rollback left it down.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_RPC"
+assert_current_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_RPC"
 assert_block_legacy_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_CODES"
