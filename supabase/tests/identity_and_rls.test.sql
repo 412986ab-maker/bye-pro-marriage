@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(115);
+select plan(117);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -13,7 +13,8 @@ insert into auth.users (
 (
   '10000000-0000-4000-8000-000000000001',
   'authenticated', 'authenticated', 'phase1-user-one@example.invalid', '',
-  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+  now(), '{"provider":"email","providers":["email"]}'::jsonb,
+  '{"nationality_country_code":"LY"}'::jsonb,
   now(), now()
 ),
 (
@@ -66,6 +67,18 @@ select is(
    where account_id = '10000000-0000-4000-8000-000000000001'),
   1, 'Auth signup creates one membership code'
 );
+
+select is((
+  select raw_user_meta_data->>'nationality_country_code'
+    from auth.users
+   where id = '10000000-0000-4000-8000-000000000001'
+), 'LY', 'Self-declared nationality remains in the Auth-owned metadata record');
+
+select is((
+  select country_code
+    from public.user_profiles
+   where account_id = '10000000-0000-4000-8000-000000000001'
+), null::text, 'Nationality is not copied into the separate profile country/residence field');
 select ok(
   (select code ~ '^MRG-[0-9]{4}-[0-9]{4}$'
    from public.membership_codes

@@ -68,18 +68,30 @@ test_suffix="$(date +%s)-$RANDOM"
 test_email="api-v1-$test_suffix@example.invalid"
 test_password="Local-Test-$test_suffix-Aa9!"
 
-# Create an email-confirmed local test user through the local Auth admin API.
+# Create an email-confirmed local test user with a self-declared nationality.
+# Auth metadata is the source for this self-declared value; it is not copied to profile country_code.
+test_nationality_code="LY"
 admin_response="$(
   curl --silent --show-error --fail-with-body \
     -X POST "$API_URL/auth/v1/admin/users" \
     -H "apikey: $SERVICE_ROLE_KEY" \
     -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
     -H "Content-Type: application/json" \
-    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
-      '{email:$email,password:$password,email_confirm:true}')"
+    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" --arg nationality "$test_nationality_code" \
+      '{email:$email,password:$password,email_confirm:true,user_metadata:{nationality_country_code:$nationality}}')"
 )"
 test_user_id="$(printf '%s' "$admin_response" | jq -r '.id // empty')"
 : "${test_user_id:?Local Auth did not create the API test user}"
+auth_nationality_code="$(printf '%s' "$admin_response" | jq -r '.user_metadata.nationality_country_code // empty')"
+test "$auth_nationality_code" = "$test_nationality_code"
+
+profile_country_response="$(
+  curl --silent --show-error --fail-with-body \
+    "$API_URL/rest/v1/user_profiles?select=country_code&account_id=eq.$test_user_id" \
+    -H "apikey: $SERVICE_ROLE_KEY" \
+    -H "Authorization: Bearer $SERVICE_ROLE_KEY"
+)"
+printf '%s' "$profile_country_response" | jq -e 'length == 1 and .[0].country_code == null' >/dev/null
 
 # Obtain an ordinary user session. Function calls below never use the admin key.
 login_response="$(

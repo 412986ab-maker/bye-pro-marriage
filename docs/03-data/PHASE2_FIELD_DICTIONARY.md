@@ -49,10 +49,12 @@ The registration flow asks the user to select their **nationality country**. Thi
 
 | Field | Candidate type | Purpose | Sensitivity / default | Writer | Retention / decision |
 |---|---|---|---|---|---|
-| `nationality_country_code` | ISO 3166-1 alpha-2 | Record the nationality country explicitly selected by the user during registration | Personal / owner-only unless a specific profile display is separately approved | User selection validated against the supported country catalogue | Country catalogue, correction flow, purpose and retention require approval; not a launch gate |
+| `nationality_country_code` | ISO 3166-1 alpha-2 | Record the user's self-declared nationality selection at registration | Personal / Auth-user metadata only; not a public/profile DTO field and not proof of citizenship | User selection from the synchronized 22-country catalogue; treat Auth `raw_user_meta_data` as untrusted self-declaration | Current implementation stores it in `auth.users.raw_user_meta_data` for the Auth-account lifetime and removes it when the Auth user is deleted at final account deletion. A dedicated correction UX, jurisdiction notice and any retention beyond account lifetime require approval; never use it as residence, age/identity proof or an authorization gate |
 | `residence_country_code` | ISO 3166-1 alpha-2, nullable | Current country of residence, only if a product feature requires it | Personal / owner-only | Explicit user selection; never inferred from nationality | Optional; do not collect until purpose, visibility and retention are approved |
 
 The existing physical `user_profiles.country_code` column is not silently redefined by these candidate fields. Its current meaning and any mapping to nationality/residence must be resolved before a migration or API change.
+
+Current implementation boundary: web and Android send the selected `nationality_country_code` in Supabase Auth signup metadata. The Auth signup trigger creates the account/profile/membership-code rows but does not copy nationality into `user_profiles.country_code`. This value remains self-declared and user-controlled; never trust it for legal eligibility, age/identity assurance, matching authorization, residence or country-feature decisions. No residence field is collected by this registration flow.
 
 ### 3.2 Profile header
 

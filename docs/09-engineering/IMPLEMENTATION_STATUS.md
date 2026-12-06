@@ -680,3 +680,11 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Publishing consumes the approved-unpublished reference and makes only that exact revision visible. A reviewer cannot publish, approval alone cannot publish, and a new revision cannot overwrite one awaiting owner publication.
 - The helper remains a pure policy primitive. No snapshot table, review queue, publish endpoint, discovery route or profile-version data collection was added because the field dictionary and retention/jurisdiction gates are still outstanding.
 - The same commit records a fresh read-only Supabase Preview catalog/migration/RLS/Storage baseline. The three member-block migrations remain branch-only; no hosted migration or configuration was changed.
+
+
+## Nationality metadata boundary — 2026-12-06
+
+- Web and Android registration both select a self-declared nationality from the shared 22-country Arab catalogue and send `nationality_country_code` as Supabase Auth user metadata.
+- The Auth signup trigger creates `user_accounts`, a private `user_profiles` row and the membership code; it does not copy nationality into `user_profiles.country_code`. The two concepts remain separate, and registration does not collect residence.
+- The value is not proof of citizenship, residence, age/identity eligibility or a country authorization signal. A dedicated correction UI and any additional use/retention beyond the Auth-account lifetime remain gated.
+- Added pgTAP and authenticated local integration assertions for the Auth-metadata/profile-column separation. This does not add a database column or change hosted data.
