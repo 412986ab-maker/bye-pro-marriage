@@ -306,3 +306,63 @@ Deno.test("request transitions fail closed when block state is not explicitly kn
     }
   }
 });
+
+
+Deno.test("request creation rejects invalid clocks, malformed identities and malformed existing records", () => {
+  const invalidClock = evaluateRequestCreation(base, new Date(Number.NaN));
+  if (invalidClock.allowed || invalidClock.reason !== "CURRENT_TIME_INVALID") {
+    throw new Error("Invalid current time was accepted");
+  }
+  const badIds = [
+    [{ senderId: " " }, "INVALID_MEMBER_ID"],
+    [{ recipientId: " member-b " }, "INVALID_MEMBER_ID"],
+    [{ senderId: 7 as never }, "INVALID_MEMBER_ID"],
+  ] as const;
+  for (const [override, expected] of badIds) {
+    const result = evaluateRequestCreation({ ...base, ...override }, now);
+    if (result.allowed || result.reason !== expected) throw new Error(`Expected ${expected}`);
+  }
+  const malformedRecords = evaluateRequestCreation({
+    ...base, existingRequests: [null] as never,
+  }, now);
+  if (malformedRecords.allowed || malformedRecords.reason !== "POLICY_UNAVAILABLE") {
+    throw new Error("Malformed existing request record was accepted");
+  }
+  const invalidEligibility = evaluateRequestCreation({
+    ...base, senderEligible: "true" as never,
+  }, now);
+  if (invalidEligibility.allowed || invalidEligibility.reason !== "ACCOUNT_INELIGIBLE") {
+    throw new Error("Non-boolean eligibility was accepted");
+  }
+});
+
+Deno.test("request transition rejects invalid clocks, actions and request records", () => {
+  const invalidClock = evaluateRequestTransition({
+    request: pendingRequest, action: "accept", actorId: "member-b",
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, new Date(Number.NaN));
+  if (invalidClock.allowed || invalidClock.reason !== "CURRENT_TIME_INVALID") {
+    throw new Error("Invalid transition clock was accepted");
+  }
+  const unknownAction = evaluateRequestTransition({
+    request: pendingRequest, action: "delete" as never, actorId: "member-b",
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, now);
+  if (unknownAction.allowed || unknownAction.reason !== "INVALID_ACTION") {
+    throw new Error("Unknown request transition was accepted");
+  }
+  const invalidRequest = evaluateRequestTransition({
+    request: null as never, action: "accept", actorId: "member-b",
+    trustedWorkflow: false, blocked: false, policyAvailable: true,
+  }, now);
+  if (invalidRequest.allowed || invalidRequest.reason !== "REQUEST_RECORD_UNAVAILABLE") {
+    throw new Error("Malformed request record was accepted");
+  }
+  const invalidTrustedFlag = evaluateRequestTransition({
+    request: pendingRequest, action: "expire", actorId: null,
+    trustedWorkflow: "true" as never, blocked: false, policyAvailable: true,
+  }, new Date("2027-01-06T00:00:00.000Z"));
+  if (invalidTrustedFlag.allowed || invalidTrustedFlag.reason !== "TRUSTED_WORKFLOW_REQUIRED") {
+    throw new Error("Non-boolean workflow trust flag was accepted");
+  }
+});
