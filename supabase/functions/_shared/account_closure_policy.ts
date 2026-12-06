@@ -84,11 +84,20 @@ export type AccountDeletionStageInput = Readonly<{
 export type AccountDeletionStageDecision =
   | { allowed: true; idempotent: true; authDeletionLast: true }
   | { allowed: false; reason:
-      | "POLICY_UNAVAILABLE" | "CLOSURE_NOT_CONFIRMED" | "WORKER_NOT_AUTHORIZED"
+      | "POLICY_UNAVAILABLE" | "INVALID_STAGE" | "CLOSURE_NOT_CONFIRMED" | "WORKER_NOT_AUTHORIZED"
       | "DEPENDENCIES_INCOMPLETE" | "HOLD_STATE_UNAVAILABLE" | "LEGAL_HOLD_ACTIVE" | "HOLD_SCOPE_UNAVAILABLE" };
 
 /** Deletion is a trusted, idempotent job; Auth deletion can only be the final stage. */
 export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): AccountDeletionStageDecision {
+  if (![
+    "hide_and_restrict",
+    "delete_active_profile_content",
+    "delete_media",
+    "remove_account_records",
+    "delete_auth_user",
+  ].includes(input.stage)) {
+    return { allowed: false, reason: "INVALID_STAGE" };
+  }
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.accountClosureConfirmed !== true) return { allowed: false, reason: "CLOSURE_NOT_CONFIRMED" };
   if (input.workerAuthorized !== true) return { allowed: false, reason: "WORKER_NOT_AUTHORIZED" };

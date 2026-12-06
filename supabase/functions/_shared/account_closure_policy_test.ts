@@ -71,6 +71,7 @@ Deno.test("deletion stages require trusted worker, confirmed closure and availab
     [{ workerAuthorized: false }, "WORKER_NOT_AUTHORIZED"],
     [{ accountClosureConfirmed: false }, "CLOSURE_NOT_CONFIRMED"],
     [{ policyAvailable: false }, "POLICY_UNAVAILABLE"],
+    [{ stage: "unknown" as never }, "INVALID_STAGE"],
     [{ activeLegalHold: null }, "HOLD_STATE_UNAVAILABLE"],
     [{ activeLegalHold: undefined }, "HOLD_STATE_UNAVAILABLE"],
     [{ activeLegalHold: true, legalHoldCoversStage: true }, "LEGAL_HOLD_ACTIVE"],

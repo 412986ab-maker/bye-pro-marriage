@@ -91,3 +91,13 @@ Deno.test("only the owner can revoke; repeated revocation is safe", () => {
   }, now);
   if (!repeated.allowed || repeated.revokedAt !== revoked.revokedAt) throw new Error("Repeated revoke changed original revocation time");
 });
+
+
+Deno.test("unknown media action never falls through to the read grant path", () => {
+  const result = evaluateMediaGrant({
+    ...base, action: "download" as never, actorId: "member-b", grant,
+  }, now);
+  if (result.allowed || result.reason !== "INVALID_ACTION") {
+    throw new Error("Unknown media action was interpreted as a read grant");
+  }
+});

@@ -115,3 +115,13 @@ Deno.test("missing or malformed active hold records prevent content deletion", (
     throw new Error("Missing hold lookup result must not authorize purge");
   }
 });
+
+
+Deno.test("unknown conversation data classes are never purged as ordinary content", () => {
+  const result = evaluateConversationContentPurge({
+    ...purgeBase, dataClass: "unknown_content" as never, hold: null,
+  });
+  if (result.purge || result.reason !== "INVALID_DATA_CLASS") {
+    throw new Error("Unknown conversation data class was eligible for deletion");
+  }
+});

@@ -75,12 +75,17 @@ export type ConversationPurgeInput = Readonly<{
 export type ConversationPurgeDecision =
   | { purge: true; dueAt: string }
   | { purge: false; reason:
-      | "SEPARATE_RETENTION_POLICY" | "DELETION_TIMESTAMP_INVALID"
+      | "INVALID_DATA_CLASS" | "SEPARATE_RETENTION_POLICY" | "DELETION_TIMESTAMP_INVALID"
       | "DELETE_DEADLINE_NOT_REACHED" | "SCOPED_LEGAL_OR_SAFETY_HOLD"
       | "HOLD_STATE_UNAVAILABLE" | "HOLD_REVIEW_REQUIRED" };
 
 /** Active content is purged only after 24 hours and only after hold lookup succeeds. */
 export function evaluateConversationContentPurge(input: ConversationPurgeInput): ConversationPurgeDecision {
+  if (![
+    "messages", "attachments", "derived_media", "safety_evidence", "audit_records", "backups",
+  ].includes(input.dataClass)) {
+    return { purge: false, reason: "INVALID_DATA_CLASS" };
+  }
   if (["safety_evidence", "audit_records", "backups"].includes(input.dataClass)) {
     return { purge: false, reason: "SEPARATE_RETENTION_POLICY" };
   }
