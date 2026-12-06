@@ -28,14 +28,6 @@ begin
      or to_regprocedure('app_private.current_account_is_active()') is null then
     raise exception 'private account capability functions are missing';
   end if;
-  if to_regprocedure('app_private.member_pair_is_blocked(uuid)') is null
-     or to_regprocedure('public.member_pair_is_blocked(uuid)') is not null then
-    raise exception 'private bilateral block-check function is missing or publicly exposed';
-  end if;
-  if not (select prosecdef from pg_proc
-    where oid='app_private.member_pair_is_blocked(uuid)'::regprocedure) then
-    raise exception 'private bilateral block-check function must use SECURITY DEFINER';
-  end if;
   if to_regprocedure('public.current_account_is_not_closed()') is not null
      or to_regprocedure('public.current_account_is_active()') is not null then
     raise exception 'public account capability functions must not exist';
@@ -93,6 +85,14 @@ begin
   if to_regclass('public.member_blocks') is null then
     raise exception 'member_blocks table is missing';
   end if;
+  if to_regprocedure('app_private.member_pair_is_blocked(uuid)') is null
+     or to_regprocedure('public.member_pair_is_blocked(uuid)') is not null then
+    raise exception 'private bilateral block-check function is missing or publicly exposed';
+  end if;
+  if not (select prosecdef from pg_proc
+    where oid='app_private.member_pair_is_blocked(uuid)'::regprocedure) then
+    raise exception 'private bilateral block-check function must use SECURITY DEFINER';
+  end if;
   if not (select relrowsecurity from pg_class where oid='public.member_blocks'::regclass) then
     raise exception 'member_blocks RLS is not enabled';
   end if;
@@ -118,6 +118,10 @@ do $$
 begin
   if to_regclass('public.member_blocks') is not null then
     raise exception 'member_blocks should be absent after its rollback';
+  end if;
+  if to_regprocedure('app_private.member_pair_is_blocked(uuid)') is not null
+     or to_regprocedure('public.member_pair_is_blocked(uuid)') is not null then
+    raise exception 'bilateral block-check helper should be absent after member-block rollback';
   end if;
 end
 $$;
