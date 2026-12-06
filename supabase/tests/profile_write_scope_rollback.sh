@@ -203,6 +203,11 @@ assert_private_scope_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCKS"
 assert_current_state
 
+# Remove block-table policies again before dropping the private helper functions
+# they depend on. The earlier down/up rehearsal proves the block migration itself.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCKS"
+assert_private_scope_state
+
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_PRIVATE"
 assert_scope_migration_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_PRIVATE"
