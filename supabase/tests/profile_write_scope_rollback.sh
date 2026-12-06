@@ -28,6 +28,14 @@ begin
      or to_regprocedure('app_private.current_account_is_active()') is null then
     raise exception 'private account capability functions are missing';
   end if;
+  if to_regprocedure('app_private.member_pair_is_blocked(uuid)') is null
+     or to_regprocedure('public.member_pair_is_blocked(uuid)') is not null then
+    raise exception 'private bilateral block-check function is missing or publicly exposed';
+  end if;
+  if not (select prosecdef from pg_proc
+    where oid='app_private.member_pair_is_blocked(uuid)'::regprocedure) then
+    raise exception 'private bilateral block-check function must use SECURITY DEFINER';
+  end if;
   if to_regprocedure('public.current_account_is_not_closed()') is not null
      or to_regprocedure('public.current_account_is_active()') is not null then
     raise exception 'public account capability functions must not exist';
