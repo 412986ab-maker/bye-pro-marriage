@@ -124,7 +124,7 @@ SQL
 assert_block_storage_state() {
   assert_profile_private_state
   psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
-do $
+do $blockstate$
 begin
   if to_regclass('public.member_blocks') is null then
     raise exception 'member_blocks table should exist while block storage is applied';
@@ -140,7 +140,7 @@ begin
     raise exception 'blocked-member code visibility policy should be absent in the storage-only state';
   end if;
 end
-$;
+$blockstate$;
 SQL
 }
 

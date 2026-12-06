@@ -120,7 +120,7 @@ paths:
                           properties:
                             target_membership_code:
                               type: string
-                              format: uuid
+                              pattern: "^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)$"
                             blocked_at:
                               type: string
                               format: date-time
@@ -148,9 +148,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [target_membership_code]
+              required: [target_account_id]
               properties:
-                target_membership_code:
+                target_account_id:
                   type: string
                   format: uuid
       responses:
@@ -177,7 +177,7 @@ paths:
   /me/blocks/{target_membership_code}:
     delete:
       operationId: unblockMember
-      summary: Remove only the authenticated member's own outgoing block.
+      summary: Remove only the authenticated member's own outgoing block using its public membership code.
       parameters:
         - name: target_membership_code
           in: path
@@ -193,7 +193,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/BlockMutationEnvelope"
         "400":
-          description: Invalid target UUID.
+          description: Invalid or malformed membership code.
           content:
             application/json:
               schema:
@@ -321,9 +321,6 @@ components:
           type: object
           required: [blocked_by_you, changed]
           properties:
-            target_membership_code:
-              type: string
-              format: uuid
             blocked_by_you:
               type: boolean
             changed:
