@@ -104,7 +104,7 @@ Deno.test("Auth user deletion is the last stage after every dependency completes
 });
 
 
-Deno.test("every deletion stage requires all earlier stages to be complete", () => {
+Deno.test("each deletion stage requires its exact ordered prefix of completed stages", () => {
   const common = {
     accountClosureConfirmed: true,
     workerAuthorized: true,
@@ -114,26 +114,55 @@ Deno.test("every deletion stage requires all earlier stages to be complete", () 
     legalHoldCoversStage: false,
   };
   const cases: readonly AccountDeletionStageInput[] = [
-    { stage: "hide_and_restrict", completedStages: [], accountClosureConfirmed: true, workerAuthorized: true, policyAvailable: true, dependenciesComplete: true, activeLegalHold: false, legalHoldCoversStage: false },
+    { stage: "hide_and_restrict", completedStages: [], ...common },
     { stage: "delete_active_profile_content", completedStages: ["hide_and_restrict"], ...common },
     { stage: "delete_media", completedStages: ["hide_and_restrict", "delete_active_profile_content"], ...common },
     { stage: "remove_account_records", completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media"], ...common },
     { stage: "delete_auth_user", completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media", "remove_account_records"], ...common },
   ];
   for (const item of cases) {
-    const result = evaluateAccountDeletionStage({ ...common, ...item });
+    const result = evaluateAccountDeletionStage(item);
     if (!result.allowed) throw new Error(`Valid ordered stage was rejected: ${item.stage} / ${result.reason}`);
   }
 
-  const outOfOrder = evaluateAccountDeletionStage({
-    ...common,
-    stage: "delete_media",
-    completedStages: ["hide_and_restrict"],
+  const missingDependency = evaluateAccountDeletionStage({
+    ...common, stage: "delete_media", completedStages: ["hide_and_restrict"],
   });
-  if (!outOfOrder.allowed && outOfOrder.reason !== "STAGE_DEPENDENCIES_INCOMPLETE") {
-    throw new Error("Out-of-order deletion failed for an unexpected reason");
+  if (missingDependency.allowed || missingDependency.reason !== "STAGE_DEPENDENCIES_INCOMPLETE") {
+    throw new Error("A deletion stage ran before all required prior stages");
   }
-  if (outOfOrder.allowed) throw new Error("Media deletion was allowed before active profile content deletion");
+
+  const outOfOrder = evaluateAccountDeletionStage({
+    ...common, stage: "delete_media",
+    completedStages: ["hide_and_restrict", "delete_media"] as never,
+  });
+  if (outOfOrder.allowed || outOfOrder.reason !== "STAGE_ORDER_INVALID") {
+    throw new Error("Out-of-order stage completion was accepted");
+  }
+
+  const duplicate = evaluateAccountDeletionStage({
+    ...common, stage: "delete_media",
+    completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_active_profile_content"] as never,
+  });
+  if (duplicate.allowed || duplicate.reason !== "STAGE_ORDER_INVALID") {
+    throw new Error("Duplicate completed stage was accepted");
+  }
+
+  const futureStage = evaluateAccountDeletionStage({
+    ...common, stage: "delete_media",
+    completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media", "remove_account_records"],
+  });
+  if (futureStage.allowed || futureStage.reason !== "STAGE_ORDER_INVALID") {
+    throw new Error("A completed downstream stage was accepted as an active retry");
+  }
+
+  const idempotentRetry = evaluateAccountDeletionStage({
+    ...common, stage: "delete_media",
+    completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media"],
+  });
+  if (!idempotentRetry.allowed || !idempotentRetry.idempotent) {
+    throw new Error("Retry of the latest completed stage should remain idempotent");
+  }
 });
 
 

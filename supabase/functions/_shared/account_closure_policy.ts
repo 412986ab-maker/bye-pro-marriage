@@ -88,7 +88,8 @@ export type AccountDeletionStageDecision =
   | { allowed: true; idempotent: true; authDeletionLast: true }
   | { allowed: false; reason:
       | "POLICY_UNAVAILABLE" | "INVALID_STAGE" | "CLOSURE_NOT_CONFIRMED" | "WORKER_NOT_AUTHORIZED"
-      | "DEPENDENCIES_INCOMPLETE" | "STAGE_STATE_UNAVAILABLE" | "STAGE_DEPENDENCIES_INCOMPLETE"
+      | "DEPENDENCIES_INCOMPLETE" | "STAGE_STATE_UNAVAILABLE"
+      | "STAGE_ORDER_INVALID" | "STAGE_DEPENDENCIES_INCOMPLETE"
       | "HOLD_STATE_UNAVAILABLE" | "LEGAL_HOLD_ACTIVE" | "HOLD_SCOPE_UNAVAILABLE" };
 
 /** Deletion is a trusted, idempotent job; Auth deletion can only be the final stage. */
@@ -120,8 +121,15 @@ export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): 
     return { allowed: false, reason: "STAGE_STATE_UNAVAILABLE" };
   }
   const currentIndex = orderedStages.indexOf(input.stage);
-  const requiredStages = orderedStages.slice(0, currentIndex);
-  if (requiredStages.some((required) => !completedStages.includes(required))) {
+  // Completed stages must be an exact prefix of the canonical sequence.
+  // The current stage may already be the final item to support an idempotent retry,
+  // but no later stage may be recorded as complete before this stage.
+  const isOrderedPrefix = completedStages.every((completed, index) => completed === orderedStages[index]);
+  if (!isOrderedPrefix || completedStages.length > currentIndex + 1 ||
+      (completedStages.length === currentIndex + 1 && completedStages[currentIndex] !== input.stage)) {
+    return { allowed: false, reason: "STAGE_ORDER_INVALID" };
+  }
+  if (completedStages.length < currentIndex) {
     return { allowed: false, reason: "STAGE_DEPENDENCIES_INCOMPLETE" };
   }
   // The first stage only disables access and hides the member immediately.
