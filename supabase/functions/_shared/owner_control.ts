@@ -40,20 +40,21 @@ const UUID_PATTERN =
 export function evaluateOwnerAccess(
   input: OwnerAccessInput,
 ): OwnerAccessDecision {
-  if (!input.authUserVerified) {
+  if (input.authUserVerified !== true) {
     return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
   }
 
-  if (!input.claims || typeof input.claims.sub !== "string") {
+  if (!input.claims || typeof input.claims !== "object" || typeof input.claims.sub !== "string") {
     return { allowed: false, reason: "CLAIMS_UNAVAILABLE" };
   }
 
   const subject = input.claims.sub;
-  if (!input.registryAccountId) {
+  if (typeof input.registryAccountId !== "string" || !input.registryAccountId.trim()) {
     return { allowed: false, reason: "OWNER_NOT_PROVISIONED" };
   }
 
-  if (!UUID_PATTERN.test(subject) || subject !== input.registryAccountId) {
+  if (!UUID_PATTERN.test(subject) || !UUID_PATTERN.test(input.registryAccountId) ||
+      subject !== input.registryAccountId) {
     return { allowed: false, reason: "SUBJECT_MISMATCH" };
   }
 

@@ -91,3 +91,29 @@ Deno.test("owner gate denies restricted, suspended, closed, and unknown account 
     }, "ACCOUNT_NOT_ACTIVE");
   }
 });
+
+
+Deno.test("owner gate rejects truthy non-boolean auth and malformed registry identifiers", () => {
+  expectDenied("string auth flag", {
+    authUserVerified: "true" as never,
+    claims: { sub: ownerId, aal: "aal2" },
+    registryAccountId: ownerId,
+    accountStatus: "active",
+  }, "AUTH_NOT_VERIFIED");
+
+  for (const registryAccountId of [" owner ", "not-a-uuid"]) {
+    expectDenied("malformed registry identity", {
+      authUserVerified: true,
+      claims: { sub: ownerId, aal: "aal2" },
+      registryAccountId,
+      accountStatus: "active",
+    }, "SUBJECT_MISMATCH");
+  }
+
+  expectDenied("padded account state", {
+    authUserVerified: true,
+    claims: { sub: ownerId, aal: "aal2" },
+    registryAccountId: ownerId,
+    accountStatus: "active ",
+  }, "ACCOUNT_NOT_ACTIVE");
+});
