@@ -13,20 +13,15 @@ export async function signOutAction() {
 
 export type ProfileUpdateInput = {
   display_name: string | null;
-  country_code: string | null;
-  city_name: string | null;
-  visibility: "private" | "members" | "approved_connections";
 };
+
 
 export async function updateProfileAction(input: ProfileUpdateInput): Promise<{
   ok: boolean;
   message: string;
   profile?: {
     display_name: string | null;
-    country_code: string | null;
-    city_name: string | null;
     profile_status: string;
-    visibility: string;
     updated_at: string;
   };
 }> {
@@ -63,7 +58,7 @@ export async function updateProfileAction(input: ProfileUpdateInput): Promise<{
       return {
         ok: false,
         message: response.status === 400
-          ? "راجع الاسم ورمز الدولة والمدينة؛ تأكد من إدخال رمز دولة صحيح قبل المدينة."
+          ? "راجع الاسم المعروض قبل الحفظ."
           : "تعذر حفظ الملف حالياً. حاول مجدداً.",
       };
     }

@@ -506,3 +506,11 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Added exceptional moderator content access decision gate requiring verified moderator role, assigned case, exact resource scope, step-up authentication, two distinct approvers, available audit logging and a maximum 30-minute session.
 - Added conversation deletion policy: authenticated participant request, immediate hide, stable 24-hour deadline for active messages/attachments/derived media, and separately governed treatment for safety evidence, audit records and backups. Holds must be authorized and scoped to the exact conversation/data class.
 - Added Deno tests for each policy and registered them in the repository Quality Gate. These are pure decision helpers; the DB persistence, audit writer, workers, media signing and member-facing endpoints are not yet implemented.
+
+
+## Private profile API/editor alignment — 2026-12-06
+
+- Restricted the owner-profile API to the display name and a minimal own-profile DTO. The legacy free-form country/city inputs and single global visibility switch are no longer accepted or returned.
+- Updated the OpenAPI contract, web editor, Android editor and authenticated API integration test together.
+- The physical legacy columns remain untouched for loss-aware future migration; no data was rewritten. Read-only Preview aggregate inspection showed one profile row, private visibility, and no country/city values.
+- The profile remains a private draft. No discovery or publication behavior was enabled.

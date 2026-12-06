@@ -59,11 +59,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
 }
 
 class _ProfileEditorForm extends StatefulWidget {
-  const _ProfileEditorForm({
-    super.key,
-    required this.initialProfile,
-  });
-
+  const _ProfileEditorForm({super.key, required this.initialProfile});
   final CurrentProfile initialProfile;
 
   @override
@@ -73,9 +69,6 @@ class _ProfileEditorForm extends StatefulWidget {
 class _ProfileEditorFormState extends State<_ProfileEditorForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _countryController;
-  late final TextEditingController _cityController;
-  late String _visibility;
   bool _saving = false;
   String? _message;
 
@@ -83,16 +76,11 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.initialProfile.displayName ?? '');
-    _countryController = TextEditingController(text: widget.initialProfile.countryCode ?? '');
-    _cityController = TextEditingController(text: widget.initialProfile.cityName ?? '');
-    _visibility = widget.initialProfile.visibility;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _countryController.dispose();
-    _cityController.dispose();
     super.dispose();
   }
 
@@ -103,19 +91,13 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
       _message = null;
     });
     try {
-      final updatedProfile = await const AccountApi().updateCurrentProfile(
+      final updated = await const AccountApi().updateCurrentProfile(
         displayName: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
-        countryCode: _countryController.text.trim().isEmpty ? null : _countryController.text.trim().toUpperCase(),
-        cityName: _cityController.text.trim().isEmpty ? null : _cityController.text.trim(),
-        visibility: _visibility,
       );
       if (!mounted) return;
       setState(() {
-        _nameController.text = updatedProfile.displayName ?? '';
-        _countryController.text = updatedProfile.countryCode ?? '';
-        _cityController.text = updatedProfile.cityName ?? '';
-        _visibility = updatedProfile.visibility;
-        _message = 'تم حفظ التعديلات في حسابك.';
+        _nameController.text = updated.displayName ?? '';
+        _message = 'تم حفظ الاسم في ملفك الخاص.';
       });
     } on AccountApiException catch (error) {
       if (!mounted) return;
@@ -135,15 +117,13 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text('معلوماتك الأساسية', style: Theme.of(context).textTheme.titleMedium),
-                ),
+                Expanded(child: Text('معلوماتك الأساسية', style: Theme.of(context).textTheme.titleMedium)),
                 const _DraftLabel(),
               ],
             ),
             const SizedBox(height: 8),
             const Text(
-              'ملفك ما زال مسودة خاصة. اختيار جمهور الظهور لا ينشره ولا يتجاوز التحقق والمراجعة.',
+              'الاسم المعروض خاص بك حالياً ولا يثبت الهوية أو ينشر الملف. جمهور كل حقل سيُدار بصورة مستقلة.',
               style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.8),
             ),
             const SizedBox(height: 16),
@@ -154,58 +134,10 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
               decoration: const InputDecoration(hintText: 'كيف تحب أن يظهر اسمك؟', counterText: ''),
               validator: (value) => (value?.trim().length ?? 0) > 100 ? 'الحد الأقصى 100 حرف.' : null,
             ),
-            const SizedBox(height: 12),
-            const _FieldLabel('رمز الدولة (ISO)'),
-            TextFormField(
-              controller: _countryController,
-              textDirection: TextDirection.ltr,
-              textAlign: TextAlign.left,
-              maxLength: 2,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(hintText: 'LY', counterText: ''),
-              validator: (value) {
-                final code = value?.trim() ?? '';
-                if (code.isNotEmpty && !RegExp(r'^[A-Za-z]{2}$').hasMatch(code)) {
-                  return 'أدخل رمز دولة من حرفين مثل LY.';
-                }
-                if ((_cityController.text.trim().isNotEmpty) && code.isEmpty) {
-                  return 'اختر رمز الدولة قبل إدخال المدينة.';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            const _FieldLabel('المدينة'),
-            TextFormField(
-              controller: _cityController,
-              maxLength: 100,
-              decoration: const InputDecoration(hintText: 'اسم المدينة', counterText: ''),
-              validator: (value) {
-                if ((value?.trim().isNotEmpty ?? false) && _countryController.text.trim().isEmpty) {
-                  return 'أدخل رمز الدولة أولاً.';
-                }
-                if ((value?.trim().length ?? 0) > 100) return 'الحد الأقصى 100 حرف.';
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            const _FieldLabel('جمهور الظهور المفضّل'),
-            DropdownButtonFormField<String>(
-              initialValue: _visibility,
-              decoration: const InputDecoration(border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: 'private', child: Text('خاص — أنا فقط')),
-                DropdownMenuItem(value: 'members', child: Text('الأعضاء المؤهلون')),
-                DropdownMenuItem(value: 'approved_connections', child: Text('الأشخاص الذين أوافق عليهم')),
-              ],
-              onChanged: _saving ? null : (value) {
-                if (value != null) setState(() => _visibility = value);
-              },
-            ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ التعديلات'),
+              child: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ الاسم'),
             ),
             if (_message != null) ...[
               const SizedBox(height: 10),

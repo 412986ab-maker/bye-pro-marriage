@@ -21,18 +21,12 @@ class AccountApi {
 
   Future<CurrentProfile> updateCurrentProfile({
     required String? displayName,
-    required String? countryCode,
-    required String? cityName,
-    required String visibility,
   }) async {
     final json = await _requestJson(
       path: '/me/profile',
       method: 'PUT',
       body: {
         'display_name': displayName,
-        'country_code': countryCode,
-        'city_name': cityName,
-        'visibility': visibility,
       },
     );
     return CurrentProfile.fromJson(json);
@@ -83,7 +77,7 @@ class AccountApi {
       }
       if (response.statusCode == 400) {
         throw const AccountApiException(
-          'راجع الاسم ورمز الدولة والمدينة قبل الحفظ.',
+          'راجع الاسم المعروض قبل الحفظ.',
         );
       }
       if (response.statusCode != 200) {

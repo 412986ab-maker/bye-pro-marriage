@@ -17,10 +17,7 @@ type AccountResponse = {
     membership_code?: string;
     profile?: {
       display_name: string | null;
-      country_code: string | null;
-      city_name: string | null;
       profile_status: string;
-      visibility: "private" | "members" | "approved_connections";
       updated_at: string;
     };
   };
