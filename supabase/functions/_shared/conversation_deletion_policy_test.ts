@@ -93,8 +93,8 @@ Deno.test("invalid clocks, malformed participants and out-of-range timestamps fa
   const malformed = evaluateConversationDeletionRequest({ ...base, participantAccountIds: ["member-a", "   "] }, now);
   if (malformed.allowed || malformed.reason !== "NOT_A_PARTICIPANT") throw new Error("Malformed participant IDs were accepted");
   const invalidDue = evaluateConversationDeletionRequest({
-    ...base, deletionRequestedAt: "+275760-09-12T00:00:00.000Z",
-  }, new Date("+275760-09-12T12:00:00.000Z"));
+    ...base, deletionRequestedAt: "+275760-09-12T12:00:00.000Z",
+  }, new Date("+275760-09-12T12:30:00.000Z"));
   if (invalidDue.allowed || invalidDue.reason !== "REQUEST_TIMESTAMP_INVALID") throw new Error("Out-of-range due date was accepted");
   const badPurgeClock = evaluateConversationContentPurge({
     ...purgeBase, dataClass: "messages", now: new Date(Number.NaN), hold: null,
