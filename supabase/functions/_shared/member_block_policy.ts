@@ -44,7 +44,10 @@ export function evaluateBlockCommand(input: BlockPolicyInput): BlockPolicyDecisi
   }
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.authUserVerified !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
-  if (!input.actorId || !input.targetId || input.actorId === input.targetId) {
+  if (typeof input.actorId !== "string" || typeof input.targetId !== "string" ||
+      !input.actorId.trim() || !input.targetId.trim() ||
+      input.actorId !== input.actorId.trim() || input.targetId !== input.targetId.trim() ||
+      input.actorId === input.targetId) {
     return { allowed: false, reason: "INVALID_TARGET" };
   }
   if (!input.actorAccountStatus) return { allowed: false, reason: "ACCOUNT_STATE_UNAVAILABLE" };
@@ -75,6 +78,12 @@ export function evaluateBlockCommand(input: BlockPolicyInput): BlockPolicyDecisi
 
   if (
     !input.existingBlock ||
+    typeof input.existingBlock.blockerId !== "string" ||
+    typeof input.existingBlock.blockedId !== "string" ||
+    !input.existingBlock.blockerId.trim() ||
+    !input.existingBlock.blockedId.trim() ||
+    input.existingBlock.blockerId !== input.existingBlock.blockerId.trim() ||
+    input.existingBlock.blockedId !== input.existingBlock.blockedId.trim() ||
     input.existingBlock.blockerId !== input.actorId ||
     input.existingBlock.blockedId !== input.targetId
   ) {

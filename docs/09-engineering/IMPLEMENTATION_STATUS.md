@@ -696,3 +696,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - The correction writes only the authenticated member's Supabase Auth user metadata and preserves other metadata keys. It does not write `user_profiles.country_code`, residence or any public/member DTO.
 - The UI explains that nationality is self-declared, is not proof of legal citizenship, is not residence and does not determine feature eligibility. An unavailable/malformed catalogue fails closed.
 - The local Auth integration test now exercises a normal signed-in user's metadata correction and confirms the profile country column remains separate. No migration or hosted change is involved.
+
+
+## Verified self-service nationality correction and final integration — 2026-12-06
+
+- Commit `c5631ae72a2e24a38b91db838e996939b9844251` passed all five GitHub Actions jobs in run [47686845553](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47686845553).
+- Verified web and Android account-area nationality correction using the shared 22-country catalogue; Auth metadata is updated only by the authenticated member, all existing metadata keys are preserved, and profile `country_code` remains untouched.
+- The authenticated API integration test logs the local member in before updating Auth metadata, then verifies the new value and checks the profile country column remains null.
+- Clean local replay, all 117 pgTAP/RLS assertions, migration rollback/reapply, rollback shell syntax, authenticated API integration, web type-check/build, Flutter analyze/tests and repository checks all passed.
+- No hosted Supabase migration/config change, PR, merge, production deployment or APK packaging occurred.

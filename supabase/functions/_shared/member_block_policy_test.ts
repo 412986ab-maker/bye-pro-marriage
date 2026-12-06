@@ -64,6 +64,42 @@ Deno.test("self-block, unauthenticated, closed, unknown and missing block state 
 });
 
 
+Deno.test("block policy rejects blank, padded and non-string identities", () => {
+  const cases = [
+    [{ actorId: "" }, "INVALID_TARGET"],
+    [{ actorId: " " }, "INVALID_TARGET"],
+    [{ targetId: " member-b " }, "INVALID_TARGET"],
+    [{ actorId: 7 as never }, "INVALID_TARGET"],
+    [{ targetId: null }, "INVALID_TARGET"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const result = evaluateBlockCommand({ ...base, ...override });
+    if (result.allowed || result.reason !== expected) {
+      throw new Error("Malformed actor/target identity was accepted.");
+    }
+  }
+});
+
+Deno.test("unblock rejects malformed original block records", () => {
+  const cases = [
+    null,
+    { blockerId: "", blockedId: "member-b" },
+    { blockerId: "member-a ", blockedId: "member-b" },
+    { blockerId: 7, blockedId: "member-b" },
+  ] as const;
+  for (const existingBlock of cases) {
+    const result = evaluateBlockCommand({
+      ...base,
+      action: "unblock",
+      actorHasOutgoingBlock: true,
+      existingBlock: existingBlock as never,
+    });
+    if (result.allowed || result.reason !== "NOT_BLOCK_OWNER") {
+      throw new Error("Malformed stored block record must not authorize unblock.");
+    }
+  }
+});
+
 Deno.test("unknown block actions are never interpreted as unblock", () => {
   const result = evaluateBlockCommand({
     ...base, action: "restore" as never, actorHasOutgoingBlock: true,
