@@ -65,3 +65,25 @@ Deno.test("invalid notification IDs and timestamps do not produce push payloads"
     createdAt: "not-a-date",
   }) !== null) throw new Error("Malformed timestamp accepted");
 });
+
+
+Deno.test("unknown notification categories enable neither channel", () => {
+  const invalid = resolveNotificationChannels({
+    ...base, category: "unknown_category" as never, providerApproved: true,
+  });
+  if (invalid.inApp || invalid.push || invalid.pushReason !== "INVALID_CATEGORY") {
+    throw new Error("Unknown notification category enabled a delivery channel");
+  }
+});
+
+Deno.test("push payload builder rejects non-string IDs/timestamps and malformed inputs", () => {
+  for (const input of [
+    { notificationId: 7, createdAt: "2026-12-06T09:00:00.000Z" },
+    { notificationId: "10000000-0000-4000-8000-000000000001", createdAt: 123 },
+    null,
+  ]) {
+    if (buildSafePushPayload(input as never) !== null) {
+      throw new Error("Malformed push input produced a payload");
+    }
+  }
+});
