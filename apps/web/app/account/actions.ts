@@ -73,12 +73,13 @@ export async function updateProfileAction(input: ProfileUpdateInput): Promise<{
 }
 
 
-export async function unblockMemberAction(targetAccountId: string): Promise<{
+export async function unblockMemberAction(targetMembershipCode: string): Promise<{
   ok: boolean;
   message: string;
 }> {
-  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if (!uuidPattern.test(targetAccountId)) {
+  const memberCodePattern = /^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)$/i;
+  const membershipCode = targetMembershipCode.trim().toUpperCase();
+  if (!memberCodePattern.test(membershipCode)) {
     return { ok: false, message: "تعذر التحقق من العضو المحدد." };
   }
   const config = getSupabasePublicConfig();
@@ -95,7 +96,7 @@ export async function unblockMemberAction(targetAccountId: string): Promise<{
 
   try {
     const response = await fetch(
-      `${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me/blocks/${encodeURIComponent(targetAccountId)}`,
+      `${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me/blocks/${encodeURIComponent(membershipCode)}`,
       {
         method: "DELETE",
         cache: "no-store",

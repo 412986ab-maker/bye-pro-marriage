@@ -42,10 +42,10 @@ class AccountApi {
   }
 
   Future<void> unblockMember({
-    required String targetAccountId,
+    required String targetMembershipCode,
   }) async {
     await _requestJson(
-      path: '/me/blocks/${Uri.encodeComponent(targetAccountId)}',
+      path: '/me/blocks/${Uri.encodeComponent(targetMembershipCode)}',
       method: 'DELETE',
     );
   }

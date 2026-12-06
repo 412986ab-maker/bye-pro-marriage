@@ -10,7 +10,7 @@ import { ProfileEditor } from "./profile-editor";
 import { MemberBlocksManager } from "./member-blocks-manager";
 
 type BlockedMemberEntry = {
-  target_account_id: string;
+  target_membership_code: string;
   blocked_at: string;
 };
 
@@ -107,7 +107,7 @@ export default async function AccountPage() {
       ownBlocks = blocksBody.data.blocks.filter((entry): entry is BlockedMemberEntry =>
         typeof entry === "object" &&
         entry !== null &&
-        typeof (entry as BlockedMemberEntry).target_account_id === "string" &&
+        typeof (entry as BlockedMemberEntry).target_membership_code === "string" &&
         typeof (entry as BlockedMemberEntry).blocked_at === "string"
       );
     }

@@ -75,22 +75,31 @@ class CurrentProfile {
 
 class BlockedMember {
   const BlockedMember({
-    required this.targetAccountId,
+    required this.targetMembershipCode,
     required this.blockedAt,
   });
 
-  final String targetAccountId;
+  final String targetMembershipCode;
   final DateTime blockedAt;
 
   factory BlockedMember.fromJson(Map<String, dynamic> json) {
-    final targetAccountId = json['target_account_id'];
+    final targetMembershipCode = json['target_membership_code'];
     final blockedAt = json['blocked_at'];
-    final uuidPattern = RegExp(
-      r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+    final memberCodePattern = RegExp(
+      r'^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)
+      throw const FormatException('Invalid member block entry.');
+    }
+    return BlockedMember(
+      targetMembershipCode: targetMembershipCode.toUpperCase(),
+      blockedAt: DateTime.parse(blockedAt).toUtc(),
+    );
+  }
+}
+,
       caseSensitive: false,
     );
-    if (targetAccountId is! String ||
-        !uuidPattern.hasMatch(targetAccountId) ||
+    if (targetMembershipCode is! String ||
+        !memberCodePattern.hasMatch(targetMembershipCode) ||
         blockedAt is! String) {
       throw const FormatException('Invalid member block entry.');
     }

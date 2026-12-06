@@ -51,10 +51,10 @@ class _MemberBlocksPanelState extends State<MemberBlocksPanel> {
     );
     if (approved != true || !mounted) return;
 
-    setState(() => _pendingTarget = block.targetAccountId);
+    setState(() => _pendingTarget = block.targetMembershipCode);
     try {
       await const AccountApi().unblockMember(
-        targetAccountId: block.targetAccountId,
+        targetMembershipCode: block.targetMembershipCode,
       );
       if (!mounted) return;
       _reload();
@@ -136,9 +136,10 @@ class _MemberBlocksPanelState extends State<MemberBlocksPanel> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'عضو محظور',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                                Text(
+                                  block.targetMembershipCode,
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
@@ -151,7 +152,7 @@ class _MemberBlocksPanelState extends State<MemberBlocksPanel> {
                           TextButton(
                             onPressed: _pendingTarget == null ? () => _unblock(block) : null,
                             child: Text(
-                              _pendingTarget == block.targetAccountId ? 'جارٍ...' : 'فك الحظر',
+                              _pendingTarget == block.targetMembershipCode ? 'جارٍ...' : 'فك الحظر',
                             ),
                           ),
                         ],

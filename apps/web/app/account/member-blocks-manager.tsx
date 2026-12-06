@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { unblockMemberAction } from "./actions";
 
 type BlockedMemberEntry = {
-  target_account_id: string;
+  target_membership_code: string;
   blocked_at: string;
 };
 
@@ -18,18 +18,18 @@ export function MemberBlocksManager({
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  function unblock(targetAccountId: string) {
+  function unblock(targetMembershipCode: string) {
     const approved = window.confirm(
       "فك الحظر لا يعيد أي طلب أو محادثة أو إذن صور سابق تلقائياً. هل تريد المتابعة؟",
     );
     if (!approved) return;
 
     startTransition(async () => {
-      const result = await unblockMemberAction(targetAccountId);
+      const result = await unblockMemberAction(targetMembershipCode);
       setMessage(result.message);
       if (result.ok) {
         setBlocks((current) =>
-          current.filter((entry) => entry.target_account_id !== targetAccountId),
+          current.filter((entry) => entry.target_membership_code !== targetMembershipCode),
         );
       }
     });
@@ -53,9 +53,9 @@ export function MemberBlocksManager({
       ) : (
         <div className="member-blocks-list">
           {blocks.map((block) => (
-            <div className="member-block-row" key={block.target_account_id}>
+            <div className="member-block-row" key={block.target_membership_code}>
               <div className="member-block-label">
-                <strong>عضو محظور</strong>
+                <strong dir="ltr">{block.target_membership_code}</strong>
                 <small>
                   {new Intl.DateTimeFormat("ar", { dateStyle: "medium" }).format(
                     new Date(block.blocked_at),
@@ -64,7 +64,7 @@ export function MemberBlocksManager({
               </div>
               <button
                 type="button"
-                onClick={() => unblock(block.target_account_id)}
+                onClick={() => unblock(block.target_membership_code)}
                 disabled={isPending}
               >
                 {isPending ? "جارٍ..." : "فك الحظر"}

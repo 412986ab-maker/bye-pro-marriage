@@ -68,18 +68,18 @@ void main() {
 
   test('parses an owner-scoped member block entry', () {
     final block = BlockedMember.fromJson({
-      'target_account_id': '10000000-0000-4000-8000-000000000001',
+      'target_membership_code': 'MRG-1234-5678',
       'blocked_at': '2026-12-06T10:00:00Z',
     });
 
-    expect(block.targetAccountId, '10000000-0000-4000-8000-000000000001');
+    expect(block.targetMembershipCode, 'MRG-1234-5678');
     expect(block.blockedAt.isUtc, isTrue);
   });
 
   test('rejects malformed member block entries', () {
     expect(
       () => BlockedMember.fromJson({
-        'target_account_id': 'not-an-account',
+        'target_membership_code': 'not-a-code',
         'blocked_at': '2026-12-06T10:00:00Z',
       }),
       throwsFormatException,

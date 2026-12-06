@@ -534,3 +534,12 @@ a { -webkit-tap-highlight-color: transparent; }
   opacity: .6;
   cursor: wait;
 }
+
+
+.member-block-code {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
