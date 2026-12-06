@@ -160,26 +160,12 @@ Negative tests:
 
 Concurrency/replay tests must race accept vs decline, accept vs withdraw, duplicate accepts, duplicate create, and concurrent conversation creation. Assert exactly one terminal transition, no orphan accepted request, no duplicate conversation and no unauthorized disclosure. Tests must run against clean local database state and authenticated API sessions for at least three unrelated users.
 
-## 11. Decisions required before schema/API implementation
+## 11. Decision closure status
 
-The following decisions remain open and must be recorded in the decision log with product, privacy/legal, security and engineering approval:
+The original open-question list for D-018 and D-019 is superseded by the product-owner-approved defaults in Section 15. D-020 is resolved by the deletion trigger and 24-hour active-system target in Section 16. These decisions are closed at product-policy level; remaining requirements for persistence, atomic state transitions, current-block rechecks, expiry workers, deletion tombstones, backup replay, audit and country-specific evidence are implementation/readiness gates, not unanswered product choices.
 
-1. Request expiry duration and whether expiry is enabled in the first release.
-2. Maximum active incoming/outgoing requests and rate-limit thresholds.
-3. Duplicate request policy, including same pair and opposite-direction requests.
-4. Cooldown after decline, withdrawal, expiry or block removal.
-5. Whether a new request is permitted after a decline or withdrawal.
-6. Whether acceptance is always a single explicit recipient action; no partial/conditional acceptance is assumed.
-7. Exact behavior for pending requests when either member blocks the other.
-8. Existing conversation behavior after block: hidden, read-only or closed.
-9. Existing request/conversation behavior during restriction, suspension, account closure and deletion.
-10. Message retention, attachment retention, deletion, legal hold, backup replay and export rules by jurisdiction.
-11. Whether photo grants are available only after mutual acceptance, and their scope, expiry and revocation.
-12. Message attachment types, size limits, scanning, reporting and exceptional review process.
-13. Notification content and privacy-safe preview behavior.
-14. Exceptional moderator access criteria, approver roles, duration and appeal/review mechanism.
+No request or conversation feature is considered live until the shared API, RLS, database transactions, concurrency/replay tests and web/Android integration are complete.
 
-Until these decisions are approved, the safe state is: no request creation, no conversation creation, no message endpoint, no new domain migration and no collection of request/message fields. Existing account/profile functionality remains separate.
 
 ## 12. Release gate
 
