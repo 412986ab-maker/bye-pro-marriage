@@ -5,14 +5,13 @@ const base = {
   actorId: "moderator-a", caseId: "case-1", resourceId: "message-4",
   purpose: "urgent_safety_review" as const,
   actorAuthenticated: true, actorIsAuthorizedModerator: true, actorAssignedToCase: true,
-  stepUpVerified: true, auditAvailable: true, caseResourceIds: ["message-4"],
-  approverIds: ["approver-a", "approver-b"],
+  stepUpVerified: true, auditAvailable: true, approversAuthorized: true,
+  caseResourceIds: ["message-4"], approverIds: ["approver-a", "approver-b"],
   sessionGrantedAt: "2026-12-06T09:00:00.000Z",
-  sessionExpiresAt: "2026-12-06T09:30:00.000Z",
-  now,
+  sessionExpiresAt: "2026-12-06T09:30:00.000Z", now,
 };
 
-Deno.test("exceptional content access requires exact scope, independent approvers, step-up and audit", () => {
+Deno.test("exceptional content access requires exact scope, authorized independent approvers, step-up and audit", () => {
   const result = evaluateModeratorContentAccess(base);
   if (!result.allowed || !result.auditRequired || !result.expiresAt) throw new Error("Valid exceptional access should be allowed");
 });
@@ -24,6 +23,7 @@ Deno.test("unauthorized, unassigned, no-step-up or unaudited access is denied", 
     [{ actorAssignedToCase: false }, "CASE_NOT_ASSIGNED"],
     [{ stepUpVerified: false }, "STEP_UP_REQUIRED"],
     [{ auditAvailable: false }, "AUDIT_UNAVAILABLE"],
+    [{ approversAuthorized: false }, "APPROVERS_NOT_AUTHORIZED"],
     [{ caseResourceIds: ["message-5"] }, "INVALID_CASE_SCOPE"],
     [{ purpose: null }, "PURPOSE_REQUIRED"],
     [{ purpose: "general_browsing" as never }, "INVALID_PURPOSE"],
@@ -39,19 +39,11 @@ Deno.test("unauthorized, unassigned, no-step-up or unaudited access is denied", 
 });
 
 Deno.test("moderator access cannot outlive 30 minutes", () => {
-  const longSession = evaluateModeratorContentAccess({
-    ...base, sessionExpiresAt: "2026-12-06T09:31:00.000Z",
-  });
-  if (longSession.allowed || longSession.reason !== "SESSION_TOO_LONG") {
-    throw new Error("Moderator session longer than 30 minutes was accepted");
-  }
-  const tooEarly = evaluateModeratorContentAccess({
-    ...base, now: new Date("2026-12-06T08:59:59.000Z"),
-  });
+  const longSession = evaluateModeratorContentAccess({ ...base, sessionExpiresAt: "2026-12-06T09:31:00.000Z" });
+  if (longSession.allowed || longSession.reason !== "SESSION_TOO_LONG") throw new Error("Moderator session longer than 30 minutes was accepted");
+  const tooEarly = evaluateModeratorContentAccess({ ...base, now: new Date("2026-12-06T08:59:59.000Z") });
   if (tooEarly.allowed || tooEarly.reason !== "SESSION_NOT_STARTED") throw new Error("Future session accepted");
-  const expired = evaluateModeratorContentAccess({
-    ...base, now: new Date("2026-12-06T09:30:00.000Z"),
-  });
+  const expired = evaluateModeratorContentAccess({ ...base, now: new Date("2026-12-06T09:30:00.000Z") });
   if (expired.allowed || expired.reason !== "SESSION_EXPIRED") throw new Error("Expired session accepted");
 });
 

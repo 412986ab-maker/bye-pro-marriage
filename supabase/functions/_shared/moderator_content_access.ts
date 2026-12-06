@@ -7,10 +7,7 @@ export type ModeratorPurpose =
   | "legal_request_review";
 
 const ALLOWED_PURPOSES = new Set<ModeratorPurpose>([
-  "urgent_safety_review",
-  "identity_fraud_case",
-  "harassment_threat_case",
-  "legal_request_review",
+  "urgent_safety_review", "identity_fraud_case", "harassment_threat_case", "legal_request_review",
 ]);
 
 export type ModeratorAccessInput = Readonly<{
@@ -23,6 +20,7 @@ export type ModeratorAccessInput = Readonly<{
   actorAssignedToCase: boolean;
   stepUpVerified: boolean;
   auditAvailable: boolean;
+  approversAuthorized: boolean;
   caseResourceIds: readonly string[];
   approverIds: readonly string[];
   sessionGrantedAt: string;
@@ -34,13 +32,11 @@ export type ModeratorAccessDecision =
   | { allowed: true; auditRequired: true; expiresAt: string }
   | { allowed: false; reason:
       | "AUTH_NOT_VERIFIED" | "MODERATOR_NOT_AUTHORIZED" | "CASE_NOT_ASSIGNED"
-      | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE" | "INVALID_CASE_SCOPE"
-      | "ACTOR_ID_REQUIRED" | "PURPOSE_REQUIRED" | "INVALID_PURPOSE"
+      | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE" | "APPROVERS_NOT_AUTHORIZED"
+      | "INVALID_CASE_SCOPE" | "ACTOR_ID_REQUIRED" | "PURPOSE_REQUIRED" | "INVALID_PURPOSE"
       | "TWO_APPROVERS_REQUIRED" | "ACTOR_CANNOT_APPROVE_SELF"
-      | "SESSION_TIMESTAMP_INVALID" | "SESSION_EXPIRED" | "SESSION_TOO_LONG"
-      | "SESSION_NOT_STARTED" };
+      | "SESSION_TIMESTAMP_INVALID" | "SESSION_EXPIRED" | "SESSION_TOO_LONG" | "SESSION_NOT_STARTED" };
 
-/** Exact-resource, dual-approved, step-up authenticated moderator access. */
 export function evaluateModeratorContentAccess(input: ModeratorAccessInput): ModeratorAccessDecision {
   if (input.actorAuthenticated !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
   if (input.actorIsAuthorizedModerator !== true) return { allowed: false, reason: "MODERATOR_NOT_AUTHORIZED" };
@@ -50,7 +46,7 @@ export function evaluateModeratorContentAccess(input: ModeratorAccessInput): Mod
   if (typeof input.actorId !== "string" || input.actorId.trim().length === 0) {
     return { allowed: false, reason: "ACTOR_ID_REQUIRED" };
   }
-  if (!input.caseId || !input.resourceId || !Array.isArray(input.caseResourceIds) ||
+  if (!input.caseId?.trim() || !input.resourceId?.trim() || !Array.isArray(input.caseResourceIds) ||
       !input.caseResourceIds.includes(input.resourceId)) {
     return { allowed: false, reason: "INVALID_CASE_SCOPE" };
   }
@@ -58,16 +54,13 @@ export function evaluateModeratorContentAccess(input: ModeratorAccessInput): Mod
   if (!ALLOWED_PURPOSES.has(input.purpose as ModeratorPurpose)) {
     return { allowed: false, reason: "INVALID_PURPOSE" };
   }
-  if (!Array.isArray(input.approverIds)) {
-    return { allowed: false, reason: "TWO_APPROVERS_REQUIRED" };
-  }
+  if (!Array.isArray(input.approverIds)) return { allowed: false, reason: "TWO_APPROVERS_REQUIRED" };
   const approvers = input.approverIds.map((id) => typeof id === "string" ? id.trim() : "");
   if (approvers.some((id) => !id) || new Set(approvers).size < 2) {
     return { allowed: false, reason: "TWO_APPROVERS_REQUIRED" };
   }
-  if (approvers.includes(input.actorId)) {
-    return { allowed: false, reason: "ACTOR_CANNOT_APPROVE_SELF" };
-  }
+  if (approvers.includes(input.actorId)) return { allowed: false, reason: "ACTOR_CANNOT_APPROVE_SELF" };
+  if (input.approversAuthorized !== true) return { allowed: false, reason: "APPROVERS_NOT_AUTHORIZED" };
 
   const grantedAt = Date.parse(input.sessionGrantedAt);
   const expiresAt = Date.parse(input.sessionExpiresAt);

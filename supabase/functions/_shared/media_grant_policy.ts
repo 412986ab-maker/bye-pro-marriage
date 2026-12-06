@@ -3,12 +3,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type MediaGrantAction = "grant" | "revoke" | "read";
 export type MediaGrantRecord = Readonly<{
-  ownerId: string;
-  recipientId: string;
-  resourceId: string;
-  grantedAt: string;
-  expiresAt: string;
-  revokedAt: string | null;
+  ownerId: string; recipientId: string; resourceId: string;
+  grantedAt: string; expiresAt: string; revokedAt: string | null;
 }>;
 
 export type MediaGrantInput = Readonly<{
@@ -31,7 +27,7 @@ export type MediaGrantInput = Readonly<{
 export type MediaGrantDecision =
   | { allowed: true; action: MediaGrantAction; expiresAt?: string; revokedAt?: string; downloadAllowed: false }
   | { allowed: false; reason:
-      | "POLICY_UNAVAILABLE" | "INVALID_RESOURCE" | "OWNER_AUTHORIZATION_REQUIRED"
+      | "POLICY_UNAVAILABLE" | "INVALID_ACTION" | "INVALID_RESOURCE" | "OWNER_AUTHORIZATION_REQUIRED"
       | "OWNER_CONSENT_REQUIRED" | "ACCOUNT_NOT_ACTIVE" | "RECIPIENT_NOT_ELIGIBLE"
       | "MUTUAL_ACCEPTANCE_REQUIRED" | "BLOCK_STATE_UNAVAILABLE" | "BLOCKED"
       | "MEDIA_NOT_APPROVED" | "GRANT_NOT_FOUND" | "GRANT_SCOPE_MISMATCH"
@@ -40,9 +36,11 @@ export type MediaGrantDecision =
 
 /** Explicit per-resource/per-recipient consent. No action in this policy enables downloads. */
 export function evaluateMediaGrant(input: MediaGrantInput, now: Date): MediaGrantDecision {
+  if (!["grant", "revoke", "read"].includes(input.action)) {
+    return { allowed: false, reason: "INVALID_ACTION" };
+  }
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
-  if (!input.ownerId || !input.recipientId || !input.resourceId ||
-      input.ownerId === input.recipientId) {
+  if (!input.ownerId || !input.recipientId || !input.resourceId || input.ownerId === input.recipientId) {
     return { allowed: false, reason: "INVALID_RESOURCE" };
   }
   if (input.action === "grant") {
@@ -61,9 +59,7 @@ export function evaluateMediaGrant(input: MediaGrantInput, now: Date): MediaGran
   const grant = input.grant;
   if (!grant) return { allowed: false, reason: "GRANT_NOT_FOUND" };
   if (grant.ownerId !== input.ownerId || grant.recipientId !== input.recipientId ||
-      grant.resourceId !== input.resourceId) {
-    return { allowed: false, reason: "GRANT_SCOPE_MISMATCH" };
-  }
+      grant.resourceId !== input.resourceId) return { allowed: false, reason: "GRANT_SCOPE_MISMATCH" };
 
   if (input.action === "revoke") {
     if (input.actorId !== grant.ownerId) return { allowed: false, reason: "OWNER_AUTHORIZATION_REQUIRED" };
@@ -78,8 +74,7 @@ export function evaluateMediaGrant(input: MediaGrantInput, now: Date): MediaGran
   const grantedAt = Date.parse(grant.grantedAt);
   const expiresAt = Date.parse(grant.expiresAt);
   if (!Number.isFinite(grantedAt) || !Number.isFinite(expiresAt) || expiresAt <= grantedAt ||
-      expiresAt - grantedAt > PROFILE_MEDIA_GRANT_TTL_DAYS * DAY_MS ||
-      grantedAt > now.getTime()) {
+      expiresAt - grantedAt > PROFILE_MEDIA_GRANT_TTL_DAYS * DAY_MS || grantedAt > now.getTime()) {
     return { allowed: false, reason: "GRANT_TIMESTAMP_INVALID" };
   }
   if (now.getTime() >= expiresAt) return { allowed: false, reason: "GRANT_EXPIRED" };

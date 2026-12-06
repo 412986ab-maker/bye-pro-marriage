@@ -20,17 +20,14 @@ const base = {
 Deno.test("submitting a new revision keeps the last published snapshot visible and the edit private", () => {
   const result = evaluateProfilePublication(base);
   if (!result.allowed) throw new Error(`Expected submit to be allowed: ${result.reason}`);
-  if (
-    result.visiblePublishedSnapshotId !== "published-v1" ||
-    result.pendingRevisionId !== "revision-v2" ||
-    !result.pendingRevisionPrivate
-  ) throw new Error("The published snapshot must stay visible while the new revision remains private");
+  if (result.visiblePublishedSnapshotId !== "published-v1" ||
+      result.pendingRevisionId !== "revision-v2" || !result.pendingRevisionPrivate) {
+    throw new Error("The published snapshot must stay visible while the new revision remains private");
+  }
 });
 
 Deno.test("an unpublished profile remains hidden while its first revision is reviewed", () => {
-  const result = evaluateProfilePublication({
-    ...base, currentPublishedSnapshotId: null,
-  });
+  const result = evaluateProfilePublication({ ...base, currentPublishedSnapshotId: null });
   if (!result.allowed || result.visiblePublishedSnapshotId !== null || !result.pendingRevisionPrivate) {
     throw new Error("A draft profile must not become public before approval");
   }
@@ -38,23 +35,15 @@ Deno.test("an unpublished profile remains hidden while its first revision is rev
 
 Deno.test("only the assigned stepped-up reviewer can approve the exact pending revision", () => {
   const approval = {
-    ...base,
-    action: "approve_revision" as const,
-    actorId: "reviewer-a",
-    actorRole: "assigned_reviewer" as const,
-    actorAssignedToReview: true,
-    stepUpVerified: true,
-    pendingRevisionId: "revision-v2",
-    newRevisionId: null,
+    ...base, action: "approve_revision" as const, actorId: "reviewer-a",
+    actorRole: "assigned_reviewer" as const, actorAssignedToReview: true,
+    stepUpVerified: true, pendingRevisionId: "revision-v2", newRevisionId: null,
     reviewedRevisionId: "revision-v2",
   };
   const result = evaluateProfilePublication(approval);
-  if (
-    !result.allowed ||
-    result.visiblePublishedSnapshotId !== "revision-v2" ||
-    result.pendingRevisionId !== null
-  ) throw new Error("Approved revision did not become the current published snapshot");
-
+  if (!result.allowed || result.visiblePublishedSnapshotId !== "revision-v2" || result.pendingRevisionId !== null) {
+    throw new Error("Approved revision did not become the current published snapshot");
+  }
   const cases = [
     [{ actorRole: "owner" }, "REVIEWER_NOT_AUTHORIZED"],
     [{ actorAssignedToReview: false }, "REVIEWER_NOT_AUTHORIZED"],
@@ -65,47 +54,42 @@ Deno.test("only the assigned stepped-up reviewer can approve the exact pending r
   ] as const;
   for (const [override, expected] of cases) {
     const denied = evaluateProfilePublication({ ...approval, ...override });
-    if (denied.allowed || denied.reason !== expected) {
-      throw new Error(`Expected ${expected}: ${JSON.stringify(denied)}`);
-    }
+    if (denied.allowed || denied.reason !== expected) throw new Error(`Expected ${expected}: ${JSON.stringify(denied)}`);
   }
 });
 
 Deno.test("rejecting a revision keeps the last published snapshot visible", () => {
   const result = evaluateProfilePublication({
-    ...base,
-    action: "reject_revision",
-    actorId: "reviewer-a",
-    actorRole: "assigned_reviewer",
-    actorAssignedToReview: true,
-    stepUpVerified: true,
-    pendingRevisionId: "revision-v2",
-    newRevisionId: null,
-    reviewedRevisionId: "revision-v2",
+    ...base, action: "reject_revision", actorId: "reviewer-a",
+    actorRole: "assigned_reviewer", actorAssignedToReview: true,
+    stepUpVerified: true, pendingRevisionId: "revision-v2",
+    newRevisionId: null, reviewedRevisionId: "revision-v2",
   });
-  if (!result.allowed || result.visiblePublishedSnapshotId !== "published-v1" ||
-      result.pendingRevisionId !== null) {
+  if (!result.allowed || result.visiblePublishedSnapshotId !== "published-v1" || result.pendingRevisionId !== null) {
     throw new Error("Rejected revision changed the prior published snapshot");
   }
 });
 
-Deno.test("safety hold hides the published snapshot immediately and unknown state fails closed", () => {
-  const hidden = evaluateProfilePublication({
-    ...base,
-    action: "safety_hide",
-    actorRole: "safety_reviewer",
-    actorAssignedToReview: true,
-    stepUpVerified: true,
-    safetyHold: true,
-    pendingRevisionId: "revision-v2",
-    newRevisionId: null,
-  });
-  if (!hidden.allowed || hidden.visiblePublishedSnapshotId !== null ||
-      hidden.pendingRevisionId !== "revision-v2") {
-    throw new Error("Safety hold must hide published content without publishing pending edits");
+Deno.test("unknown safety state and action fail closed", () => {
+  for (const safetyHold of [null, undefined] as const) {
+    const unknown = evaluateProfilePublication({ ...base, safetyHold });
+    if (unknown.allowed || unknown.reason !== "SAFETY_STATE_UNAVAILABLE") {
+      throw new Error("Unknown safety state was accepted");
+    }
   }
-  const unknown = evaluateProfilePublication({ ...base, safetyHold: null });
-  if (unknown.allowed || unknown.reason !== "SAFETY_STATE_UNAVAILABLE") {
-    throw new Error("Unknown safety state was accepted");
+  const invalidAction = evaluateProfilePublication({ ...base, action: "publish_now" as never });
+  if (invalidAction.allowed || invalidAction.reason !== "INVALID_ACTION") {
+    throw new Error("Unknown publication action was accepted");
+  }
+});
+
+Deno.test("safety hold hides the published snapshot immediately", () => {
+  const hidden = evaluateProfilePublication({
+    ...base, action: "safety_hide", actorRole: "safety_reviewer",
+    actorAssignedToReview: true, stepUpVerified: true, safetyHold: true,
+    pendingRevisionId: "revision-v2", newRevisionId: null,
+  });
+  if (!hidden.allowed || hidden.visiblePublishedSnapshotId !== null || hidden.pendingRevisionId !== "revision-v2") {
+    throw new Error("Safety hold must hide published content without publishing pending edits");
   }
 });

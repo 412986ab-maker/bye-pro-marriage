@@ -1,8 +1,4 @@
-export type ProfilePublicationAction =
-  | "submit_revision"
-  | "approve_revision"
-  | "reject_revision"
-  | "safety_hide";
+export type ProfilePublicationAction = "submit_revision" | "approve_revision" | "reject_revision" | "safety_hide";
 
 export type ProfilePublicationInput = Readonly<{
   action: ProfilePublicationAction;
@@ -14,7 +10,7 @@ export type ProfilePublicationInput = Readonly<{
   stepUpVerified: boolean;
   auditAvailable: boolean;
   policyAvailable: boolean;
-  safetyHold: boolean | null;
+  safetyHold: boolean | null | undefined;
   currentPublishedSnapshotId: string | null;
   pendingRevisionId: string | null;
   newRevisionId: string | null;
@@ -31,35 +27,24 @@ export type ProfilePublicationDecision =
   | {
       allowed: false;
       reason:
-        | "POLICY_UNAVAILABLE"
-        | "AUTH_NOT_VERIFIED"
-        | "INVALID_PROFILE_OWNER"
-        | "OWNER_AUTHORIZATION_REQUIRED"
-        | "REVIEWER_NOT_AUTHORIZED"
-        | "STEP_UP_REQUIRED"
-        | "AUDIT_UNAVAILABLE"
-        | "SAFETY_STATE_UNAVAILABLE"
-        | "SAFETY_HOLD_ACTIVE"
-        | "INVALID_REVISION"
-        | "NO_PENDING_REVISION"
-        | "REVIEWED_REVISION_MISMATCH"
+        | "POLICY_UNAVAILABLE" | "INVALID_ACTION" | "AUTH_NOT_VERIFIED"
+        | "INVALID_PROFILE_OWNER" | "OWNER_AUTHORIZATION_REQUIRED"
+        | "REVIEWER_NOT_AUTHORIZED" | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE"
+        | "SAFETY_STATE_UNAVAILABLE" | "SAFETY_HOLD_ACTIVE" | "INVALID_REVISION"
+        | "NO_PENDING_REVISION" | "REVIEWED_REVISION_MISMATCH"
         | "SAFETY_AUTHORIZATION_REQUIRED";
     };
 
-/**
- * Publication is revision-based. Owner edits remain private while the last
- * approved snapshot stays visible. Only an assigned reviewer can approve/reject;
- * a safety hold hides the public snapshot immediately.
- */
-export function evaluateProfilePublication(
-  input: ProfilePublicationInput,
-): ProfilePublicationDecision {
+export function evaluateProfilePublication(input: ProfilePublicationInput): ProfilePublicationDecision {
+  if (!["submit_revision", "approve_revision", "reject_revision", "safety_hide"].includes(input.action)) {
+    return { allowed: false, reason: "INVALID_ACTION" };
+  }
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.actorAuthenticated !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
-  if (!input.actorId || !input.ownerAccountId) {
-    return { allowed: false, reason: "INVALID_PROFILE_OWNER" };
+  if (!input.actorId || !input.ownerAccountId) return { allowed: false, reason: "INVALID_PROFILE_OWNER" };
+  if (input.safetyHold !== true && input.safetyHold !== false) {
+    return { allowed: false, reason: "SAFETY_STATE_UNAVAILABLE" };
   }
-  if (input.safetyHold === null) return { allowed: false, reason: "SAFETY_STATE_UNAVAILABLE" };
 
   if (input.action === "submit_revision") {
     if (input.actorRole !== "owner" || input.actorId !== input.ownerAccountId) {
@@ -111,7 +96,6 @@ export function evaluateProfilePublication(
       pendingRevisionPrivate: false,
     };
   }
-
   return {
     allowed: true,
     visiblePublishedSnapshotId: input.currentPublishedSnapshotId,
