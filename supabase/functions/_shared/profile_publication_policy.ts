@@ -21,7 +21,8 @@ export type ProfilePublicationInput = Readonly<{
   legalGateVerified: boolean;
   policyAvailable: boolean;
   safetyHold: boolean | null | undefined;
-  currentPublishedSnapshotId: string | null;
+  /** The currently visible published snapshot; null after owner/safety/legal hide even if an archived snapshot is retained. */
+  currentlyVisiblePublishedSnapshotId: string | null;
   pendingRevisionId: string | null;
   /** A reviewed revision that is approved but remains private until the owner publishes it. */
   approvedUnpublishedRevisionId: string | null;
@@ -115,7 +116,7 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
     if (!input.newRevisionId || !input.newRevisionId.trim()) return { allowed: false, reason: "INVALID_REVISION" };
     return {
       allowed: true,
-      visiblePublishedSnapshotId: input.safetyHold ? null : input.currentPublishedSnapshotId,
+      visiblePublishedSnapshotId: input.safetyHold ? null : input.currentlyVisiblePublishedSnapshotId,
       pendingRevisionId: input.newRevisionId,
       pendingRevisionPrivate: true,
       approvedUnpublishedRevisionId: null,
@@ -158,7 +159,7 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
     if (input.reviewedRevisionId !== approvedRevisionId) {
       return { allowed: false, reason: "REVIEWED_REVISION_MISMATCH" };
     }
-    if (input.currentPublishedSnapshotId === approvedRevisionId) {
+    if (input.currentlyVisiblePublishedSnapshotId === approvedRevisionId) {
       return { allowed: false, reason: "REVISION_ALREADY_PUBLISHED" };
     }
     return {
@@ -191,7 +192,7 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
     // It must not replace the currently published projection.
     return {
       allowed: true,
-      visiblePublishedSnapshotId: input.safetyHold ? null : input.currentPublishedSnapshotId,
+      visiblePublishedSnapshotId: input.safetyHold ? null : input.currentlyVisiblePublishedSnapshotId,
       pendingRevisionId: null,
       pendingRevisionPrivate: false,
       approvedUnpublishedRevisionId: input.pendingRevisionId,
@@ -200,7 +201,7 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
   }
   return {
     allowed: true,
-    visiblePublishedSnapshotId: input.currentPublishedSnapshotId,
+    visiblePublishedSnapshotId: input.currentlyVisiblePublishedSnapshotId,
     pendingRevisionId: null,
     pendingRevisionPrivate: false,
     approvedUnpublishedRevisionId: null,

@@ -13,7 +13,7 @@ const base = {
   legalGateVerified: false,
   policyAvailable: true,
   safetyHold: false,
-  currentPublishedSnapshotId: "published-v1",
+  currentlyVisiblePublishedSnapshotId: "published-v1",
   pendingRevisionId: null,
   approvedUnpublishedRevisionId: null,
   newRevisionId: "revision-v2",
@@ -28,7 +28,7 @@ Deno.test("submitting a new revision keeps the last published snapshot visible a
   }
 });
 Deno.test("an unpublished profile remains hidden while its first revision is reviewed", () => {
-  const result = evaluateProfilePublication({ ...base, currentPublishedSnapshotId: null });
+  const result = evaluateProfilePublication({ ...base, currentlyVisiblePublishedSnapshotId: null });
   if (!result.allowed || result.visiblePublishedSnapshotId !== null || !result.pendingRevisionPrivate) {
     throw new Error("A draft profile must not become public before approval");
   }
@@ -61,6 +61,57 @@ Deno.test("only the assigned stepped-up reviewer can approve the exact pending r
     if (denied.allowed || denied.reason !== expected) throw new Error(`Expected ${expected}: ${JSON.stringify(denied)}`);
   }
 });
+Deno.test("review approval preserves an owner-hidden profile; only explicit owner publication makes it visible again", () => {
+  const ownerHidden = evaluateProfilePublication({
+    ...base,
+    action: "owner_hide",
+    actorRole: "owner",
+    stepUpVerified: true,
+  });
+  if (!ownerHidden.allowed || ownerHidden.visiblePublishedSnapshotId !== null) {
+    throw new Error("Owner hide must immediately make the publication invisible");
+  }
+
+  // The server persists the hidden state and supplies null as the currently
+  // visible publication when the reviewer later evaluates the pending revision.
+  const approved = evaluateProfilePublication({
+    ...base,
+    action: "approve_revision",
+    actorId: "reviewer-a",
+    actorRole: "assigned_reviewer",
+    actorAssignedToReview: true,
+    stepUpVerified: true,
+    currentlyVisiblePublishedSnapshotId: null,
+    pendingRevisionId: "revision-v2",
+    approvedUnpublishedRevisionId: null,
+    reviewedRevisionId: "revision-v2",
+    newRevisionId: null,
+  });
+  if (!approved.allowed ||
+      approved.visiblePublishedSnapshotId !== null ||
+      approved.approvedUnpublishedRevisionId !== "revision-v2" ||
+      !approved.approvedUnpublishedRevisionPrivate) {
+    throw new Error("Reviewer approval must not undo an owner's hide decision");
+  }
+
+  const published = evaluateProfilePublication({
+    ...base,
+    action: "publish_revision",
+    actorRole: "owner",
+    actorId: "member-a",
+    stepUpVerified: true,
+    publicationGateVerified: true,
+    currentlyVisiblePublishedSnapshotId: null,
+    pendingRevisionId: null,
+    approvedUnpublishedRevisionId: "revision-v2",
+    reviewedRevisionId: "revision-v2",
+    newRevisionId: null,
+  });
+  if (!published.allowed || published.visiblePublishedSnapshotId !== "revision-v2") {
+    throw new Error("Only the owner's explicit, gated publication may make the approved revision visible");
+  }
+});
+
 Deno.test("review approval does not publish; only the owner can explicitly publish the approved revision", () => {
   const approved = evaluateProfilePublication({
     ...base,
