@@ -72,7 +72,7 @@ Deno.test("publication policy fails closed when snapshot state is missing or mal
     [{ approvedUnpublishedRevisionId: " approved-v2 " }, "INVALID_REVISION"],
   ] as const;
   for (const [override, expected] of cases) {
-    const result = evaluateProfilePublication({ ...base, ...override });
+    const result = evaluateProfilePublication({ ...base, ...override } as never);
     if (result.allowed || result.reason !== expected) {
       throw new Error("Missing/malformed revision state must fail closed: " + JSON.stringify(result));
     }
