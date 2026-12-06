@@ -43,6 +43,7 @@ jobs:
           test -f supabase/migrations/20261206153503_account_capability_helpers_private_schema.sql
           test -f supabase/migrations/20261206154000_member_blocks.sql
           test -f supabase/migrations/20261206154200_member_block_code_visibility.sql
+          test -f supabase/migrations/20261206190000_secure_member_block_rpc_access.sql
           test -f supabase/functions/_shared/owner_control.ts
           test -f supabase/functions/_shared/owner_control_test.ts
           test -f supabase/functions/_shared/account_capabilities.ts
@@ -107,6 +108,7 @@ jobs:
           test -f supabase/rollback/20261206153503_account_capability_helpers_private_schema.down.sql
           test -f supabase/rollback/20261206154000_member_blocks.down.sql
           test -f supabase/rollback/20261206154200_member_block_code_visibility.down.sql
+          test -f supabase/rollback/20261206190000_secure_member_block_rpc_access.down.sql
           test -f supabase/functions/api-v1/index.ts
           test -f supabase/functions/_shared/http_test.ts
           test -f supabase/functions/api-v1/integration_test.sh

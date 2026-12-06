@@ -10,8 +10,10 @@ MIGRATION_BLOCKS="supabase/migrations/20261206154000_member_blocks.sql"
 ROLLBACK_BLOCKS="supabase/rollback/20261206154000_member_blocks.down.sql"
 MIGRATION_BLOCK_CODES="supabase/migrations/20261206154200_member_block_code_visibility.sql"
 ROLLBACK_BLOCK_CODES="supabase/rollback/20261206154200_member_block_code_visibility.down.sql"
+MIGRATION_BLOCK_RPC="supabase/migrations/20261206190000_secure_member_block_rpc_access.sql"
+ROLLBACK_BLOCK_RPC="supabase/rollback/20261206190000_secure_member_block_rpc_access.down.sql"
 
-for file in "$MIGRATION_SCOPE" "$ROLLBACK_SCOPE" "$MIGRATION_PRIVATE" "$ROLLBACK_PRIVATE" "$MIGRATION_BLOCKS" "$ROLLBACK_BLOCKS" "$MIGRATION_BLOCK_CODES" "$ROLLBACK_BLOCK_CODES"; do
+for file in "$MIGRATION_SCOPE" "$ROLLBACK_SCOPE" "$MIGRATION_PRIVATE" "$ROLLBACK_PRIVATE" "$MIGRATION_BLOCKS" "$ROLLBACK_BLOCKS" "$MIGRATION_BLOCK_CODES" "$ROLLBACK_BLOCK_CODES" "$MIGRATION_BLOCK_RPC" "$ROLLBACK_BLOCK_RPC"; do
   test -s "$file"
 done
 command -v psql >/dev/null
@@ -84,37 +86,81 @@ assert_current_state() {
   psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
 do $$
 begin
-  if to_regclass('public.member_blocks') is null then
-    raise exception 'member_blocks table is missing';
+  if to_regclass('public.member_blocks') is null
+     or not (select relrowsecurity from pg_class where oid='public.member_blocks'::regclass) then
+    raise exception 'member_blocks table or RLS is missing';
   end if;
   if to_regprocedure('app_private.member_pair_is_blocked(uuid)') is null
      or to_regprocedure('public.member_pair_is_blocked(uuid)') is not null then
     raise exception 'private bilateral block-check function is missing or publicly exposed';
   end if;
-  if not (select prosecdef from pg_proc
-    where oid='app_private.member_pair_is_blocked(uuid)'::regprocedure) then
-    raise exception 'private bilateral block-check function must use SECURITY DEFINER';
+  if (select count(*) from pg_policies where schemaname='public' and tablename='member_blocks') <> 3 then
+    raise exception 'member_blocks must retain three owner-scoped RLS policies';
   end if;
-  if not (select relrowsecurity from pg_class where oid='public.member_blocks'::regclass) then
-    raise exception 'member_blocks RLS is not enabled';
+  if exists (
+    select 1 from pg_policies where schemaname='public' and tablename='membership_codes'
+      and policyname='members can read codes for own outgoing blocks'
+  ) then
+    raise exception 'direct target membership-code policy was not removed';
   end if;
-  if (
-    select count(*) from pg_policies
-     where schemaname='public' and tablename='member_blocks'
-  ) <> 3 then
-    raise exception 'member_blocks must have exactly three owner-scoped policies';
+  if has_table_privilege('authenticated','public.member_blocks','SELECT')
+     or has_table_privilege('authenticated','public.member_blocks','INSERT')
+     or has_table_privilege('authenticated','public.member_blocks','DELETE')
+     or has_table_privilege('authenticated','public.member_blocks','UPDATE')
+     or has_column_privilege('authenticated','public.member_blocks','blocker_account_id','INSERT')
+     or has_column_privilege('authenticated','public.member_blocks','blocked_account_id','INSERT') then
+    raise exception 'authenticated retains direct member_blocks privileges';
+  end if;
+  if to_regprocedure('public.member_blocks_list()') is null
+     or to_regprocedure('public.member_block_create(uuid)') is null
+     or to_regprocedure('public.member_block_remove(text)') is null then
+    raise exception 'guarded public block RPC wrappers are missing';
+  end if;
+  if exists (
+    select 1 from pg_proc where oid in (
+      'public.member_blocks_list()'::regprocedure,
+      'public.member_block_create(uuid)'::regprocedure,
+      'public.member_block_remove(text)'::regprocedure
+    ) and prosecdef
+  ) then
+    raise exception 'public block RPC wrappers must remain SECURITY INVOKER';
+  end if;
+  if not (select bool_and(prosecdef) from pg_proc where oid in (
+    'app_private.list_my_member_blocks()'::regprocedure,
+    'app_private.create_member_block(uuid)'::regprocedure,
+    'app_private.remove_member_block(text)'::regprocedure
+  )) then
+    raise exception 'private block functions must remain SECURITY DEFINER';
+  end if;
+end
+$$;
+SQL
+}
+
+assert_block_legacy_state() {
+  assert_profile_private_state
+  psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+begin
+  if not has_table_privilege('authenticated','public.member_blocks','SELECT')
+     or not has_table_privilege('authenticated','public.member_blocks','DELETE')
+     or not has_column_privilege('authenticated','public.member_blocks','blocker_account_id','INSERT')
+     or not has_column_privilege('authenticated','public.member_blocks','blocked_account_id','INSERT') then
+    raise exception 'pre-RPC member block grants were not restored';
   end if;
   if not exists (
-    select 1 from pg_policies
-     where schemaname='public' and tablename='membership_codes'
-       and policyname='members can read codes for own outgoing blocks'
-       and coalesce(qual,'') like '%member_blocks%'
+    select 1 from pg_policies where schemaname='public' and tablename='membership_codes'
+      and policyname='members can read codes for own outgoing blocks'
   ) then
-    raise exception 'outgoing-block membership code visibility policy is missing';
+    raise exception 'pre-RPC target membership-code policy was not restored';
   end if;
-  if has_table_privilege('authenticated','public.member_blocks','UPDATE')
-     or has_table_privilege('anon','public.member_blocks','SELECT') then
-    raise exception 'member_blocks grants are too broad';
+  if to_regprocedure('public.member_blocks_list()') is not null
+     or to_regprocedure('public.member_block_create(uuid)') is not null
+     or to_regprocedure('public.member_block_remove(text)') is not null
+     or to_regprocedure('app_private.list_my_member_blocks()') is not null
+     or to_regprocedure('app_private.create_member_block(uuid)') is not null
+     or to_regprocedure('app_private.remove_member_block(text)') is not null then
+    raise exception 'RPC functions remain after their rollback';
   end if;
 end
 $$;
@@ -144,6 +190,10 @@ assert_block_storage_state() {
     echo "blocked-member code visibility policy should be absent in the storage-only state" >&2
     return 1
   }
+  if ! psql "$DB_URL" -Atqc "select (to_regprocedure('public.member_blocks_list()') is null and to_regprocedure('public.member_block_create(uuid)') is null and to_regprocedure('public.member_block_remove(text)') is null)::text" | grep -qx true; then
+    echo "guarded RPC functions should be absent in the storage-only state" >&2
+    return 1
+  fi
 }
 
 assert_private_scope_state() {
@@ -221,6 +271,9 @@ begin
      or to_regprocedure('public.current_account_is_active()') is not null
      or to_regnamespace('app_private') is not null
      or to_regclass('public.member_blocks') is not null
+     or to_regprocedure('public.member_blocks_list()') is not null
+     or to_regprocedure('public.member_block_create(uuid)') is not null
+     or to_regprocedure('public.member_block_remove(text)') is not null
      or exists (
        select 1 from pg_policies
         where schemaname='public' and tablename='membership_codes'
@@ -248,25 +301,39 @@ $$;
 SQL
 }
 
-# Verify the full chain, rehearse the code-visibility policy independently,
-# then block storage, private helpers and profile write-scope in dependency order.
+# Verify guarded RPC rollback/reapply, then reverse its table and policy dependencies.
 assert_current_state
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_RPC"
+assert_block_legacy_state
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_RPC"
+assert_current_state
+
+# Rehearse the prior code-visibility policy separately.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_RPC"
+assert_block_legacy_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_CODES"
 assert_block_storage_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_CODES"
-assert_current_state
+assert_block_legacy_state
 
-# Rehearse the member-block table down/up separately from its dependent code policy.
+# Remove all block dependencies before rolling back the private helpers.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_RPC"
+assert_block_legacy_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_CODES"
 assert_block_storage_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCKS"
 assert_private_scope_state
+
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCKS"
 assert_block_storage_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_CODES"
+assert_block_legacy_state
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_RPC"
 assert_current_state
 
-# Remove both dependent objects before rolling back the private helper schema.
+# Full rollback of block RPC, visibility policy and block storage.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_RPC"
+assert_block_legacy_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCK_CODES"
 assert_block_storage_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCKS"
@@ -274,14 +341,6 @@ assert_private_scope_state
 
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_PRIVATE"
 assert_scope_migration_state
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_PRIVATE"
-assert_private_scope_state
-
-# Restore the public-helper migration state before rolling back the profile
-# write-scope migration, whose down script removes those public helpers.
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_PRIVATE"
-assert_scope_migration_state
-
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_SCOPE"
 assert_base_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_SCOPE"
@@ -291,6 +350,8 @@ assert_private_scope_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCKS"
 assert_block_storage_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_CODES"
+assert_block_legacy_state
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCK_RPC"
 assert_current_state
 
-echo "Profile scope, private helper and member block migrations rollback/reapply rehearsal passed."
+echo "Profile scope, private helper and guarded member-block RPC migrations rollback/reapply rehearsal passed."

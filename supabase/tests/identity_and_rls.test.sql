@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(112);
+select plan(115);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -707,258 +707,181 @@ select ok((
             and policyname like 'profile photos owner can %')
 ), 'All account-gated profile, membership and Storage policies use private helpers');
 
--- Member blocks are private, unilateral current-state edges. A blocked member
--- cannot inspect or remove another member's outgoing edge.
+-- Member block rows are hidden behind narrow RPCs; raw account UUIDs never leave the server.
 insert into auth.users (
   id, aud, role, email, encrypted_password,
-  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
-  created_at, updated_at
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 ) values
 (
   '20000000-0000-4000-8000-000000000001',
   'authenticated', 'authenticated', 'block-user-one@example.invalid', '',
-  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
-  now(), now()
+  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()
 ),
 (
   '20000000-0000-4000-8000-000000000002',
   'authenticated', 'authenticated', 'block-user-two@example.invalid', '',
-  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
-  now(), now()
+  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()
 );
 
-select ok((
-  select relrowsecurity
-    from pg_class
-   where oid = 'public.member_blocks'::regclass
-), 'Member block table has row-level security enabled');
+select set_config('test.block_member_one_code',
+  (select code from public.membership_codes where account_id='20000000-0000-4000-8000-000000000001' and code_status='active'), true);
+select set_config('test.block_member_two_code',
+  (select code from public.membership_codes where account_id='20000000-0000-4000-8000-000000000002' and code_status='active'), true);
 
+select ok((select relrowsecurity from pg_class where oid='public.member_blocks'::regclass),
+  'Member block table has row-level security enabled');
 select ok(
-  has_table_privilege('authenticated', 'public.member_blocks', 'SELECT')
-  and has_table_privilege('authenticated', 'public.member_blocks', 'DELETE')
-  and has_column_privilege('authenticated', 'public.member_blocks', 'blocker_account_id', 'INSERT')
-  and has_column_privilege('authenticated', 'public.member_blocks', 'blocked_account_id', 'INSERT')
-  and not has_table_privilege('authenticated', 'public.member_blocks', 'UPDATE'),
-  'Authenticated members can read, create and remove only their own block edges, never update them'
-);
-
-select ok(not has_column_privilege('authenticated', 'public.member_blocks', 'created_at', 'INSERT'),
-  'Block creation time is server-generated and cannot be supplied by clients');
-
+  not has_table_privilege('authenticated','public.member_blocks','SELECT')
+  and not has_table_privilege('authenticated','public.member_blocks','INSERT')
+  and not has_table_privilege('authenticated','public.member_blocks','DELETE')
+  and not has_table_privilege('authenticated','public.member_blocks','UPDATE')
+  and not has_column_privilege('authenticated','public.member_blocks','blocker_account_id','INSERT')
+  and not has_column_privilege('authenticated','public.member_blocks','blocked_account_id','INSERT'),
+  'Authenticated clients cannot read or mutate raw block rows or internal account UUIDs');
 select ok(
-  not has_table_privilege('anon', 'public.member_blocks', 'SELECT')
-  and not has_table_privilege('anon', 'public.member_blocks', 'INSERT')
-  and not has_table_privilege('anon', 'public.member_blocks', 'DELETE'),
-  'Anonymous clients have no member-block table privileges'
-);
-
-select is((
-  select count(*)::int
-    from pg_policies
-   where schemaname = 'public'
-     and tablename = 'member_blocks'
-), 3, 'Member blocks has exactly three owner-scoped RLS policies');
-
-select ok(exists (
-  select 1 from pg_policies
-   where schemaname = 'public'
-     and tablename = 'membership_codes'
-     and policyname = 'members can read codes for own outgoing blocks'
-     and roles = array['authenticated']::name[]
-), 'Only the explicit own-outgoing-block policy adds access to target membership codes');
-
-
-select ok((
-  select bool_and(
-    position('auth.uid()' in coalesce(qual, '') || coalesce(with_check, '')) > 0
-    and position('app_private.current_account_is_not_closed' in coalesce(qual, '') || coalesce(with_check, '')) > 0
-  )
-    from pg_policies
-   where schemaname = 'public'
-     and tablename = 'member_blocks'
-), 'Every block policy is scoped to the signed-in member and non-closed account state');
-
-select ok(exists (
-  select 1 from pg_indexes
-   where schemaname = 'public'
-     and tablename = 'member_blocks'
-     and indexname = 'member_blocks_blocked_lookup_idx'
-), 'Member block lookup has an index for incoming and outgoing pair checks');
-
+  not has_table_privilege('anon','public.member_blocks','SELECT')
+  and not has_table_privilege('anon','public.member_blocks','INSERT')
+  and not has_table_privilege('anon','public.member_blocks','DELETE'),
+  'Anonymous clients have no member-block table privileges');
+select is((select count(*)::int from pg_policies where schemaname='public' and tablename='member_blocks'),
+  3, 'Member blocks retains three owner-scoped RLS policies');
+select ok(not exists (
+  select 1 from pg_policies where schemaname='public' and tablename='membership_codes'
+    and policyname='members can read codes for own outgoing blocks'
+), 'A block does not grant direct membership-code table access');
 select ok(to_regprocedure('app_private.member_pair_is_blocked(uuid)') is not null,
   'Private bilateral block-check helper exists');
-
-select ok((select prosecdef from pg_proc
-  where oid = 'app_private.member_pair_is_blocked(uuid)'::regprocedure),
-  'Bilateral block-check helper uses SECURITY DEFINER only inside the private schema');
-
+select ok((select prosecdef from pg_proc where oid='app_private.member_pair_is_blocked(uuid)'::regprocedure),
+  'Bilateral block-check helper is private SECURITY DEFINER code');
 select ok(
-  has_function_privilege('authenticated', 'app_private.member_pair_is_blocked(uuid)', 'EXECUTE')
-  and not has_function_privilege('anon', 'app_private.member_pair_is_blocked(uuid)', 'EXECUTE')
-  and to_regprocedure('public.member_pair_is_blocked(uuid)') is null,
-  'Only authenticated internal RLS evaluation can execute the private bilateral block check'
-);
+  to_regprocedure('public.member_blocks_list()') is not null
+  and to_regprocedure('public.member_block_create(uuid)') is not null
+  and to_regprocedure('public.member_block_remove(text)') is not null,
+  'Narrow member-block RPC functions exist');
+select ok(
+  not (select prosecdef from pg_proc where oid='public.member_blocks_list()'::regprocedure)
+  and not (select prosecdef from pg_proc where oid='public.member_block_create(uuid)'::regprocedure)
+  and not (select prosecdef from pg_proc where oid='public.member_block_remove(text)'::regprocedure),
+  'Public RPC wrappers remain SECURITY INVOKER');
+select ok(
+  (select bool_and(prosecdef) from pg_proc where oid in (
+    'app_private.list_my_member_blocks()'::regprocedure,
+    'app_private.create_member_block(uuid)'::regprocedure,
+    'app_private.remove_member_block(text)'::regprocedure
+  ))
+  and has_function_privilege('authenticated','public.member_blocks_list()','EXECUTE')
+  and has_function_privilege('authenticated','public.member_block_create(uuid)','EXECUTE')
+  and has_function_privilege('authenticated','public.member_block_remove(text)','EXECUTE')
+  and not has_function_privilege('anon','public.member_blocks_list()','EXECUTE')
+  and not has_function_privilege('anon','public.member_block_create(uuid)','EXECUTE')
+  and not has_function_privilege('anon','public.member_block_remove(text)','EXECUTE'),
+  'Only authenticated users can invoke the guarded RPC wrappers');
+select ok(exists (
+  select 1 from pg_indexes where schemaname='public' and tablename='member_blocks'
+    and indexname='member_blocks_blocked_lookup_idx'
+), 'Member block lookup has an index for incoming and outgoing pair checks');
+select ok((select count(*)=2 from pg_constraint where conrelid='public.member_blocks'::regclass and contype in ('p','c')),
+  'Member blocks has a pair primary key and a no-self-block constraint');
 
-select ok((
-  select count(*) = 2
-    from pg_constraint
-   where conrelid = 'public.member_blocks'::regclass
-     and contype in ('p', 'c')
-), 'Member blocks has a pair primary key and a no-self-block constraint');
-
--- Member A blocks member B.
+-- A creates a block on B.
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-insert into public.member_blocks (blocker_account_id, blocked_account_id)
-values ('20000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002');
-select is((select count(*)::int from public.member_blocks), 1,
-  'Member A can create and read their own outgoing block');
-select is((select count(*)::int from public.membership_codes
-  where account_id = '20000000-0000-4000-8000-000000000002'), 1,
-  'Member A can read the public membership code only for the account A blocked');
-select ok(
-  app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000002'::uuid)
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select is(public.member_block_create('20000000-0000-4000-8000-000000000002'::uuid)->>'blocked_by_you',
+  'true','Member A can create an outgoing block through the guarded RPC');
+select is(public.member_block_create('20000000-0000-4000-8000-000000000002'::uuid)->>'changed',
+  'false','Repeating the same block is idempotent');
+select is((select count(*)::int from public.member_blocks_list()),1,
+  'Member A lists their own outgoing block only');
+select is((select target_membership_code from public.member_blocks_list()),
+  current_setting('test.block_member_two_code'),'Block list exposes only the target public membership code');
+select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000002'::uuid)
   and app_private.member_pair_is_blocked(auth.uid())
   and app_private.member_pair_is_blocked(null::uuid),
-  'Private pair check fails closed and detects A outgoing block without exposing direction'
-);
-
+  'Private pair check detects A outgoing block without exposing its direction');
 reset role;
 
--- Member B cannot inspect or delete A's block.
+-- B cannot inspect A's list or remove A's outgoing edge.
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-select is((select count(*)::int from public.member_blocks), 0,
-  'Member B cannot see a block initiated by member A');
-select is((select count(*)::int from public.membership_codes
-  where account_id = '20000000-0000-4000-8000-000000000001'), 0,
-  'Member B cannot read A membership code merely because A blocked B');
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is((select count(*)::int from public.member_blocks_list()),0,
+  'Member B cannot list a block initiated by member A');
+select is(public.member_block_remove(current_setting('test.block_member_one_code')),
+  false,'Member B cannot remove A outgoing block using A public code');
+select is((select count(*)::int from public.membership_codes where account_id='20000000-0000-4000-8000-000000000001'),0,
+  'Member B cannot read A membership-code row through PostgREST RLS');
 select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
-  'Member B bilateral check detects the block without revealing its direction');
-with deleted as (
-  delete from public.member_blocks
-   where blocker_account_id = '20000000-0000-4000-8000-000000000001'
-     and blocked_account_id = '20000000-0000-4000-8000-000000000002'
-  returning 1
-)
-select is((select count(*)::int from deleted), 0,
-  'Member B cannot remove member A outgoing block');
+  'Member B detects pair block without learning who created it');
+reset role;
 
+-- A's edge remains; B independently blocks A.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select is((select count(*)::int from public.member_blocks_list()),1,
+  'Member A still sees only their outgoing block');
 reset role;
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-select is((select count(*)::int from public.member_blocks), 1,
-  'Member A block remains after member B attempted removal');
-
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is(public.member_block_create('20000000-0000-4000-8000-000000000001'::uuid)->>'blocked_by_you',
+  'true','Member B can independently block member A');
+select is((select count(*)::int from public.member_blocks_list()),1,
+  'Member B lists only their own reverse block');
+select is((select target_membership_code from public.member_blocks_list()),
+  current_setting('test.block_member_one_code'),'Member B receives A public code only through their own block list');
 reset role;
 
--- Member B may independently block member A; neither side can inspect the other's edge.
+-- A unblocks B; B's reverse edge continues to suppress the pair.
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-insert into public.member_blocks (blocker_account_id, blocked_account_id)
-values ('20000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001');
-select is((select count(*)::int from public.member_blocks), 1,
-  'Member B can independently create and read their own outgoing block');
-select is((select count(*)::int from public.membership_codes
-  where account_id = '20000000-0000-4000-8000-000000000001'), 1,
-  'Member B can read A membership code after B independently blocks A');
-
-reset role;
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-select is((select count(*)::int from public.member_blocks), 1,
-  'Member A cannot see member B outgoing block and sees only their own');
-
-delete from public.member_blocks
- where blocker_account_id = '20000000-0000-4000-8000-000000000001'
-   and blocked_account_id = '20000000-0000-4000-8000-000000000002';
-select is((select count(*)::int from public.member_blocks), 0,
-  'Member A can remove their own outgoing block');
-select is((select count(*)::int from public.membership_codes
-  where account_id = '20000000-0000-4000-8000-000000000002'), 0,
-  'Member A loses access to B membership code after removing A outgoing block');
-
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000002'::uuid),
+  'The pair remains blocked while B has an independent outgoing block');
+select is(public.member_block_remove(current_setting('test.block_member_two_code')),
+  true,'Member A can remove only its own A-to-B edge by B membership code');
+select is((select count(*)::int from public.member_blocks_list()),0,
+  'Removing A outgoing edge clears only A private list');
+select is((select count(*)::int from public.membership_codes where account_id='20000000-0000-4000-8000-000000000002'),0,
+  'Membership-code table remains private after A unblocks B');
 reset role;
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-select is((select count(*)::int from public.member_blocks), 1,
-  'Removing A-to-B block does not remove B-to-A block');
-select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
-  'B-to-A block keeps the pair blocked after A removes A-to-B');
-delete from public.member_blocks
- where blocker_account_id = '20000000-0000-4000-8000-000000000002'
-   and blocked_account_id = '20000000-0000-4000-8000-000000000001';
-select is((select count(*)::int from public.member_blocks), 0,
-  'Member B can remove only their own outgoing block');
-select is((select count(*)::int from public.membership_codes
-  where account_id = '20000000-0000-4000-8000-000000000001'), 0,
-  'Member B loses access to A membership code after removing B outgoing block');
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is((select count(*)::int from public.member_blocks_list()),1,
+  'Removing A-to-B does not remove B-to-A');
+select is(public.member_block_remove(current_setting('test.block_member_one_code')),
+  true,'Member B can remove only its own B-to-A edge');
+select is((select count(*)::int from public.member_blocks_list()),0,
+  'Member B own block list is empty after removing B-to-A');
 select ok(not app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
-  'Pair becomes interactable only after both outgoing blocks are removed');
-
+  'Pair becomes unblocked only after both outgoing edges are removed');
 reset role;
-select is((select count(*)::int from public.member_blocks), 0,
-  'Both outgoing block edges are removed only by their respective owners');
 
--- Direct SQL cannot create a self-block even if a client bypasses the Edge API.
+select is((select count(*)::int from public.member_blocks),0,
+  'Both outgoing block edges are removed after their respective owners unblock');
+
+-- Direct RPC routines independently reject self-block and closed actors.
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-do $test$
-begin
-  begin
-    insert into public.member_blocks (blocker_account_id, blocked_account_id)
-    values ('20000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001');
-    raise exception 'SELF_BLOCK_BYPASS_ACCEPTED';
-  exception
-    when insufficient_privilege or check_violation then null;
-    when others then
-      if sqlerrm = 'SELF_BLOCK_BYPASS_ACCEPTED' then raise; end if;
-      raise;
-  end;
-end;
-$test$;
-select is((select count(*)::int from public.member_blocks), 0,
-  'RLS and constraints prevent a member from blocking themselves');
-
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select is(public.member_block_create('20000000-0000-4000-8000-000000000001'::uuid)->>'blocked_by_you',
+  'false','Private routine rejects self-block when called directly');
 reset role;
 
--- A closed account cannot create new block edges.
-update public.user_accounts
-   set account_status = 'closed'
- where id = '20000000-0000-4000-8000-000000000002';
+update public.user_accounts set account_status='closed'
+ where id='20000000-0000-4000-8000-000000000002';
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-do $test$
-begin
-  begin
-    insert into public.member_blocks (blocker_account_id, blocked_account_id)
-    values ('20000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001');
-    raise exception 'CLOSED_ACCOUNT_BLOCK_BYPASS_ACCEPTED';
-  exception
-    when insufficient_privilege then null;
-    when others then
-      if sqlerrm = 'CLOSED_ACCOUNT_BLOCK_BYPASS_ACCEPTED' then raise; end if;
-      raise;
-  end;
-end;
-$test$;
-select is((select count(*)::int from public.member_blocks), 0,
-  'Closed account cannot create a member block');
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is(public.member_block_create('20000000-0000-4000-8000-000000000001'::uuid)->>'blocked_by_you',
+  'false','Closed account cannot create a block through direct RPC invocation');
 reset role;
-update public.user_accounts
-   set account_status = 'active'
- where id = '20000000-0000-4000-8000-000000000002';
+update public.user_accounts set account_status='active'
+ where id='20000000-0000-4000-8000-000000000002';
 
 select * from finish();
 rollback;

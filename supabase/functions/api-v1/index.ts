@@ -24,12 +24,6 @@ type ProfileRow = {
   profile_status: string;
   updated_at: string;
 };
-type MemberBlockRow = {
-  blocker_account_id: string;
-  blocked_account_id: string;
-  created_at: string;
-};
-
 const allowedOrigins = getAllowedOrigins(Deno.env.get("APP_ALLOWED_ORIGINS"));
 
 function unavailable(requestId: string, cors: Headers | null): Response {
@@ -127,27 +121,19 @@ function validateBlockPayload(value: unknown): { targetAccountId?: string; error
   return { targetAccountId };
 }
 
-async function loadOwnBlocks(supabase: UserScopedSupabase, accountId: string) {
-  const { data, error } = await supabase.from("member_blocks")
-    .select("blocked_account_id, created_at")
-    .eq("blocker_account_id", accountId)
-    .order("created_at", { ascending: false });
-  if (error) return { rows: null, failed: true as const };
-  return { rows: (data ?? []) as Array<Pick<MemberBlockRow, "blocked_account_id" | "created_at">>, failed: false as const };
-}
+type BlockListRow = { target_membership_code: string; blocked_at: string };
 
-async function loadOwnBlock(
-  supabase: UserScopedSupabase,
-  accountId: string,
-  targetAccountId: string,
-) {
-  const { data, error } = await supabase.from("member_blocks")
-    .select("blocker_account_id, blocked_account_id, created_at")
-    .eq("blocker_account_id", accountId)
-    .eq("blocked_account_id", targetAccountId)
-    .maybeSingle();
-  if (error) return { row: null, failed: true as const };
-  return { row: data as MemberBlockRow | null, failed: false as const };
+async function loadOwnBlocks(supabase: UserScopedSupabase) {
+  const { data, error } = await supabase.rpc("member_blocks_list");
+  if (error || !Array.isArray(data)) return { rows: null, failed: true as const };
+  const rows = data.filter((entry): entry is BlockListRow =>
+    typeof entry === "object" &&
+    entry !== null &&
+    typeof entry.target_membership_code === "string" &&
+    typeof entry.blocked_at === "string"
+  );
+  if (rows.length !== data.length) return { rows: null, failed: true as const };
+  return { rows, failed: false as const };
 }
 
 function blockPolicyError(reason: string, requestId: string, cors: Headers): Response {
@@ -245,34 +231,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   if (isBlocksRoute) {
     if (isBlocksListRoute && request.method === "GET") {
-      const blocks = await loadOwnBlocks(supabase, accountId);
+      const blocks = await loadOwnBlocks(supabase);
       if (blocks.failed) {
         return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block list is temporarily unavailable.", requestId, cors);
       }
-      const rows = blocks.rows ?? [];
-      if (rows.length === 0) return successResponse({ blocks: [] }, requestId, cors);
-
-      const blockedAccountIds = rows.map((row) => row.blocked_account_id);
-      const { data: memberCodes, error: codeError } = await supabase.from("membership_codes")
-        .select("account_id, code")
-        .in("account_id", blockedAccountIds)
-        .eq("code_status", "active");
-      if (codeError) {
-        console.error("api-v1 blocked-member code lookup failed", { code: codeError.code ?? "BLOCK_CODE_LOOKUP_FAILED" });
-        return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block list is temporarily unavailable.", requestId, cors);
-      }
-      const codeByAccount = new Map((memberCodes ?? []).map((entry) => [entry.account_id, entry.code]));
-      const visibleBlocks = rows.map((row) => ({
-        target_membership_code: codeByAccount.get(row.blocked_account_id) ?? null,
-        blocked_at: row.created_at,
-      }));
-      if (visibleBlocks.some((entry) => entry.target_membership_code === null)) {
-        return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block list is temporarily unavailable.", requestId, cors);
-      }
-      return successResponse({ blocks: visibleBlocks }, requestId, cors);
+      return successResponse({ blocks: blocks.rows ?? [] }, requestId, cors);
     }
 
     let targetAccountId: string | null = null;
+    let targetMembershipCode: string | null = null;
     if (request.method === "POST") {
       let payload: unknown;
       try {
@@ -285,88 +252,61 @@ Deno.serve(async (request: Request): Promise<Response> => {
         return errorResponse(400, validated.error ?? "INVALID_BLOCK", "A valid target account is required.", requestId, cors);
       }
       targetAccountId = validated.targetAccountId;
+      if (targetAccountId === accountId.toLowerCase()) {
+        return errorResponse(400, "INVALID_TARGET_ACCOUNT", "You cannot block your own account.", requestId, cors);
+      }
     } else {
       const targetSegment = route!.slice("/me/blocks/".length);
-      const membershipCode = validateBlockMembershipCode(targetSegment);
-      if (!membershipCode) {
+      targetMembershipCode = validateBlockMembershipCode(targetSegment);
+      if (!targetMembershipCode) {
         return errorResponse(400, "INVALID_TARGET_MEMBERSHIP_CODE", "A valid member code is required.", requestId, cors);
       }
-      const { data: targetCode, error: targetCodeError } = await supabase.from("membership_codes")
-        .select("account_id")
-        .eq("code", membershipCode)
-        .eq("code_status", "active")
-        .maybeSingle();
-      if (targetCodeError) {
-        return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
-      }
-      // RLS returns a code row only for the caller's own account or an account
-      // they currently block. A missing row is therefore a safe, idempotent no-op.
-      if (!targetCode?.account_id) {
-        return successResponse({ blocked_by_you: false, changed: false }, requestId, cors);
-      }
-      targetAccountId = targetCode.account_id;
-    }
-
-    if (!targetAccountId) {
-      return errorResponse(400, "INVALID_TARGET_ACCOUNT", "A valid target account is required.", requestId, cors);
-    }
-    if (targetAccountId === accountId.toLowerCase()) {
-      return errorResponse(400, "INVALID_TARGET_ACCOUNT", "You cannot block your own account.", requestId, cors);
-    }
-
-    const existing = await loadOwnBlock(supabase, accountId, targetAccountId);
-    if (existing.failed) {
-      return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
     }
 
     const action = request.method === "POST" ? "block" : "unblock";
     const decision = evaluateBlockCommand({
       actorId: accountId,
-      targetId: targetAccountId,
+      targetId: targetAccountId ?? targetMembershipCode,
       action,
       authUserVerified: Boolean(authData.user.email_confirmed_at),
       actorAccountStatus: account.row.account_status,
-      actorHasOutgoingBlock: Boolean(existing.row),
-      existingBlock: existing.row
-        ? { blockerId: existing.row.blocker_account_id, blockedId: existing.row.blocked_account_id }
+      actorHasOutgoingBlock: action === "block" ? false : true,
+      existingBlock: action === "unblock"
+        ? { blockerId: accountId, blockedId: targetMembershipCode! }
         : null,
       policyAvailable: true,
     });
-
     if (!decision.allowed) return blockPolicyError(decision.reason, requestId, cors);
 
-    if (request.method === "POST") {
-      if (!decision.changed) {
-        return successResponse({ blocked_by_you: true, changed: false }, requestId, cors);
-      }
-      const { error } = await supabase.from("member_blocks").insert({
-        blocker_account_id: accountId,
-        blocked_account_id: targetAccountId,
+    if (action === "block") {
+      const { data, error } = await supabase.rpc("member_block_create", {
+        p_target_account_id: targetAccountId,
       });
       if (error) {
-        if (error.code === "23505") {
-          return successResponse({ blocked_by_you: true, changed: false }, requestId, cors);
-        }
-        if (error.code === "23503") {
-          return errorResponse(404, "MEMBER_NOT_AVAILABLE", "This member is not available.", requestId, cors);
-        }
-        console.error("api-v1 block insert failed", { code: error.code ?? "BLOCK_CREATE_FAILED" });
+        console.error("api-v1 block RPC failed", { code: error.code ?? "BLOCK_CREATE_FAILED" });
         return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
       }
-      return successResponse({ blocked_by_you: true, changed: true }, requestId, cors);
+      if (
+        !data || typeof data !== "object" ||
+        typeof data.blocked_by_you !== "boolean" ||
+        typeof data.changed !== "boolean"
+      ) {
+        return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
+      }
+      if (!data.blocked_by_you) {
+        return errorResponse(404, "MEMBER_NOT_AVAILABLE", "This member is not available.", requestId, cors);
+      }
+      return successResponse({ blocked_by_you: data.blocked_by_you, changed: data.changed }, requestId, cors);
     }
 
-    if (!decision.changed) {
-      return successResponse({ blocked_by_you: false, changed: false }, requestId, cors);
-    }
-    const { error } = await supabase.from("member_blocks").delete()
-      .eq("blocker_account_id", accountId)
-      .eq("blocked_account_id", targetAccountId);
-    if (error) {
-      console.error("api-v1 block removal failed", { code: error.code ?? "BLOCK_REMOVE_FAILED" });
+    const { data: changed, error } = await supabase.rpc("member_block_remove", {
+      p_target_membership_code: targetMembershipCode,
+    });
+    if (error || typeof changed !== "boolean") {
+      console.error("api-v1 block removal RPC failed", { code: error?.code ?? "BLOCK_REMOVE_FAILED" });
       return errorResponse(503, "BLOCK_DATA_UNAVAILABLE", "The block service is temporarily unavailable.", requestId, cors);
     }
-    return successResponse({ blocked_by_you: false, changed: true }, requestId, cors);
+    return successResponse({ blocked_by_you: false, changed }, requestId, cors);
   }
 
   if (route === "/me/profile") {
