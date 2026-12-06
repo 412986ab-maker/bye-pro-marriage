@@ -85,6 +85,18 @@ test_user_id="$(printf '%s' "$admin_response" | jq -r '.id // empty')"
 auth_nationality_code="$(printf '%s' "$admin_response" | jq -r '.user_metadata.nationality_country_code // empty')"
 test "$auth_nationality_code" = "$test_nationality_code"
 
+# Obtain an ordinary user session. Function calls below never use the admin key.
+login_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/token?grant_type=password" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
+      '{email:$email,password:$password}')"
+)"
+access_token="$(printf '%s' "$login_response" | jq -r '.access_token // empty')"
+: "${access_token:?Local Auth did not return a user access token}"
+
 nationality_update_response="$(
   curl --silent --show-error --fail-with-body \
     -X PUT "$API_URL/auth/v1/user" \
@@ -102,18 +114,6 @@ profile_country_response="$(
     -H "Authorization: Bearer $SERVICE_ROLE_KEY"
 )"
 printf '%s' "$profile_country_response" | jq -e 'length == 1 and .[0].country_code == null' >/dev/null
-
-# Obtain an ordinary user session. Function calls below never use the admin key.
-login_response="$(
-  curl --silent --show-error --fail-with-body \
-    -X POST "$API_URL/auth/v1/token?grant_type=password" \
-    -H "apikey: $PUBLISHABLE_KEY" \
-    -H "Content-Type: application/json" \
-    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
-      '{email:$email,password:$password}')"
-)"
-access_token="$(printf '%s' "$login_response" | jq -r '.access_token // empty')"
-: "${access_token:?Local Auth did not return a user access token}"
 
 supabase functions serve api-v1 --env-file "$temporary_directory/functions.env" \
   >"$temporary_directory/functions.log" 2>&1 &
