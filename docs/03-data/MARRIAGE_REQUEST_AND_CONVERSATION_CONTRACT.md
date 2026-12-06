@@ -50,7 +50,7 @@ Rules:
 - A terminal request is immutable. Never reopen or mutate its terminal state; any later request is a new resource subject to the approved pair-pending and cooldown rules.
 - D-018 permits no fixed total or active-request quota, but permits at most one pending request for a pair in either direction.
 - A pending request expires 30 days after server creation. Clients cannot supply expiry timestamps or set state fields.
-- After decline or expiry, a 30-day pair cooldown applies in either direction. The server-owned central policy must supply the configured cooldown; missing/invalid policy fails closed. Withdrawal does not create this pair cooldown.
+- After decline or expiry, a pair cooldown applies in either direction using an explicit server-owned central configuration. No fixed numeric default is approved; missing or invalid configuration fails closed. Withdrawal does not create this pair cooldown.
 - Only a trusted server workflow can set `expired` or `blocked`. Clients cannot set terminal state fields.
 - Acceptance is a single atomic transition. A repeated identical command with the same idempotency key returns the original outcome; a conflicting replay returns a generic conflict without changing state.
 - Concurrent accept/decline/withdraw/expire/block attempts must produce at most one committed terminal transition.
@@ -77,7 +77,7 @@ D-018 product behavior is approved and supersedes the earlier unresolved wording
 - No fixed total or active-request quota is imposed.
 - Only one pending request may exist per member pair, regardless of direction.
 - Each pending request expires 30 days after server creation.
-- A declined or expired request starts a 30-day cooldown for both members of that pair. The duration is supplied by the central server-owned policy; if it is missing or invalid, creation fails closed. A withdrawal does not start this pair cooldown.
+- A declined or expired request starts a cooldown for both members of that pair using the central server-owned policy. No fixed numeric duration is assumed; missing or invalid configuration fails closed. A withdrawal does not start this pair cooldown.
 - Adaptive anti-abuse limits remain a separate central control. Do not invent a fixed per-period rate threshold or use IP alone as a member identity.
 
 These product rules do not approve physical request fields, event-history columns, retention periods, message storage, or API activation. The field dictionary and country/category retention gate remain mandatory before any request or conversation data is collected.
@@ -229,7 +229,7 @@ The following product defaults supersede the earlier unresolved wording in this 
 - No fixed total or active-request quota applies to a member.
 - At most one pending request may exist for a pair of members, regardless of direction. A reverse-direction attempt while one is pending is treated as a duplicate and cannot create a second request.
 - A pending request expires 30 days after server creation. The sender may withdraw it before a recipient decision.
-- After decline or expiry, either party must wait 30 days before a new request for the same pair. A withdrawal does not create a cooldown unless abuse controls independently require a temporary limit.
+- After decline or expiry, a centrally configured pair cooldown applies in either direction. No fixed numeric duration is assumed until the central policy explicitly supplies one. A withdrawal does not create this pair cooldown; independent adaptive abuse controls may still apply.
 - Server-side adaptive abuse controls remain mandatory and may temporarily slow or block creation based on repeated behavior; they must be proportionate, explainable at a safe level and appealable where consequential.
 - Only the recipient may accept or decline. Acceptance creates exactly one conversation atomically; retries cannot create duplicates.
 

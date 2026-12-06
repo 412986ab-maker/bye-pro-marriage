@@ -107,7 +107,7 @@ D-070 is therefore resolved in `docs/01-foundation/DECISION_LOG.md` and removed 
 
 The subsequent product-owner approval and the later selected-policy sections of the owning contracts supersede the earlier "unresolved" wording for D-018 and D-019:
 
-- D-018 now defines no numeric request quota, at most one pending request per pair in either direction, 30-day expiry, a 30-day centrally supplied cooldown after decline/expiry, and no pair cooldown after withdrawal. Adaptive abuse controls remain separate and must fail closed if unavailable.
+- D-018 now defines no numeric request quota, at most one pending request per pair in either direction, 30-day expiry, a centrally configured cooldown after decline/expiry with no fixed numeric default, and no pair cooldown after withdrawal. Missing cooldown configuration fails closed; adaptive abuse controls remain separate.
 - D-019 now defines bilateral immediate suppression, terminal `blocked` transition for pending requests, denial of existing conversation reads/sends and media reads while blocked, and no automatic restoration of old conversations or media grants after unblock.
 - These decisions close product-policy ambiguity only. The field dictionary still does not approve request, conversation, message, event or audit columns. Retention/deletion/legal-hold schedules, country feature gates, transactional concurrency, provider behavior and operational readiness remain implementation gates.
 - The block table/private RPC branch implementation is separately documented and verified, but discovery, request, conversation, messaging and media endpoints do not yet consume the bilateral block predicate. No cross-domain feature is considered activated until each route has its own authorization and negative tests.
