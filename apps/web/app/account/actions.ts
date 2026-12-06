@@ -71,3 +71,50 @@ export async function updateProfileAction(input: ProfileUpdateInput): Promise<{
     return { ok: false, message: "تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مجدداً." };
   }
 }
+
+
+export async function unblockMemberAction(targetAccountId: string): Promise<{
+  ok: boolean;
+  message: string;
+}> {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(targetAccountId)) {
+    return { ok: false, message: "تعذر التحقق من العضو المحدد." };
+  }
+  const config = getSupabasePublicConfig();
+  if (!config) return { ok: false, message: "خدمة الحساب غير مهيأة حالياً." };
+
+  const supabase = await createClient();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError || !claimsData?.claims) {
+    return { ok: false, message: "انتهت جلسة الدخول. سجّل الدخول مجدداً." };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) return { ok: false, message: "انتهت جلسة الدخول. سجّل الدخول مجدداً." };
+
+  try {
+    const response = await fetch(
+      `${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me/blocks/${encodeURIComponent(targetAccountId)}`,
+      {
+        method: "DELETE",
+        cache: "no-store",
+        headers: {
+          apikey: config.publishableKey,
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: response.status === 403
+          ? "لا تملك صلاحية فك هذا الحظر."
+          : "تعذر فك الحظر حالياً. حاول مجدداً.",
+      };
+    }
+    return { ok: true, message: "تم فك الحظر." };
+  } catch {
+    return { ok: false, message: "تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مجدداً." };
+  }
+}

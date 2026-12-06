@@ -7,6 +7,12 @@ import { signOutAction } from "./actions";
 import { ChangeEmailForm } from "../_components/change-email-form";
 import { CopyMembershipCode } from "../_components/copy-membership-code";
 import { ProfileEditor } from "./profile-editor";
+import { MemberBlocksManager } from "./member-blocks-manager";
+
+type BlockedMemberEntry = {
+  target_account_id: string;
+  blocked_at: string;
+};
 
 type AccountResponse = {
   data?: {
@@ -83,6 +89,30 @@ export default async function AccountPage() {
     ownProfile = profileBody.data?.profile;
   }
 
+  const blocksResponse = await fetch(
+    `${config.url.replace(/\/+$/, "")}/functions/v1/api-v1/me/blocks`,
+    {
+      cache: "no-store",
+      headers: {
+        apikey: config.publishableKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  ).catch(() => null);
+
+  let ownBlocks: BlockedMemberEntry[] | null = null;
+  if (blocksResponse?.ok) {
+    const blocksBody = await blocksResponse.json() as { data?: { blocks?: unknown } };
+    if (Array.isArray(blocksBody.data?.blocks)) {
+      ownBlocks = blocksBody.data.blocks.filter((entry): entry is BlockedMemberEntry =>
+        typeof entry === "object" &&
+        entry !== null &&
+        typeof (entry as BlockedMemberEntry).target_account_id === "string" &&
+        typeof (entry as BlockedMemberEntry).blocked_at === "string"
+      );
+    }
+  }
+
   const status = accountData?.data?.account?.status;
   const membershipCode = accountData?.data?.membership_code;
   const createdAt = accountData?.data?.account?.created_at;
@@ -143,6 +173,7 @@ export default async function AccountPage() {
             تعذر تحميل ملفك الشخصي حالياً. يمكنك إعادة تحميل الصفحة والمحاولة مجدداً.
           </div>
         )}
+        <MemberBlocksManager initialBlocks={ownBlocks} />
         <div className="account-security-section">
           <div>
             <p className="eyebrow">أمان الحساب</p>
