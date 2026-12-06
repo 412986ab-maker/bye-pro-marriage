@@ -35,7 +35,7 @@ Deno.test("grant creation requires owner consent, active accounts, verified reci
     [{ policyAvailable: false }, "POLICY_UNAVAILABLE"],
   ] as const;
   for (const [override, expected] of cases) {
-    const result = evaluateMediaGrant({ ...base, ...override });
+    const result = evaluateMediaGrant({ ...base, ...override }, now);
     if (result.allowed || result.reason !== expected) throw new Error(`Expected ${expected}: ${JSON.stringify(result)}`);
   }
 });
