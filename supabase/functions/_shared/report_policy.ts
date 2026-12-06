@@ -28,7 +28,7 @@ export type ReportSubmissionInput = Readonly<{
   resourceReferenceAuthorized: boolean;
   category: string;
   narrativeLength: number | null;
-  hasAttachments: boolean;
+  hasAttachments: boolean | null | undefined;
   authUserVerified: boolean;
   policyAvailable: boolean;
   moderationCoverageReady: boolean;
