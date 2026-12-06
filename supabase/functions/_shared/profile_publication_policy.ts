@@ -1,0 +1,121 @@
+export type ProfilePublicationAction =
+  | "submit_revision"
+  | "approve_revision"
+  | "reject_revision"
+  | "safety_hide";
+
+export type ProfilePublicationInput = Readonly<{
+  action: ProfilePublicationAction;
+  actorId: string | null;
+  ownerAccountId: string | null;
+  actorRole: "owner" | "assigned_reviewer" | "safety_reviewer" | "unknown";
+  actorAuthenticated: boolean;
+  actorAssignedToReview: boolean;
+  stepUpVerified: boolean;
+  auditAvailable: boolean;
+  policyAvailable: boolean;
+  safetyHold: boolean | null;
+  currentPublishedSnapshotId: string | null;
+  pendingRevisionId: string | null;
+  newRevisionId: string | null;
+  reviewedRevisionId: string | null;
+}>;
+
+export type ProfilePublicationDecision =
+  | {
+      allowed: true;
+      visiblePublishedSnapshotId: string | null;
+      pendingRevisionId: string | null;
+      pendingRevisionPrivate: boolean;
+    }
+  | {
+      allowed: false;
+      reason:
+        | "POLICY_UNAVAILABLE"
+        | "AUTH_NOT_VERIFIED"
+        | "INVALID_PROFILE_OWNER"
+        | "OWNER_AUTHORIZATION_REQUIRED"
+        | "REVIEWER_NOT_AUTHORIZED"
+        | "STEP_UP_REQUIRED"
+        | "AUDIT_UNAVAILABLE"
+        | "SAFETY_STATE_UNAVAILABLE"
+        | "SAFETY_HOLD_ACTIVE"
+        | "INVALID_REVISION"
+        | "NO_PENDING_REVISION"
+        | "REVIEWED_REVISION_MISMATCH"
+        | "SAFETY_AUTHORIZATION_REQUIRED";
+    };
+
+/**
+ * Publication is revision-based. Owner edits remain private while the last
+ * approved snapshot stays visible. Only an assigned reviewer can approve/reject;
+ * a safety hold hides the public snapshot immediately.
+ */
+export function evaluateProfilePublication(
+  input: ProfilePublicationInput,
+): ProfilePublicationDecision {
+  if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
+  if (input.actorAuthenticated !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
+  if (!input.actorId || !input.ownerAccountId) {
+    return { allowed: false, reason: "INVALID_PROFILE_OWNER" };
+  }
+  if (input.safetyHold === null) return { allowed: false, reason: "SAFETY_STATE_UNAVAILABLE" };
+
+  if (input.action === "submit_revision") {
+    if (input.actorRole !== "owner" || input.actorId !== input.ownerAccountId) {
+      return { allowed: false, reason: "OWNER_AUTHORIZATION_REQUIRED" };
+    }
+    if (!input.newRevisionId || !input.newRevisionId.trim()) {
+      return { allowed: false, reason: "INVALID_REVISION" };
+    }
+    return {
+      allowed: true,
+      visiblePublishedSnapshotId: input.safetyHold ? null : input.currentPublishedSnapshotId,
+      pendingRevisionId: input.newRevisionId,
+      pendingRevisionPrivate: true,
+    };
+  }
+
+  if (input.action === "safety_hide") {
+    if (input.actorRole !== "safety_reviewer" || input.actorAssignedToReview !== true) {
+      return { allowed: false, reason: "SAFETY_AUTHORIZATION_REQUIRED" };
+    }
+    if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
+    if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
+    if (input.safetyHold !== true) return { allowed: false, reason: "SAFETY_HOLD_ACTIVE" };
+    return {
+      allowed: true,
+      visiblePublishedSnapshotId: null,
+      pendingRevisionId: input.pendingRevisionId,
+      pendingRevisionPrivate: input.pendingRevisionId !== null,
+    };
+  }
+
+  if (input.actorRole !== "assigned_reviewer" || input.actorId === input.ownerAccountId ||
+      input.actorAssignedToReview !== true) {
+    return { allowed: false, reason: "REVIEWER_NOT_AUTHORIZED" };
+  }
+  if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
+  if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
+  if (input.safetyHold === true) return { allowed: false, reason: "SAFETY_HOLD_ACTIVE" };
+  if (!input.pendingRevisionId) return { allowed: false, reason: "NO_PENDING_REVISION" };
+  if (!input.reviewedRevisionId || input.reviewedRevisionId !== input.pendingRevisionId) {
+    return { allowed: false, reason: "REVIEWED_REVISION_MISMATCH" };
+  }
+
+  if (input.action === "approve_revision") {
+    return {
+      allowed: true,
+      visiblePublishedSnapshotId: input.pendingRevisionId,
+      pendingRevisionId: null,
+      pendingRevisionPrivate: false,
+    };
+  }
+
+  return {
+    allowed: true,
+    visiblePublishedSnapshotId: input.currentPublishedSnapshotId,
+    pendingRevisionId: null,
+    pendingRevisionPrivate: false,
+  };
+}

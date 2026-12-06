@@ -529,3 +529,10 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Added an account-closure decision helper: owner authentication and step-up are required; discovery, requests, conversations and media are disabled immediately; deletion is queued idempotently and Auth deletion is never the first step.
 - Added trusted deletion-stage gating with explicit closure confirmation, worker authorization, dependency completion and scoped legal-hold checks.
 - Added Deno tests and registered both helpers in CI. These policies do not activate notification providers, collect device tokens or run deletion jobs.
+
+
+## Report and profile publication policy gates — 2026-12-06
+
+- Added a bounded report-intake decision helper with the approved category set, server-resolved resource authorization, moderation coverage/rate-control gates, narrative bounds, no attachment acceptance, and explicit proof that a report never imposes an automated sanction. AI classification/priority is advisory only.
+- Added revision-based profile publication policy for D-062: owner submissions remain private while the last approved snapshot stays visible; only an assigned, stepped-up, audited reviewer can approve/reject the exact pending revision; a safety hold hides the published snapshot immediately.
+- Added Deno tests and registered both policy suites in CI. These helpers do not create report/publication tables, queues or endpoints, and do not activate moderation operations or discovery.
