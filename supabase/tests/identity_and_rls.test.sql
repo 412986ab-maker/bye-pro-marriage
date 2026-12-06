@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(106);
+select plan(112);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -759,6 +759,15 @@ select is((
      and tablename = 'member_blocks'
 ), 3, 'Member blocks has exactly three owner-scoped RLS policies');
 
+select ok(exists (
+  select 1 from pg_policies
+   where schemaname = 'public'
+     and tablename = 'membership_codes'
+     and policyname = 'members can read codes for own outgoing blocks'
+     and roles = array['authenticated']::name[]
+), 'Only the explicit own-outgoing-block policy adds access to target membership codes');
+
+
 select ok((
   select bool_and(
     position('auth.uid()' in coalesce(qual, '') || coalesce(with_check, '')) > 0
@@ -805,6 +814,9 @@ insert into public.member_blocks (blocker_account_id, blocked_account_id)
 values ('20000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002');
 select is((select count(*)::int from public.member_blocks), 1,
   'Member A can create and read their own outgoing block');
+select is((select count(*)::int from public.membership_codes
+  where account_id = '20000000-0000-4000-8000-000000000002'), 1,
+  'Member A can read the public membership code only for the account A blocked');
 select ok(
   app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000002'::uuid)
   and app_private.member_pair_is_blocked(auth.uid())
@@ -820,6 +832,9 @@ select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 select is((select count(*)::int from public.member_blocks), 0,
   'Member B cannot see a block initiated by member A');
+select is((select count(*)::int from public.membership_codes
+  where account_id = '20000000-0000-4000-8000-000000000001'), 0,
+  'Member B cannot read A membership code merely because A blocked B');
 select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
   'Member B bilateral check detects the block without revealing its direction');
 with deleted as (
@@ -849,6 +864,9 @@ insert into public.member_blocks (blocker_account_id, blocked_account_id)
 values ('20000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001');
 select is((select count(*)::int from public.member_blocks), 1,
   'Member B can independently create and read their own outgoing block');
+select is((select count(*)::int from public.membership_codes
+  where account_id = '20000000-0000-4000-8000-000000000001'), 1,
+  'Member B can read A membership code after B independently blocks A');
 
 reset role;
 
@@ -863,6 +881,9 @@ delete from public.member_blocks
    and blocked_account_id = '20000000-0000-4000-8000-000000000002';
 select is((select count(*)::int from public.member_blocks), 0,
   'Member A can remove their own outgoing block');
+select is((select count(*)::int from public.membership_codes
+  where account_id = '20000000-0000-4000-8000-000000000002'), 0,
+  'Member A loses access to B membership code after removing A outgoing block');
 
 reset role;
 
@@ -878,6 +899,9 @@ delete from public.member_blocks
    and blocked_account_id = '20000000-0000-4000-8000-000000000001';
 select is((select count(*)::int from public.member_blocks), 0,
   'Member B can remove only their own outgoing block');
+select is((select count(*)::int from public.membership_codes
+  where account_id = '20000000-0000-4000-8000-000000000001'), 0,
+  'Member B loses access to A membership code after removing B outgoing block');
 select ok(not app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
   'Pair becomes interactable only after both outgoing blocks are removed');
 
