@@ -850,7 +850,7 @@ select is((select count(*)::int from public.member_blocks), 0,
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-do $
+do $test$
 begin
   begin
     insert into public.member_blocks (blocker_account_id, blocked_account_id)
@@ -863,7 +863,7 @@ begin
       raise;
   end;
 end;
-$;
+$test$;
 select is((select count(*)::int from public.member_blocks), 0,
   'RLS and constraints prevent a member from blocking themselves');
 
@@ -876,7 +876,7 @@ update public.user_accounts
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-do $
+do $test$
 begin
   begin
     insert into public.member_blocks (blocker_account_id, blocked_account_id)
@@ -889,7 +889,7 @@ begin
       raise;
   end;
 end;
-$;
+$test$;
 select is((select count(*)::int from public.member_blocks), 0,
   'Closed account cannot create a member block');
 reset role;
