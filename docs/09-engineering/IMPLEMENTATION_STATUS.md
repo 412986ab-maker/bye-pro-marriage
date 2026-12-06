@@ -6,18 +6,20 @@
 
 المرحلة الأولى باقية أساس المنتج، وأعمال المرحلة الثانية انتقلت من التوثيق إلى تنفيذ ضوابط أمان محددة على فرع `implementation/phase-2-field-governance`.
 
-**آخر تحقق كامل مؤكد:** GitHub Actions run [47624948361](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47624948361) على commit `ffd3f23d33abf22ae6e228fc0fefe194d50d38f8` نجح في الوظائف الخمس: repository, API/Deno, web, Android/Flutter, database. شمل اختبار قاعدة البيانات إعادة تطبيق جميع migrations من قاعدة فارغة، و67 اختبار pgTAP/RLS، وتجربة migration down/up، واختبار API مصادق، ثم إيقاف Supabase المحلي.
+**آخر تحقق كامل مؤكد:** GitHub Actions run [47628825291](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47628825291) على commit `c2200b0a59601728d77aa04fceeb8b5cd7803121` نجح في الوظائف الخمس: repository, API/Deno, web, Android/Flutter, database. شمل اختبارات سياسات المالك والإشعارات والطلبات والبلاغات والمشرفين والمحادثات والوسائط وحذف الحساب، وبناء الويب وتحليل/اختبار Flutter، وإعادة تطبيق migrations من قاعدة Supabase محلية نظيفة، واختبارات pgTAP/RLS، وتجربة migration down/up، واختبار API مصادق، ثم إيقاف Supabase المحلي.
 
 **التنفيذ الموجود على الفرع:**
-- بوابة قدرات الحساب `account_capabilities.ts` موصولة بمسارات الحساب والملف الحالية.
+- بوابة قدرات الحساب `account_capabilities.ts` موصولة بمسارات الحساب والملف؛ الحالات active/restricted/suspended/closed/unknown لها نتائج محددة، مع اختبار API وRLS للقراءة الذاتية المسموحة والمنع المباشر.
 - API الملف الشخصي والويب وAndroid موحّدة على الاسم المعروض فقط، مع رفض الحقول الجغرافية الحرة ومفتاح الظهور العام القديم.
 - التسجيل على الويب وAndroid يجمع الجنسية بتصريح ذاتي من كتالوج مركزي لـ22 دولة عربية؛ لا تُستنتج الإقامة.
-- migration مرشحة لتقييد أعمدة الملف مباشرة عبر RLS، وحجب الملف/كود العضوية بعد الإغلاق، وربط عمليات Storage بالحساب النشط. هذه migration اجتازت replay وpgTAP والرجوع محلياً، لكنها ما زالت على الفرع ولم تطبق على Supabase المستضاف.
+- migration مرشحة لتقييد الكتابة المباشرة على الملف، وإخفاء الملف وكود العضوية بعد الإغلاق، وتقييد Storage بالحساب النشط. اجتازت clean replay وpgTAP/RLS وdown/up rollback محلياً؛ لكنها ما زالت على الفرع ولم تطبق على Supabase المستضاف.
+- أضيفت بوابات سياسات خادمية واختبارات مستقلة لطلبات الزواج، الانتقال بين حالاتها، أهلية العضو، الوصول إلى المحادثة، الحظر الثنائي، حذف سجل المحادثة، منح الصور، وصول المشرف الاستثنائي، البلاغات، نشر/إخفاء الملف، إغلاق الحساب وحذف بياناته، الإشعارات، ومالك المنصة.
+- عولجت الحواف غير الموثوقة: مدة تهدئة الطلبات إعداد مركزي بلا قيمة افتراضية مخمّنة؛ البلاغ العاجل له مسار أولوية محدود؛ الحجز القانوني لا يعطل الإخفاء الفوري للحساب؛ صاحب الملف يستطيع إخفاء النسخة المنشورة، والإخفاء القانوني يتطلب مراجعاً مكلّفاً وبوابة قانونية موثقة؛ والقيم والتواريخ والهويات المجهولة تُرفض افتراضياً.
 
-**ما لم يكتمل بعد:** لا توجد جداول/عمليات حقيقية لطلبات الزواج أو المحادثات أو الرسائل أو البلاغات أو منح الصور أو المراجعة البشرية أو سجل التدقيق أو عامل حذف الحساب. وحدات هذه المجالات الحالية سياسات قرار واختبارات فقط. لا يوجد مزود هوية/إشعارات مفعّل، ولا إبطال جلسات عالمي أو MFA/step-up متكامل للمالك والمشرفين. لا تزال بوابة D-069 تمنع أي تطبيق مستضاف قبل فحص parity وتوافق العملاء وخطة الرجوع والاستعادة لكل تغيير مقترح.
+**ما لم يكتمل بعد:** بوابات السياسات المذكورة لا تعني وجود جداول أو خدمات مجال فعلية؛ لا تزال جداول/عمليات الطلبات والمحادثات والرسائل والبلاغات ومنح الصور والمراجعة البشرية وسجل التدقيق وoutbox الإشعارات وعمال الحذف غير منفذة. لم تُوصل هذه السياسات بعد بمسارات عضو لهذه المجالات. لا يوجد مزود هوية/إشعارات مفعّل، ولا إبطال جلسات عالمي أو MFA/step-up متكامل للمالك والمشرفين. تبقى مراجعة الدولة/القانون/المزود/التشغيل وقاعدة الحقول وD-069 بوابات إلزامية قبل جمع البيانات أو تفعيل أي ميزة.
 
 ## المرحلة الحالية
-Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبيقين، مع بيئة Supabase مستضافة للاختبار ونشر ويب Preview على Vercel. أعمال Phase 2 الحالية ما زالت حوكمة وتصميماً فقط؛ لا توجد موافقة على تنفيذ نطاقات الزواج أو التحقق أو المحادثات.
+Phase 1 هي الأساس الموجود للإطلاق التقني، وقد بدأ تنفيذ ضوابط أمان Phase 2 على فرع التطوير. اختيار سياسات المنتج للقرارات السبعة عشر معتمد؛ لكن معظم نطاقات Phase 2 ما زالت في مستوى policy helpers/tests ولا توجد حتى الآن عمليات DB-backed لطلبات الزواج أو المحادثات أو التحقق أو الاكتشاف.
 
 ## ما أضيف إلى المستودع
 - إعداد Supabase CLI المحلي وملف بيئة نموذجي آمن.
@@ -609,3 +611,13 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Ensured a scoped legal hold cannot block the first, non-destructive account-closure stage. Account hiding and interaction shutdown proceed immediately; holds apply only to the relevant destructive data stage.
 - Added fail-closed input validation for an invalid closure clock and tests for the new urgent and legal-hold boundaries.
 - Updated the owning safety and account-lifecycle contracts. No report endpoint, rate-limit store, deletion worker, schema change or hosted configuration has been activated.
+
+
+## Verified CI — consolidated security policy hardening — 2026-12-06
+
+- GitHub Actions run [47628825291](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47628825291) passed all five jobs on commit `c2200b0a59601728d77aa04fceeb8b5cd7803121`.
+- The API/Deno job validated strict owner authorization, account capabilities, field visibility, eligibility, conversation authorization and deletion, bilateral blocking, photo grants, exceptional moderator access, notification privacy, account closure/deletion, report intake, profile publication/hide and marriage-request policy.
+- Web type-check/build, Android Flutter analyze/tests and repository contract validators passed.
+- Database verification started local Supabase, replayed all branch migrations from a clean database, passed pgTAP/RLS, migration rollback/reapply and authenticated API integration, then stopped local Supabase.
+- Evidence applies to the exact commit above. The candidate RLS/Storage migration and all source changes remain branch-only. Hosted Supabase Preview/Production, Vercel production, APK artifacts, PR and merge were not changed.
+- Phase 2 remains incomplete: policy helpers are not a substitute for transactional persistence, RLS/domain tables, member endpoints, UI, staffed moderation, identity provider, audit writer, notification outbox or deletion workers.
