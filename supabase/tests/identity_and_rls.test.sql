@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(71);
+select plan(79);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -613,6 +613,60 @@ select is((
      and policyname like 'profile photos owner can %'
      and 'anon' = any(roles)
 ), 0, 'Anonymous users receive no profile-photo Storage policy');
+
+
+select is((
+  select count(*)::int
+    from pg_proc
+   where pronamespace = 'app_private'::regnamespace
+     and proname in ('current_account_is_active', 'current_account_is_not_closed')
+), 2, 'Exactly two account capability helpers live in the private schema');
+
+select ok((
+  select bool_and(not prosecdef)
+    from pg_proc
+   where oid in (
+     'app_private.current_account_is_active()'::regprocedure,
+     'app_private.current_account_is_not_closed()'::regprocedure
+   )
+), 'Private account capability helpers execute as invoker, not definer');
+
+select is((
+  select count(*)::int
+    from pg_proc
+   where pronamespace = 'public'::regnamespace
+     and proname in ('current_account_is_active', 'current_account_is_not_closed')
+), 0, 'No account capability helper is exposed in the public API schema');
+
+select ok(has_schema_privilege('authenticated', 'app_private', 'USAGE'),
+  'Authenticated RLS evaluation can resolve the private helper schema');
+
+select ok(not has_schema_privilege('anon', 'app_private', 'USAGE'),
+  'Anonymous clients cannot resolve the private helper schema');
+
+select ok(
+  has_function_privilege('authenticated', 'app_private.current_account_is_active()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'app_private.current_account_is_not_closed()', 'EXECUTE'),
+  'Authenticated RLS policies can execute the private capability helpers'
+);
+
+select ok(
+  not has_function_privilege('anon', 'app_private.current_account_is_active()', 'EXECUTE')
+  and not has_function_privilege('anon', 'app_private.current_account_is_not_closed()', 'EXECUTE'),
+  'Anonymous users cannot execute private capability helpers'
+);
+
+select ok((
+  select count(*) = 7
+     and bool_and(position('app_private.' in coalesce(qual, '') || coalesce(with_check, '')) > 0)
+    from pg_policies
+   where (schemaname = 'public' and tablename = 'user_profiles'
+            and policyname in ('active profile owner can update own profile', 'non-closed profile owner can read own profile'))
+      or (schemaname = 'public' and tablename = 'membership_codes'
+            and policyname = 'non-closed membership owner can read own code')
+      or (schemaname = 'storage' and tablename = 'objects'
+            and policyname like 'profile photos owner can %')
+), 'All account-gated profile, membership and Storage policies use private helpers');
 
 select * from finish();
 rollback;
