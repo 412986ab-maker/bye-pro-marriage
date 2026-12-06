@@ -15,7 +15,7 @@ export type RequestCreationInput = Readonly<{
   senderEligible: boolean;
   recipientEligible: boolean;
   blocked: boolean | null | undefined;
-  /** Server-owned duration from the central request policy; null/undefined is not configured. */
+  /** Positive server-owned duration from central policy; missing, zero or invalid is not configured. */
   pairCooldownMs: number | null | undefined;
   existingRequests: readonly ExistingPairRequest[];
 }>;
@@ -56,7 +56,7 @@ function isValidDate(value: unknown): value is Date {
 
 /**
  * Pure policy decision. Callers must supply server-derived identities, eligibility,
- * block state, central server-owned cooldown duration and the current pair's request records.
+ * block state, positive central server-owned cooldown duration and the current pair's request records.
  * This helper never reads client-supplied actor IDs or performs persistence.
  */
 export function evaluateRequestCreation(
@@ -75,7 +75,7 @@ export function evaluateRequestCreation(
   if (input.blocked === true) return { allowed: false, reason: "BLOCKED" };
   if (input.blocked !== false) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
   if (input.pairCooldownMs === null || input.pairCooldownMs === undefined ||
-      !Number.isSafeInteger(input.pairCooldownMs) || input.pairCooldownMs < 0) {
+      !Number.isSafeInteger(input.pairCooldownMs) || input.pairCooldownMs <= 0) {
     return { allowed: false, reason: "COOLDOWN_POLICY_UNAVAILABLE" };
   }
   if (!Array.isArray(input.existingRequests)) return { allowed: false, reason: "POLICY_UNAVAILABLE" };

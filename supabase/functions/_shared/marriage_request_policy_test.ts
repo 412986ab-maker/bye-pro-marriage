@@ -58,6 +58,9 @@ Deno.test("request policy fails closed for unavailable policy, ineligible accoun
     [{ pairCooldownMs: null }, "COOLDOWN_POLICY_UNAVAILABLE"],
     [{ pairCooldownMs: undefined }, "COOLDOWN_POLICY_UNAVAILABLE"],
     [{ pairCooldownMs: -1 }, "COOLDOWN_POLICY_UNAVAILABLE"],
+    [{ pairCooldownMs: 0 }, "COOLDOWN_POLICY_UNAVAILABLE"],
+    [{ pairCooldownMs: Number.NaN }, "COOLDOWN_POLICY_UNAVAILABLE"],
+    [{ pairCooldownMs: Number.POSITIVE_INFINITY }, "COOLDOWN_POLICY_UNAVAILABLE"],
     [{ pairCooldownMs: 1.5 }, "COOLDOWN_POLICY_UNAVAILABLE"],
     [{ senderId: "member-a", recipientId: "member-a" }, "SELF_REQUEST"],
   ];
@@ -112,7 +115,7 @@ Deno.test("pair cooldown expires at the boundary configured by the server", () =
   if (!result.allowed) throw new Error(`Expected configured cooldown to expire at its boundary, received ${result.reason}`);
 });
 
-Deno.test("zero pair cooldown is an explicit server policy, not a guessed default", () => {
+Deno.test("zero pair cooldown is rejected because decline must not allow an immediate repeat", () => {
   const result = evaluateRequestCreation({
     ...base,
     pairCooldownMs: 0,
@@ -123,7 +126,9 @@ Deno.test("zero pair cooldown is an explicit server policy, not a guessed defaul
       terminalAt: "2026-12-06T00:00:00.000Z",
     }],
   }, now);
-  if (!result.allowed) throw new Error(`Explicit zero cooldown should allow a new request: ${result.reason}`);
+  if (result.allowed || result.reason !== "COOLDOWN_POLICY_UNAVAILABLE") {
+    throw new Error(`A zero cooldown must fail closed, received ${JSON.stringify(result)}`);
+  }
 });
 
 Deno.test("withdrawal and block terminal states do not invent a pair cooldown", () => {
