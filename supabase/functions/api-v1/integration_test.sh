@@ -314,7 +314,7 @@ jq -e '.data.blocked_by_you == false and .data.changed == true' "$body_file" >/d
 # A member cannot remove the other member's block by guessing the same target.
 unauthorized_unblock_status="$(
   curl --silent --show-error \
-    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$member_code" \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$second_member_code" \
     -H "apikey: $PUBLISHABLE_KEY" \
     -H "Authorization: Bearer $access_token"
 )"
