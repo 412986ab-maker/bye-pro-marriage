@@ -29,13 +29,24 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         if (!response.ok) throw new Error("Nationality catalogue unavailable");
         return response.json() as Promise<NationalityOption[]>;
       })
-      .then((items) => {
-        if (cancelled) return;
-        const codes = new Set(items.map((item) => item.code));
-        if (!Array.isArray(items) || items.length !== 22 || codes.size !== 22 ||
-            items.some((item) => !/^[A-Z]{2}$/.test(item.code) || !item.name_ar)) {
+      .then((value) => {
+        if (!Array.isArray(value) || value.length !== 22) {
           throw new Error("Invalid nationality catalogue");
         }
+        const items = value as NationalityOption[];
+        const codes = new Set(items.map((item) => item?.code));
+        if (codes.size !== 22 || items.some((item) =>
+          !item ||
+          typeof item.code !== "string" ||
+          !/^[A-Z]{2}$/.test(item.code) ||
+          typeof item.name_ar !== "string" ||
+          !item.name_ar.trim() ||
+          typeof item.name_en !== "string" ||
+          !item.name_en.trim()
+        )) {
+          throw new Error("Invalid nationality catalogue");
+        }
+        if (cancelled) return;
         setNationalityCountries(items);
       })
       .catch(() => {

@@ -33,7 +33,13 @@ export function NationalityEditor({ initialCode }: { initialCode: string | null 
         const items = value as NationalityOption[];
         const codes = new Set(items.map((item) => item?.code));
         if (codes.size !== 22 || items.some((item) =>
-          !item || !/^[A-Z]{2}$/.test(item.code) || !item.name_ar || !item.name_en
+          !item ||
+          typeof item.code !== "string" ||
+          !/^[A-Z]{2}$/.test(item.code) ||
+          typeof item.name_ar !== "string" ||
+          !item.name_ar.trim() ||
+          typeof item.name_en !== "string" ||
+          !item.name_en.trim()
         )) {
           throw new Error("Invalid nationality catalogue");
         }
