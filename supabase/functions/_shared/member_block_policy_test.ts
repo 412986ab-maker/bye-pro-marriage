@@ -15,6 +15,8 @@ Deno.test("blocking applies mutual interaction denial and does not restore prior
     !result.effects.denyConversationReadsAndSends ||
     !result.effects.denyMediaReads ||
     !result.effects.terminalizePendingRequests ||
+    !result.effects.permanentlyCloseExistingConversations ||
+    !result.effects.revokeExistingMediaGrants ||
     result.effects.restorePriorConsentOnUnblock !== false
   ) throw new Error("Block effects do not match the approved bilateral policy");
 });
@@ -35,6 +37,7 @@ Deno.test("only the original blocker can unblock the pair", () => {
     ...base, action: "unblock", pairIsBlocked: true,
     existingBlock: { blockerId: "member-a", blockedId: "member-b" },
     actorId: "member-b",
+    targetId: "member-a",
   });
   if (denied.allowed || denied.reason !== "NOT_BLOCK_OWNER") throw new Error("Blocked member must not remove the blocker’s action");
   const allowed = evaluateBlockCommand({

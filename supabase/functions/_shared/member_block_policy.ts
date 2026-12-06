@@ -17,6 +17,8 @@ export type BlockPolicyDecision =
       denyConversationReadsAndSends: boolean;
       denyMediaReads: boolean;
       terminalizePendingRequests: boolean;
+      permanentlyCloseExistingConversations: boolean;
+      revokeExistingMediaGrants: boolean;
       restorePriorConsentOnUnblock: false;
     }> }
   | { allowed: false; reason:
@@ -30,6 +32,8 @@ const BLOCK_EFFECTS = Object.freeze({
   denyConversationReadsAndSends: true,
   denyMediaReads: true,
   terminalizePendingRequests: true,
+  permanentlyCloseExistingConversations: true,
+  revokeExistingMediaGrants: true,
   restorePriorConsentOnUnblock: false as const,
 });
 
