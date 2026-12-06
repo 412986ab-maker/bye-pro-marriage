@@ -46,14 +46,14 @@ Deno.test("browser CORS allows only exact configured origins", () => {
   }
 });
 
-Deno.test("CORS advertises only the implemented profile mutation method", () => {
+Deno.test("CORS advertises only methods implemented by the account and block APIs", () => {
   const allowed = getAllowedOrigins("https://marriage.example");
   const request = new Request("https://edge.example/functions/v1/api-v1/me/profile", {
     headers: { Origin: "https://marriage.example" },
   });
   const headers = buildCorsHeaders(request, allowed, sdkCorsHeaders);
-  if (headers?.get("Access-Control-Allow-Methods") !== "GET, PUT, OPTIONS") {
-    throw new Error("Expected GET, PUT and preflight methods only");
+  if (headers?.get("Access-Control-Allow-Methods") !== "GET, POST, PUT, DELETE, OPTIONS") {
+    throw new Error("Expected GET, POST, PUT, DELETE and preflight methods only");
   }
 });
 
