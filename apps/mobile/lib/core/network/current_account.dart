@@ -71,3 +71,32 @@ class CurrentProfile {
     );
   }
 }
+
+
+class BlockedMember {
+  const BlockedMember({
+    required this.targetAccountId,
+    required this.blockedAt,
+  });
+
+  final String targetAccountId;
+  final DateTime blockedAt;
+
+  factory BlockedMember.fromJson(Map<String, dynamic> json) {
+    final targetAccountId = json['target_account_id'];
+    final blockedAt = json['blocked_at'];
+    final uuidPattern = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      caseSensitive: false,
+    );
+    if (targetAccountId is! String ||
+        !uuidPattern.hasMatch(targetAccountId) ||
+        blockedAt is! String) {
+      throw const FormatException('Invalid member block entry.');
+    }
+    return BlockedMember(
+      targetAccountId: targetAccountId,
+      blockedAt: DateTime.parse(blockedAt).toUtc(),
+    );
+  }
+}

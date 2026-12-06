@@ -19,6 +19,37 @@ class AccountApi {
     return CurrentProfile.fromJson(json);
   }
 
+  Future<List<BlockedMember>> getMyBlocks() async {
+    final json = await _requestJson(path: '/me/blocks', method: 'GET');
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const AccountApiException('وصلت استجابة غير صالحة لقائمة الحظر.');
+    }
+    final entries = data['blocks'];
+    if (entries is! List) {
+      throw const AccountApiException('قائمة الحظر غير متاحة حالياً.');
+    }
+    try {
+      return entries.map((entry) {
+        if (entry is! Map<String, dynamic>) {
+          throw const FormatException('Invalid block entry.');
+        }
+        return BlockedMember.fromJson(entry);
+      }).toList(growable: false);
+    } on FormatException {
+      throw const AccountApiException('وصلت بيانات غير صالحة في قائمة الحظر.');
+    }
+  }
+
+  Future<void> unblockMember({
+    required String targetAccountId,
+  }) async {
+    await _requestJson(
+      path: '/me/blocks/${Uri.encodeComponent(targetAccountId)}',
+      method: 'DELETE',
+    );
+  }
+
   Future<CurrentProfile> updateCurrentProfile({
     required String? displayName,
   }) async {
@@ -77,7 +108,12 @@ class AccountApi {
       }
       if (response.statusCode == 400) {
         throw const AccountApiException(
-          'راجع الاسم المعروض قبل الحفظ.',
+          'الطلب غير صالح. راجع البيانات وحاول مجدداً.',
+        );
+      }
+      if (response.statusCode == 403) {
+        throw const AccountApiException(
+          'لا تملك صلاحية تنفيذ هذا الإجراء على الحساب.',
         );
       }
       if (response.statusCode != 200) {
