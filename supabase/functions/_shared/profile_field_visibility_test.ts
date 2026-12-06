@@ -24,9 +24,7 @@ Deno.test("unapproved, missing, private and unknown field audiences remain priva
     { ...base, configuredAudience: null },
     { ...base, configuredAudience: "private" as const },
   ];
-  for (const input of cases) {
-    if (canReadProfileField(input)) throw new Error("An unapproved/private field was exposed");
-  }
+  for (const input of cases) if (canReadProfileField(input)) throw new Error("An unapproved/private field was exposed");
 });
 
 Deno.test("verified eligible members see only approved fields assigned that audience", () => {
@@ -59,8 +57,7 @@ Deno.test("identity, contact, credential, report, moderation and risk fields are
   ];
   for (const field of protectedFields) {
     const result = canReadProfileField({
-      ...base, field, configuredAudience: "mutually_accepted_connection",
-      hasMutuallyAcceptedRequest: true,
+      ...base, field, configuredAudience: "mutually_accepted_connection", hasMutuallyAcceptedRequest: true,
     });
     if (result) throw new Error(`Protected field ${field} was exposed`);
   }
@@ -68,13 +65,24 @@ Deno.test("identity, contact, credential, report, moderation and risk fields are
 
 Deno.test("malformed field names and missing identity values fail closed for non-owners", () => {
   for (const field of ["", "Email", "../email", "profile.email", " email "]) {
-    const result = canReadProfileField({
-      ...base, field, configuredAudience: "verified_eligible_members",
-    });
+    const result = canReadProfileField({ ...base, field, configuredAudience: "verified_eligible_members" });
     if (result) throw new Error(`Malformed field name ${field} was accepted`);
   }
   const missingIdentity = canReadProfileField({
     ...base, requesterAccountId: "", configuredAudience: "verified_eligible_members",
   });
   if (missingIdentity) throw new Error("Missing identity was accepted");
+});
+
+Deno.test("missing and non-string field names fail closed without throwing", () => {
+  for (const field of [null, undefined, 7, {}] as const) {
+    const result = canReadProfileField({
+      ...base, field: field as never, configuredAudience: "verified_eligible_members",
+    });
+    if (result) throw new Error("Malformed field name was exposed");
+  }
+  const whitespaceIdentity = canReadProfileField({
+    ...base, requesterAccountId: " member-b ", configuredAudience: "verified_eligible_members",
+  });
+  if (whitespaceIdentity) throw new Error("Whitespace-padded account identity was accepted");
 });

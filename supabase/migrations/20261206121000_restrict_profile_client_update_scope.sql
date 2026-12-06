@@ -14,7 +14,7 @@ as $$
     select 1
       from public.user_accounts account
      where account.id = (select auth.uid())
-       and account.account_status <> 'closed'
+       and account.account_status in ('active', 'restricted', 'suspended')
   );
 $$;
 
@@ -38,8 +38,6 @@ revoke all on function public.current_account_is_active() from public, anon, aut
 grant execute on function public.current_account_is_not_closed() to authenticated;
 grant execute on function public.current_account_is_active() to authenticated;
 
--- The account row remains owner-readable so /me can return the centralized
--- ACCOUNT_ACCESS_DISABLED response for a closed account.
 drop policy if exists "membership owner can read own code" on public.membership_codes;
 create policy "non-closed membership owner can read own code"
   on public.membership_codes for select
@@ -58,7 +56,6 @@ create policy "non-closed profile owner can read own profile"
     and (select public.current_account_is_not_closed())
   );
 
--- Restrict owner profile writes to display_name, and only while active.
 revoke update (country_code, city_name, visibility)
   on table public.user_profiles from authenticated;
 
@@ -76,7 +73,6 @@ create policy "active profile owner can update own profile"
     and (select public.current_account_is_active())
   );
 
--- Owner-only Storage access is additionally disabled for non-active accounts.
 drop policy if exists "profile photos owner can upload" on storage.objects;
 create policy "profile photos owner can upload"
   on storage.objects for insert

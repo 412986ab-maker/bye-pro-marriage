@@ -1,14 +1,21 @@
-export type ProfilePublicationAction = "submit_revision" | "approve_revision" | "reject_revision" | "safety_hide";
+export type ProfilePublicationAction =
+  | "submit_revision"
+  | "approve_revision"
+  | "reject_revision"
+  | "owner_hide"
+  | "safety_hide"
+  | "legal_hide";
 
 export type ProfilePublicationInput = Readonly<{
   action: ProfilePublicationAction;
   actorId: string | null;
   ownerAccountId: string | null;
-  actorRole: "owner" | "assigned_reviewer" | "safety_reviewer" | "unknown";
+  actorRole: "owner" | "assigned_reviewer" | "safety_reviewer" | "legal_reviewer" | "unknown";
   actorAuthenticated: boolean;
   actorAssignedToReview: boolean;
   stepUpVerified: boolean;
   auditAvailable: boolean;
+  legalGateVerified: boolean;
   policyAvailable: boolean;
   safetyHold: boolean | null | undefined;
   currentPublishedSnapshotId: string | null;
@@ -28,21 +35,59 @@ export type ProfilePublicationDecision =
       allowed: false;
       reason:
         | "POLICY_UNAVAILABLE" | "INVALID_ACTION" | "AUTH_NOT_VERIFIED"
-        | "INVALID_PROFILE_OWNER" | "OWNER_AUTHORIZATION_REQUIRED"
-        | "REVIEWER_NOT_AUTHORIZED" | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE"
+        | "INVALID_PROFILE_OWNER" | "OWNER_AUTHORIZATION_REQUIRED" | "OWNER_HIDE_AUTHORIZATION_REQUIRED"
+        | "REVIEWER_NOT_AUTHORIZED" | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE" | "LEGAL_AUTHORIZATION_REQUIRED"
         | "SAFETY_STATE_UNAVAILABLE" | "SAFETY_HOLD_ACTIVE" | "INVALID_REVISION"
-        | "PENDING_REVISION_EXISTS"
-        | "NO_PENDING_REVISION" | "REVIEWED_REVISION_MISMATCH"
+        | "PENDING_REVISION_EXISTS" | "NO_PENDING_REVISION" | "REVIEWED_REVISION_MISMATCH"
         | "SAFETY_AUTHORIZATION_REQUIRED";
     };
 
 export function evaluateProfilePublication(input: ProfilePublicationInput): ProfilePublicationDecision {
-  if (!["submit_revision", "approve_revision", "reject_revision", "safety_hide"].includes(input.action)) {
+  if (![
+    "submit_revision", "approve_revision", "reject_revision", "owner_hide", "safety_hide", "legal_hide",
+  ].includes(input.action)) {
     return { allowed: false, reason: "INVALID_ACTION" };
   }
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.actorAuthenticated !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
-  if (!input.actorId || !input.ownerAccountId) return { allowed: false, reason: "INVALID_PROFILE_OWNER" };
+  if (typeof input.actorId !== "string" || !input.actorId.trim() || input.actorId !== input.actorId.trim() ||
+      typeof input.ownerAccountId !== "string" || !input.ownerAccountId.trim() ||
+      input.ownerAccountId !== input.ownerAccountId.trim()) {
+    return { allowed: false, reason: "INVALID_PROFILE_OWNER" };
+  }
+
+  // Owner hiding is immediate and non-destructive; it does not depend on the hold lookup.
+  if (input.action === "owner_hide") {
+    if (input.actorRole !== "owner" || input.actorId !== input.ownerAccountId) {
+      return { allowed: false, reason: "OWNER_HIDE_AUTHORIZATION_REQUIRED" };
+    }
+    if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
+    if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
+    return {
+      allowed: true,
+      visiblePublishedSnapshotId: null,
+      pendingRevisionId: input.pendingRevisionId,
+      pendingRevisionPrivate: input.pendingRevisionId !== null,
+    };
+  }
+
+  // Legal suppression is distinct from a safety hold and needs a verified,
+  // case-scoped server-side authorization.
+  if (input.action === "legal_hide") {
+    if (input.actorRole !== "legal_reviewer" || input.actorAssignedToReview !== true ||
+        input.legalGateVerified !== true) {
+      return { allowed: false, reason: "LEGAL_AUTHORIZATION_REQUIRED" };
+    }
+    if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
+    if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
+    return {
+      allowed: true,
+      visiblePublishedSnapshotId: null,
+      pendingRevisionId: input.pendingRevisionId,
+      pendingRevisionPrivate: input.pendingRevisionId !== null,
+    };
+  }
+
   if (input.safetyHold !== true && input.safetyHold !== false) {
     return { allowed: false, reason: "SAFETY_STATE_UNAVAILABLE" };
   }
@@ -51,12 +96,8 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
     if (input.actorRole !== "owner" || input.actorId !== input.ownerAccountId) {
       return { allowed: false, reason: "OWNER_AUTHORIZATION_REQUIRED" };
     }
-    if (input.pendingRevisionId !== null) {
-      return { allowed: false, reason: "PENDING_REVISION_EXISTS" };
-    }
-    if (!input.newRevisionId || !input.newRevisionId.trim()) {
-      return { allowed: false, reason: "INVALID_REVISION" };
-    }
+    if (input.pendingRevisionId !== null) return { allowed: false, reason: "PENDING_REVISION_EXISTS" };
+    if (!input.newRevisionId || !input.newRevisionId.trim()) return { allowed: false, reason: "INVALID_REVISION" };
     return {
       allowed: true,
       visiblePublishedSnapshotId: input.safetyHold ? null : input.currentPublishedSnapshotId,

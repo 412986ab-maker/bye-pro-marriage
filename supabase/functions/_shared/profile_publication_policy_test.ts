@@ -9,6 +9,7 @@ const base = {
   actorAssignedToReview: false,
   stepUpVerified: false,
   auditAvailable: true,
+  legalGateVerified: false,
   policyAvailable: true,
   safetyHold: false,
   currentPublishedSnapshotId: "published-v1",
@@ -20,19 +21,16 @@ const base = {
 Deno.test("submitting a new revision keeps the last published snapshot visible and the edit private", () => {
   const result = evaluateProfilePublication(base);
   if (!result.allowed) throw new Error(`Expected submit to be allowed: ${result.reason}`);
-  if (result.visiblePublishedSnapshotId !== "published-v1" ||
-      result.pendingRevisionId !== "revision-v2" || !result.pendingRevisionPrivate) {
+  if (result.visiblePublishedSnapshotId !== "published-v1" || result.pendingRevisionId !== "revision-v2" || !result.pendingRevisionPrivate) {
     throw new Error("The published snapshot must stay visible while the new revision remains private");
   }
 });
-
 Deno.test("an unpublished profile remains hidden while its first revision is reviewed", () => {
   const result = evaluateProfilePublication({ ...base, currentPublishedSnapshotId: null });
   if (!result.allowed || result.visiblePublishedSnapshotId !== null || !result.pendingRevisionPrivate) {
     throw new Error("A draft profile must not become public before approval");
   }
 });
-
 Deno.test("only the assigned stepped-up reviewer can approve the exact pending revision", () => {
   const approval = {
     ...base, action: "approve_revision" as const, actorId: "reviewer-a",
@@ -57,7 +55,6 @@ Deno.test("only the assigned stepped-up reviewer can approve the exact pending r
     if (denied.allowed || denied.reason !== expected) throw new Error(`Expected ${expected}: ${JSON.stringify(denied)}`);
   }
 });
-
 Deno.test("rejecting a revision keeps the last published snapshot visible", () => {
   const result = evaluateProfilePublication({
     ...base, action: "reject_revision", actorId: "reviewer-a",
@@ -69,39 +66,77 @@ Deno.test("rejecting a revision keeps the last published snapshot visible", () =
     throw new Error("Rejected revision changed the prior published snapshot");
   }
 });
-
 Deno.test("unknown safety state and action fail closed", () => {
   for (const safetyHold of [null, undefined] as const) {
     const unknown = evaluateProfilePublication({ ...base, safetyHold });
-    if (unknown.allowed || unknown.reason !== "SAFETY_STATE_UNAVAILABLE") {
-      throw new Error("Unknown safety state was accepted");
-    }
+    if (unknown.allowed || unknown.reason !== "SAFETY_STATE_UNAVAILABLE") throw new Error("Unknown safety state was accepted");
   }
   const invalidAction = evaluateProfilePublication({ ...base, action: "publish_now" as never });
-  if (invalidAction.allowed || invalidAction.reason !== "INVALID_ACTION") {
-    throw new Error("Unknown publication action was accepted");
-  }
+  if (invalidAction.allowed || invalidAction.reason !== "INVALID_ACTION") throw new Error("Unknown publication action was accepted");
 });
-
 Deno.test("safety hold hides the published snapshot immediately", () => {
   const hidden = evaluateProfilePublication({
-    ...base, action: "safety_hide", actorRole: "safety_reviewer",
-    actorAssignedToReview: true, stepUpVerified: true, safetyHold: true,
-    pendingRevisionId: "revision-v2", newRevisionId: null,
+    ...base, action: "safety_hide", actorRole: "safety_reviewer", actorAssignedToReview: true,
+    stepUpVerified: true, safetyHold: true, pendingRevisionId: "revision-v2", newRevisionId: null,
   });
   if (!hidden.allowed || hidden.visiblePublishedSnapshotId !== null || hidden.pendingRevisionId !== "revision-v2") {
     throw new Error("Safety hold must hide published content without publishing pending edits");
   }
 });
-
-
 Deno.test("a second revision cannot replace an edit already awaiting review", () => {
-  const result = evaluateProfilePublication({
-    ...base,
-    pendingRevisionId: "revision-v2",
-    newRevisionId: "revision-v3",
-  });
+  const result = evaluateProfilePublication({ ...base, pendingRevisionId: "revision-v2", newRevisionId: "revision-v3" });
   if (result.allowed || result.reason !== "PENDING_REVISION_EXISTS") {
     throw new Error("A pending profile revision was silently replaced");
+  }
+});
+Deno.test("the owner can hide the published snapshot immediately without exposing the pending edit", () => {
+  const result = evaluateProfilePublication({
+    ...base,
+    action: "owner_hide",
+    actorRole: "owner",
+    actorAssignedToReview: false,
+    stepUpVerified: true,
+    safetyHold: undefined,
+    pendingRevisionId: "revision-v2",
+  });
+  if (!result.allowed || result.visiblePublishedSnapshotId !== null ||
+      result.pendingRevisionId !== "revision-v2" || !result.pendingRevisionPrivate) {
+    throw new Error("Owner hide must suppress the live snapshot while preserving the private pending revision");
+  }
+  const unauthorized = evaluateProfilePublication({
+    ...base, action: "owner_hide", actorId: "member-b", stepUpVerified: true,
+  });
+  if (unauthorized.allowed || unauthorized.reason !== "OWNER_HIDE_AUTHORIZATION_REQUIRED") {
+    throw new Error("Another member hid the owner's profile");
+  }
+});
+Deno.test("a legal hide requires an assigned reviewer, verified legal gate, step-up and audit", () => {
+  const legal = {
+    ...base,
+    action: "legal_hide" as const,
+    actorId: "legal-reviewer",
+    actorRole: "legal_reviewer" as const,
+    actorAssignedToReview: true,
+    stepUpVerified: true,
+    auditAvailable: true,
+    legalGateVerified: true,
+    safetyHold: undefined,
+    pendingRevisionId: "revision-v2",
+  };
+  const result = evaluateProfilePublication(legal);
+  if (!result.allowed || result.visiblePublishedSnapshotId !== null || result.pendingRevisionId !== "revision-v2") {
+    throw new Error("Verified legal gate did not suppress the published profile");
+  }
+  const cases = [
+    [{ actorAssignedToReview: false }, "LEGAL_AUTHORIZATION_REQUIRED"],
+    [{ legalGateVerified: false }, "LEGAL_AUTHORIZATION_REQUIRED"],
+    [{ stepUpVerified: false }, "STEP_UP_REQUIRED"],
+    [{ auditAvailable: false }, "AUDIT_UNAVAILABLE"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const denied = evaluateProfilePublication({ ...legal, ...override });
+    if (denied.allowed || denied.reason !== expected) {
+      throw new Error(`Expected ${expected}: ${JSON.stringify(denied)}`);
+    }
   }
 });

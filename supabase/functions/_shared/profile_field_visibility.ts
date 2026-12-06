@@ -4,9 +4,9 @@ export type ProfileFieldAudience =
   | "mutually_accepted_connection";
 
 export type ProfileFieldAccessInput = Readonly<{
-  field: string;
-  requesterAccountId: string;
-  ownerAccountId: string;
+  field: string | null | undefined;
+  requesterAccountId: string | null | undefined;
+  ownerAccountId: string | null | undefined;
   /** True only when this exact field appears in the approved server-owned shareable-field catalogue. */
   isApprovedShareableField: boolean;
   configuredAudience?: ProfileFieldAudience | null;
@@ -22,7 +22,8 @@ const NEVER_SHARE_FIELDS = new Set([
   "moderation_notes", "risk_score", "internal_risk_signals", "audit_metadata", "session_data",
 ]);
 
-function normalizeFieldName(field: string): string | null {
+function normalizeFieldName(field: unknown): string | null {
+  if (typeof field !== "string") return null;
   const value = field.trim().toLowerCase();
   if (!value || !/^[a-z][a-z0-9_]*$/.test(value)) return null;
   return value;
@@ -34,7 +35,10 @@ function normalizeFieldName(field: string): string | null {
  * malformed names and unapproved fields deny all non-owner reads.
  */
 export function canReadProfileField(input: ProfileFieldAccessInput): boolean {
-  if (!input.requesterAccountId || !input.ownerAccountId) return false;
+  if (typeof input.requesterAccountId !== "string" || !input.requesterAccountId.trim() ||
+      input.requesterAccountId !== input.requesterAccountId.trim() ||
+      typeof input.ownerAccountId !== "string" || !input.ownerAccountId.trim() ||
+      input.ownerAccountId !== input.ownerAccountId.trim()) return false;
   if (input.requesterAccountId === input.ownerAccountId) return true;
 
   const field = normalizeFieldName(input.field);
@@ -44,8 +48,7 @@ export function canReadProfileField(input: ProfileFieldAccessInput): boolean {
     case "verified_eligible_members":
       return input.requesterIsVerifiedEligible === true;
     case "mutually_accepted_connection":
-      return input.requesterIsVerifiedEligible === true &&
-        input.hasMutuallyAcceptedRequest === true;
+      return input.requesterIsVerifiedEligible === true && input.hasMutuallyAcceptedRequest === true;
     case "private":
     default:
       return false;
