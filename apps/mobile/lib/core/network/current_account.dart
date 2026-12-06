@@ -73,6 +73,7 @@ class CurrentProfile {
 }
 
 
+
 class BlockedMember {
   const BlockedMember({
     required this.targetMembershipCode,
@@ -86,16 +87,7 @@ class BlockedMember {
     final targetMembershipCode = json['target_membership_code'];
     final blockedAt = json['blocked_at'];
     final memberCodePattern = RegExp(
-      r'^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)
-      throw const FormatException('Invalid member block entry.');
-    }
-    return BlockedMember(
-      targetMembershipCode: targetMembershipCode.toUpperCase(),
-      blockedAt: DateTime.parse(blockedAt).toUtc(),
-    );
-  }
-}
-,
+      r'^MRG-(?:[0-9]{4}-[0-9]{4}|PRO-0000)$',
       caseSensitive: false,
     );
     if (targetMembershipCode is! String ||
@@ -104,7 +96,7 @@ class BlockedMember {
       throw const FormatException('Invalid member block entry.');
     }
     return BlockedMember(
-      targetAccountId: targetAccountId,
+      targetMembershipCode: targetMembershipCode.toUpperCase(),
       blockedAt: DateTime.parse(blockedAt).toUtc(),
     );
   }
