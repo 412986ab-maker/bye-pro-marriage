@@ -211,3 +211,12 @@ GitHub Actions run [47569961527](https://github.com/412986ab-maker/bye-pro-marri
 ## 23. D-070 geographic registration decision reconciliation — 2026-12-06
 
 D-070 is closed in the decision log and decision-closure matrix. Basic account registration must be available across all Arab countries from the first release. Nationality is a registration field; residence, if required, is separate. There is no single first-launch country and no blanket signup restriction by nationality or country. Local legal, age, identity, privacy and safety readiness remains feature/data-flow specific: a member may hold a private account/draft while publication, discovery, requests, conversations or a particular data-processing feature stays disabled until its own gate passes. A country-specific registration restriction requires a documented rule that explicitly applies to registration, not a generalized feature-readiness status.
+
+
+## 24. Member-block persistence and direct UUID privacy — 2026-12-06
+
+D-019 now has a branch-only storage and self-management API increment. The active outgoing edge is private: member and anonymous roles have no direct table privileges, and target membership-code visibility is delivered only by a guarded server-side RPC returning the public code and timestamp. Authenticated list/create/remove wrappers are SECURITY INVOKER; their private routines enforce the caller identity, account state and verified-email boundary. Raw account UUIDs are not returned by the list or mutation responses.
+
+The candidate migration chain replayed cleanly from an empty local database. All 115 pgTAP/RLS tests passed. Migration down/up and full rollback-order rehearsal passed, as did authenticated API integration and all API/web/Android/repository checks. Exact evidence: commit `04662cfca90fd20da10cfdabd0994f9d5a4bf927`, GitHub Actions run [47675148619](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47675148619).
+
+Remaining D-019 implementation gap: the private bilateral predicate is not yet wired into discovery, marriage-request, conversation, message or media routes because those transactional domains are not implemented. The UI only lists and unblocks; add-block creation awaits a protected profile/discovery target context and anti-enumeration controls. The migration remains branch-only and has not been applied to Supabase Preview/Production. No PR, merge or production deployment occurred.

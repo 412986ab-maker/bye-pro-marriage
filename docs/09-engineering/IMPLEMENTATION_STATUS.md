@@ -634,13 +634,15 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 
 ## Member block storage/API implementation increment — 2026-12-06
 
-- Added `public.member_blocks` as an active-state-only, unilateral edge table with pair primary key, no-self constraint, owner-only RLS, server-generated timestamp and no client UPDATE permission.
-- Added authenticated `GET /me/blocks`, `POST /me/blocks` and `DELETE /me/blocks/{target_account_id}` routes to api-v1. A member can list/remove only their own outgoing block; a member cannot inspect or remove another member's outgoing block.
-- Restricted/suspended members retain block/unblock as a self-protection action. Closed/unknown accounts are denied; unverified email is denied for block mutations; self-block and malformed targets are rejected; unknown target IDs receive a generic response.
-- Added local integration coverage for create/idempotency/list, reverse block, one-sided unblock, no-op unblock, self-block rejection, malformed targets and block access while the actor is restricted.
-- Added pgTAP checks for grants, RLS isolation, member-to-member privacy, no self-block, closed-account denial and the lookup index; expanded the down/up migration rehearsal to include the block migration.
-- Block record storage and own-block management are implemented in source; discovery/request/conversation/media enforcement is not yet wired because those member-facing routes are not yet implemented. The block policy helper defines the required bilateral effects; each future interaction route must query both directions before granting access.
-- Migration `20261206154000_member_blocks.sql` is local to the Phase 2 branch and has not yet been applied to Preview. No production database or deployment was changed.
+- Added `public.member_blocks` as an active-state-only unilateral edge table with a pair primary key, no-self constraint, server-generated timestamp and RLS.
+- Removed direct table privileges for `anon`, `authenticated` and `public`. Raw blocker/target account UUIDs remain inside the database and are not exposed through PostgREST table reads.
+- Added private `app_private` SECURITY DEFINER functions for own-block listing, creation and removal, with narrow public SECURITY INVOKER RPC wrappers. The list returns only the target's public membership code and server timestamp; create/remove return only booleans.
+- Added authenticated `GET /me/blocks`, `POST /me/blocks` and `DELETE /me/blocks/{target_membership_code}` routes to api-v1. A member can list/remove only their own outgoing block; a member cannot inspect or remove another member's outgoing block.
+- Restricted/suspended members retain block/unblock as a self-protection action. Closed/unknown accounts are denied; unverified email is denied for mutations; self-block and malformed targets are rejected; unknown targets receive a generic result.
+- The web and Android account screens currently support viewing the member's own outgoing list and unblocking. The add-block UI is intentionally held until a protected discovery/profile-selection flow supplies a trusted target; a free-form membership-code lookup would introduce enumeration risk before adaptive rate controls exist.
+- Added pgTAP coverage for raw table privilege denial, RPC privilege boundaries, pair isolation, one-sided removal, idempotency, self-block and closed-account checks. The migration rehearsal tests down/up and full rollback order.
+- The bilateral block predicate is implemented in the private schema, but discovery, request, conversation and media endpoints do not yet consume it. Each such route must query both directions before granting access; the presence of the block row alone does not yet claim those features are implemented.
+- The RPC migration `20261206190000_secure_member_block_rpc_access.sql` and the block table/policy migrations remain branch-only; none has been applied to Preview or Production.
 
 
 ## Central block-safety capability clarification — 2026-12-06
@@ -649,4 +651,15 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Active, restricted and suspended accounts can manage only their own outgoing block list as a narrowly scoped self-protection action. This does not grant any other member interaction, profile write, discovery, request, conversation, message or media access.
 - Closed and unknown account states deny block management.
 - The API checks this capability explicitly rather than relying only on the general self-read capability.
-- pgTAP failure root cause from run 47669358478 was the deterministic membership-code generator left in a forced-collision test state before block fixture signup. The test suite now restores the original cryptographic numeric generator before creating additional fixtures and plans exactly 106 assertions.
+- The original block test fixture now restores the cryptographic membership-code generator after its forced-collision test. The latest expanded suite contains 115 pgTAP assertions, all passing on the verified branch commit `04662cfca90fd20da10cfdabd0994f9d5a4bf927`.
+
+
+## Verified guarded member-block boundary — 2026-12-06
+
+- GitHub Actions run [47675148619](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47675148619) passed all five jobs on commit `04662cfca90fd20da10cfdabd0994f9d5a4bf927`.
+- The clean local database replay includes `20261206190000_secure_member_block_rpc_access.sql`; all 115 pgTAP/RLS assertions passed.
+- The migration rollback/reapply rehearsal and shell syntax check passed, followed by authenticated API integration for create/idempotency/list/reverse block/own unblock and privacy isolation.
+- API/Deno, web build, Android Flutter analyze/tests and repository checks also passed on the same commit.
+- Authenticated/anonymous clients have no direct privileges on `public.member_blocks`; public wrapper RPCs are SECURITY INVOKER and only return public membership codes/timestamps or mutation booleans. Raw UUID access is contained in private server-side routines.
+- This is branch-only evidence. The new migration has not been applied to Supabase Preview or Production; no production deployment, APK, PR or merge occurred.
+- Phase 2 remains incomplete. The block predicate must still be integrated into discovery, request, conversation and media authorization; other DB-backed domains, user-facing create-block flow, report/moderation, verification, notifications and deletion remain pending.

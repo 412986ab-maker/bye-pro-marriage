@@ -97,8 +97,12 @@ paths:
       operationId: listMyBlocks
       summary: List only blocks initiated by the authenticated member.
       description: >
-        Returns the caller's own outgoing blocks only. A member cannot determine
-        who has blocked them or inspect another member's block list.
+        Returns the caller's own outgoing blocks only. Each item contains the
+        target's public membership code and server timestamp; raw account UUIDs
+        and block rows are never readable by authenticated or anonymous table
+        clients. A member cannot determine who has blocked them or inspect
+        another member's block list. The list is produced through a narrow
+        authenticated RPC backed by a private server-side function.
       responses:
         "200":
           description: The caller's outgoing block list.
@@ -136,11 +140,14 @@ paths:
       operationId: blockMember
       summary: Create a block initiated by the authenticated member.
       description: >
-        The actor is always the verified JWT subject. Blocks are unilateral records
-        that suppress interaction in both directions once consumed by discovery,
-        request, conversation and media authorization. The blocked member cannot
-        read or remove the actor's record. Restricted/suspended members retain
-        this safety action; closed accounts do not.
+        The actor is always the verified JWT subject. The operation writes an
+        active unilateral edge through a guarded server-side function; raw block
+        table privileges are not granted to member clients. The blocked member
+        cannot read or remove the actor's record. Restricted/suspended members
+        retain this safety action; closed accounts do not. The bilateral block
+        check is available in the private schema, but discovery, request,
+        conversation and media routes must each consume it before those features
+        are released.
       requestBody:
         required: true
         content:
