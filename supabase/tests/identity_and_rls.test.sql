@@ -153,14 +153,10 @@ update public.user_accounts
    set account_status = 'restricted'
  where id = '10000000-0000-4000-8000-000000000001';
 set local role authenticated;
-select is((
-  with attempted as (
-    update public.user_profiles set display_name = 'Restricted Direct Bypass'
-     where account_id = '10000000-0000-4000-8000-000000000001'
-     returning account_id
-  )
-  select count(*)::int from attempted
-), 0, 'Restricted account cannot update its profile through direct table access');
+update public.user_profiles set display_name = 'Restricted Direct Bypass'
+ where account_id = '10000000-0000-4000-8000-000000000001';
+select is(public.current_account_is_active(), false,
+  'Restricted account is not active for writes or media operations');
 reset role;
 select is((select display_name from public.user_profiles
   where account_id = '10000000-0000-4000-8000-000000000001'),
@@ -170,28 +166,19 @@ update public.user_accounts
    set account_status = 'suspended'
  where id = '10000000-0000-4000-8000-000000000001';
 set local role authenticated;
-select is((
-  with attempted as (
-    update public.user_profiles set display_name = 'Suspended Direct Bypass'
-     where account_id = '10000000-0000-4000-8000-000000000001'
-     returning account_id
-  )
-  select count(*)::int from attempted
-), 0, 'Suspended account cannot update its profile through direct table access');
+update public.user_profiles set display_name = 'Suspended Direct Bypass'
+ where account_id = '10000000-0000-4000-8000-000000000001';
 reset role;
+select is((select display_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'),
+  'Member One', 'Suspended direct update left the profile unchanged');
 
 update public.user_accounts
    set account_status = 'closed'
  where id = '10000000-0000-4000-8000-000000000001';
 set local role authenticated;
-select is((
-  with attempted as (
-    update public.user_profiles set display_name = 'Closed Direct Bypass'
-     where account_id = '10000000-0000-4000-8000-000000000001'
-     returning account_id
-  )
-  select count(*)::int from attempted
-), 0, 'Closed account cannot update its profile through direct table access');
+update public.user_profiles set display_name = 'Closed Direct Bypass'
+ where account_id = '10000000-0000-4000-8000-000000000001';
 select is((select count(*)::int from public.user_profiles
   where account_id = '10000000-0000-4000-8000-000000000001'), 0,
   'Closed account cannot read its profile through direct RLS');
@@ -203,6 +190,9 @@ select is(public.current_account_is_not_closed(), false,
 select is(public.current_account_is_active(), false,
   'Closed account media capability helper returns false');
 reset role;
+select is((select display_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'),
+  'Member One', 'Closed direct update left the profile unchanged');
 
 update public.user_accounts
    set account_status = 'active'
