@@ -545,3 +545,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Android ran Flutter analyze and tests including the 22-country nationality catalogue asset; web type-check and build passed.
 - Database job started the local Supabase stack, replayed all existing migrations from a clean database, passed pgTAP identity/RLS tests and the authenticated API integration test, then stopped the stack successfully.
 - No migration, hosted schema change, PR, merge, production deployment or APK packaging was performed.
+
+
+## Direct database profile-write boundary — 2026-12-06
+
+- Read-only Supabase Preview inspection confirmed the legacy authenticated column grants still allowed direct owner updates to `country_code`, `city_name` and `visibility`, bypassing the narrowed profile API.
+- Added a narrowly scoped migration candidate that revokes those three update grants and changes the owner UPDATE policy to require `user_accounts.account_status = 'active'`. The legacy columns and owner SELECT behavior remain intact.
+- Expanded pgTAP coverage for the display-name-only update grant and for restricted/suspended/closed account write denial through direct SQL/RLS.
+- Added a reversible down migration and a CI rollback/reapply rehearsal against the disposable local Supabase database. The hosted Preview project remains untouched.
+- Migration rollout is not complete until the new CI run and rollback rehearsal pass; no hosted migration has been applied.

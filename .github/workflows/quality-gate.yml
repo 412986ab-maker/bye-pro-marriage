@@ -98,6 +98,8 @@ jobs:
           test -f apps/mobile/test/arab_countries_test.dart
           test -f scripts/validate_arab_country_catalogue.py
           test -f supabase/tests/identity_and_rls.test.sql
+          test -f supabase/tests/profile_write_scope_rollback.sh
+          test -f supabase/rollback/20261206121000_restrict_profile_client_update_scope.down.sql
           test -f supabase/functions/api-v1/index.ts
           test -f supabase/functions/_shared/http_test.ts
           test -f supabase/functions/api-v1/integration_test.sh
@@ -251,6 +253,17 @@ jobs:
 
       - name: Run pgTAP identity and RLS tests
         run: supabase test db
+
+      - name: Install PostgreSQL client for migration rollback rehearsal
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Rehearse profile write-scope migration rollback and reapply
+        run: bash supabase/tests/profile_write_scope_rollback.sh
+
+      - name: Validate migration rollback script syntax
+        run: bash -n supabase/tests/profile_write_scope_rollback.sh
 
       - name: Run authenticated Edge Function integration test
         run: bash supabase/functions/api-v1/integration_test.sh

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(55);
+select plan(62);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -134,10 +134,69 @@ select ok(not has_table_privilege('anon', 'public.membership_codes', 'SELECT'),
   'Anonymous role cannot read membership codes');
 select ok(not has_column_privilege('authenticated', 'public.user_profiles', 'profile_status', 'UPDATE'),
   'Authenticated role cannot publish or suspend a profile directly');
+
+select ok(has_column_privilege('authenticated', 'public.user_profiles', 'display_name', 'UPDATE'),
+  'Authenticated role can update only the private display-name field');
+select ok(not has_column_privilege('authenticated', 'public.user_profiles', 'country_code', 'UPDATE'),
+  'Authenticated role cannot bypass the country catalogue through direct table updates');
+select ok(not has_column_privilege('authenticated', 'public.user_profiles', 'city_name', 'UPDATE'),
+  'Authenticated role cannot bypass the city catalogue through direct table updates');
+select ok(not has_column_privilege('authenticated', 'public.user_profiles', 'visibility', 'UPDATE'),
+  'Authenticated role cannot change the legacy global visibility field directly');
 select ok(not has_column_privilege('authenticated', 'public.user_accounts', 'account_status', 'UPDATE'),
   'Authenticated role cannot change account status');
 select ok(not has_table_privilege('authenticated', 'public.membership_codes', 'UPDATE'),
   'Authenticated role cannot modify or rotate membership codes');
+
+-- The active-account gate must also protect direct PostgREST/SQL updates.
+update public.user_accounts
+   set account_status = 'restricted'
+ where id = '10000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select is((
+  with attempted as (
+    update public.user_profiles set display_name = 'Restricted Direct Bypass'
+     where account_id = '10000000-0000-4000-8000-000000000001'
+     returning account_id
+  )
+  select count(*)::int from attempted
+), 0, 'Restricted account cannot update its profile through direct table access');
+reset role;
+select is((select display_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'),
+  'Member One', 'Restricted direct update left the profile unchanged');
+
+update public.user_accounts
+   set account_status = 'suspended'
+ where id = '10000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select is((
+  with attempted as (
+    update public.user_profiles set display_name = 'Suspended Direct Bypass'
+     where account_id = '10000000-0000-4000-8000-000000000001'
+     returning account_id
+  )
+  select count(*)::int from attempted
+), 0, 'Suspended account cannot update its profile through direct table access');
+reset role;
+
+update public.user_accounts
+   set account_status = 'closed'
+ where id = '10000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select is((
+  with attempted as (
+    update public.user_profiles set display_name = 'Closed Direct Bypass'
+     where account_id = '10000000-0000-4000-8000-000000000001'
+     returning account_id
+  )
+  select count(*)::int from attempted
+), 0, 'Closed account cannot update its profile through direct table access');
+reset role;
+
+update public.user_accounts
+   set account_status = 'active'
+ where id = '10000000-0000-4000-8000-000000000001';
 
 -- Deleting the Auth user cascades to user_accounts. The membership code must survive,
 -- become ownerless, and be marked reserved so it can never be reissued.
