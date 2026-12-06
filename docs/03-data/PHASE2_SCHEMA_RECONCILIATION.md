@@ -235,3 +235,55 @@ The API exposes authenticated list/create/remove operations under `/me/blocks`. 
 Commit `04662cfca90fd20da10cfdabd0994f9d5a4bf927` passed all five GitHub Actions jobs in run [47675148619](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47675148619), including clean migration replay, 115 pgTAP/RLS assertions, rollback/reapply rehearsal and authenticated API integration.
 
 These migrations remain branch-only and have not been applied to Preview. The active block edge and private bilateral predicate are not yet consumed by discovery, request, conversation or media endpoints; each future route must check both directions before allowing an interaction. No report-evidence or moderation table is introduced.
+
+
+## 3.9 Fresh read-only Preview baseline and branch delta — 2026-12-06
+
+A fresh read-only check of the dedicated Supabase Preview project was performed on 2026-12-06. The project was healthy and running PostgreSQL 17.12. No SQL DDL, migration, edge-function deployment, Auth setting or Storage setting was changed during this inspection.
+
+### Hosted Preview migration history
+
+Preview records 10 applied migrations, ending at `20261206153503_account_capability_helpers_private_schema`:
+
+- `20261205180249_initial_identity_and_profiles`
+- `20261205180251_reserve_membership_codes_on_delete`
+- `20261205180254_harden_membership_code_concurrency`
+- `20261205180256_bound_membership_code_retries`
+- `20261205180301_enforce_identity_data_invariants`
+- `20261205180303_platform_owner_foundation`
+- `20261205180305_numeric_membership_codes_and_owner_code`
+- `20261205180718_private_profile_photo_storage`
+- `20261206152640_restrict_profile_client_update_scope`
+- `20261206153503_account_capability_helpers_private_schema`
+
+The current development branch contains 13 migrations. The following three block-domain migrations exist only on the branch and are **not** applied to Preview:
+
+- `20261206154000_member_blocks`
+- `20261206154200_member_block_code_visibility`
+- `20261206190000_secure_member_block_rpc_access`
+
+The hosted Preview catalog confirms that `public.member_blocks`, `public.member_blocks_list()` and `app_private.member_pair_is_blocked(uuid)` do not exist there. This is the expected branch/Preview delta; do not treat it as accidental drift or apply those migrations without D-069 approval.
+
+### Physical objects and access boundary
+
+The Preview public schema contains five physical tables:
+
+- `user_accounts`
+- `membership_codes`
+- `user_profiles`
+- `platform_owner_registry`
+- `platform_owner_public_profile`
+
+The current physical schema still uses a free-form `user_profiles.city_name`, the original constrained profile lifecycle values, and one legacy global `visibility` column. No request, conversation, message, report, verification, photo-grant, notification-outbox or review-snapshot domain tables were found.
+
+Read-only grants inspection confirmed that `anon` has no direct table grants on these member/owner tables. `authenticated` has table-level SELECT grants on `user_accounts`, `user_profiles` and `membership_codes`; it has no direct table grant on either owner table. The owner registry and owner public-profile tables have RLS enabled and intentionally have no member-facing policies. Their Supabase linter `RLS enabled, no policy` informational findings therefore correspond to a locked-down boundary, not public/member read access.
+
+The five-member table RLS policy inventory remains limited to self-account read, non-closed self-profile read, active-owner self-profile update, and non-closed self-membership-code read. The private Storage bucket `profile-photos` is not public, has a 10 MB object limit and allows JPEG, PNG, WebP and AVIF. Its four object policies restrict upload/read/update/delete to the authenticated active account's own folder. No cross-member media grant exists in Preview.
+
+### Current advisor findings
+
+The complete Supabase issue scan returned one security warning: leaked-password protection is disabled. It also returned two informational RLS/no-policy findings for the two private owner tables described above. The warning remains a documented security-hardening item; this repository change did not alter Auth settings or trigger a paid-plan upgrade. Performance and health checks completed.
+
+### D-069 conclusion
+
+The 2026-12-06 read-only Preview check confirms the exact hosted baseline and the three-migration branch delta. It does not close D-069: Production parity has not been inspected, and the Phase 2 field dictionary, jurisdiction-specific retention, ERD, country catalogue, publication/version schema, media-grant schema and lifecycle compatibility gates remain open. The clean local replay and rollback evidence for the 13-migration branch was verified separately in GitHub Actions run [47683250437](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47683250437), commit `2b7844a25f1834cccb5acb28eb37249a092daf5e`. No hosted change was made.

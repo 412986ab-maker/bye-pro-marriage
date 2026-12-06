@@ -16,6 +16,8 @@ export type ProfilePublicationInput = Readonly<{
   actorAssignedToReview: boolean;
   stepUpVerified: boolean;
   auditAvailable: boolean;
+  /** Server-computed result of rechecking every publication gate for this exact revision; never trust client input. */
+  publicationGateVerified: boolean | null | undefined;
   legalGateVerified: boolean;
   policyAvailable: boolean;
   safetyHold: boolean | null | undefined;
@@ -45,7 +47,7 @@ export type ProfilePublicationDecision =
         | "SAFETY_STATE_UNAVAILABLE" | "SAFETY_HOLD_ACTIVE" | "INVALID_REVISION"
         | "PENDING_REVISION_EXISTS" | "REVISION_AWAITING_PUBLICATION" | "NO_PENDING_REVISION"
         | "NO_APPROVED_UNPUBLISHED_REVISION" | "REVISION_ALREADY_PUBLISHED"
-        | "REVIEWED_REVISION_MISMATCH" | "SAFETY_AUTHORIZATION_REQUIRED";
+        | "PUBLICATION_GATE_NOT_VERIFIED" | "REVIEWED_REVISION_MISMATCH" | "SAFETY_AUTHORIZATION_REQUIRED";
     };
 
 export function evaluateProfilePublication(input: ProfilePublicationInput): ProfilePublicationDecision {
@@ -145,6 +147,9 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
     if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
     if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
     if (input.safetyHold === true) return { allowed: false, reason: "SAFETY_HOLD_ACTIVE" };
+    if (input.publicationGateVerified !== true) {
+      return { allowed: false, reason: "PUBLICATION_GATE_NOT_VERIFIED" };
+    }
     if (input.pendingRevisionId !== null) return { allowed: false, reason: "PENDING_REVISION_EXISTS" };
     const approvedRevisionId = input.approvedUnpublishedRevisionId;
     if (typeof approvedRevisionId !== "string" || !approvedRevisionId.trim()) {

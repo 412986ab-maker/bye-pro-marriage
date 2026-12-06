@@ -671,3 +671,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Added a regression test using the maximum valid JavaScript date.
 - Reconciled request-cooldown status wording with the current helper: `pairCooldownMs` must be a positive server-owned safe integer; zero/missing/malformed values fail closed. Request expiry remains 30 days; no fixed post-decline/expiry duration is invented.
 - No persistence, endpoint, provider, hosted configuration or member data collection was added.
+
+
+## Profile approval versus owner publication — 2026-12-06
+
+- Hardened the pure profile-publication policy so reviewer approval transitions an exact pending revision only to `approved_unpublished`; the existing published snapshot remains visible and the newly approved revision remains private.
+- Added a separate `publish_revision` action restricted to the account owner, requiring step-up, audit availability, the exact approved-unpublished revision and a server-computed positive result for all current publication gates. Missing/false gate state fails closed.
+- Publishing consumes the approved-unpublished reference and makes only that exact revision visible. A reviewer cannot publish, approval alone cannot publish, and a new revision cannot overwrite one awaiting owner publication.
+- The helper remains a pure policy primitive. No snapshot table, review queue, publish endpoint, discovery route or profile-version data collection was added because the field dictionary and retention/jurisdiction gates are still outstanding.
+- The same commit records a fresh read-only Supabase Preview catalog/migration/RLS/Storage baseline. The three member-block migrations remain branch-only; no hosted migration or configuration was changed.
