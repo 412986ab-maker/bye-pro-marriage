@@ -1,0 +1,112 @@
+[
+  {
+    "code": "DZ",
+    "name_ar": "الجزائر",
+    "name_en": "Algeria"
+  },
+  {
+    "code": "BH",
+    "name_ar": "البحرين",
+    "name_en": "Bahrain"
+  },
+  {
+    "code": "KM",
+    "name_ar": "جزر القمر",
+    "name_en": "Comoros"
+  },
+  {
+    "code": "DJ",
+    "name_ar": "جيبوتي",
+    "name_en": "Djibouti"
+  },
+  {
+    "code": "EG",
+    "name_ar": "مصر",
+    "name_en": "Egypt"
+  },
+  {
+    "code": "IQ",
+    "name_ar": "العراق",
+    "name_en": "Iraq"
+  },
+  {
+    "code": "JO",
+    "name_ar": "الأردن",
+    "name_en": "Jordan"
+  },
+  {
+    "code": "KW",
+    "name_ar": "الكويت",
+    "name_en": "Kuwait"
+  },
+  {
+    "code": "LB",
+    "name_ar": "لبنان",
+    "name_en": "Lebanon"
+  },
+  {
+    "code": "LY",
+    "name_ar": "ليبيا",
+    "name_en": "Libya"
+  },
+  {
+    "code": "MR",
+    "name_ar": "موريتانيا",
+    "name_en": "Mauritania"
+  },
+  {
+    "code": "MA",
+    "name_ar": "المغرب",
+    "name_en": "Morocco"
+  },
+  {
+    "code": "OM",
+    "name_ar": "عُمان",
+    "name_en": "Oman"
+  },
+  {
+    "code": "PS",
+    "name_ar": "فلسطين",
+    "name_en": "State of Palestine"
+  },
+  {
+    "code": "QA",
+    "name_ar": "قطر",
+    "name_en": "Qatar"
+  },
+  {
+    "code": "SA",
+    "name_ar": "السعودية",
+    "name_en": "Saudi Arabia"
+  },
+  {
+    "code": "SO",
+    "name_ar": "الصومال",
+    "name_en": "Somalia"
+  },
+  {
+    "code": "SD",
+    "name_ar": "السودان",
+    "name_en": "Sudan"
+  },
+  {
+    "code": "SY",
+    "name_ar": "سوريا",
+    "name_en": "Syrian Arab Republic"
+  },
+  {
+    "code": "TN",
+    "name_ar": "تونس",
+    "name_en": "Tunisia"
+  },
+  {
+    "code": "AE",
+    "name_ar": "الإمارات العربية المتحدة",
+    "name_en": "United Arab Emirates"
+  },
+  {
+    "code": "YE",
+    "name_ar": "اليمن",
+    "name_en": "Yemen"
+  }
+]
