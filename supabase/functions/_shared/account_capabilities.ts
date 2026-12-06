@@ -4,6 +4,7 @@ export type AccountCapabilities = Readonly<{
   status: KnownAccountStatus | "unknown";
   canReadOwnAccount: boolean;
   canReadOwnProfile: boolean;
+  canManageOwnBlocks: boolean;
   canUpdateOwnProfile: boolean;
   canDiscoverMembers: boolean;
   canCreateMarriageRequests: boolean;
@@ -16,6 +17,7 @@ const DENY_ALL: AccountCapabilities = Object.freeze({
   status: "unknown",
   canReadOwnAccount: false,
   canReadOwnProfile: false,
+  canManageOwnBlocks: false,
   canUpdateOwnProfile: false,
   canDiscoverMembers: false,
   canCreateMarriageRequests: false,
@@ -27,9 +29,9 @@ const DENY_ALL: AccountCapabilities = Object.freeze({
 /**
  * Central server-side capability map for account lifecycle enforcement.
  *
- * "restricted" and "suspended" retain only the minimal authenticated self-read
- * needed to understand account state and reach support/appeal flows. They do
- * not receive member-facing or write capabilities. "closed" and every unknown
+ * "restricted" and "suspended" retain minimal self-read plus their own block
+ * management as a narrowly scoped safety action. They receive no other member
+ * interaction or profile-write capabilities. "closed" and every unknown
  * value fail closed. This helper is pure: callers must load status from the
  * trusted account row, never from a request body or client-controlled claim.
  */
@@ -42,6 +44,7 @@ export function resolveAccountCapabilities(
         status: "active",
         canReadOwnAccount: true,
         canReadOwnProfile: true,
+        canManageOwnBlocks: true,
         canUpdateOwnProfile: true,
         canDiscoverMembers: true,
         canCreateMarriageRequests: true,
@@ -54,6 +57,7 @@ export function resolveAccountCapabilities(
         status: "restricted",
         canReadOwnAccount: true,
         canReadOwnProfile: true,
+        canManageOwnBlocks: true,
         canUpdateOwnProfile: false,
         canDiscoverMembers: false,
         canCreateMarriageRequests: false,
@@ -78,6 +82,7 @@ export function resolveAccountCapabilities(
         status: "closed",
         canReadOwnAccount: false,
         canReadOwnProfile: false,
+        canManageOwnBlocks: false,
         canUpdateOwnProfile: false,
         canDiscoverMembers: false,
         canCreateMarriageRequests: false,

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(107);
+select plan(106);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -364,6 +364,45 @@ select is((select count(*)::int from public.user_accounts
 select is((select count(*)::int from public.user_profiles
   where account_id = '10000000-0000-4000-8000-000000000005'), 0,
   'Exhausted code-allocation retries roll back the profile row');
+
+create or replace function public.generate_membership_code()
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $generator$
+declare
+  random_bytes bytea;
+  result text;
+  i integer;
+  digit integer;
+  attempt_no integer;
+begin
+  for attempt_no in 1..10 loop
+    random_bytes := extensions.gen_random_bytes(8);
+    result := 'MRG-';
+    for i in 0..3 loop
+      digit := get_byte(random_bytes, i) % 10;
+      result := result || digit::text;
+    end loop;
+    result := result || '-';
+    for i in 4..7 loop
+      digit := get_byte(random_bytes, i) % 10;
+      result := result || digit::text;
+    end loop;
+    if not exists (
+      select 1 from public.membership_codes mc where mc.code = result
+    ) then
+      return result;
+    end if;
+  end loop;
+  raise exception 'membership_code_generation_exhausted'
+    using errcode = 'P0001';
+end;
+$generator$;
+
+revoke all on function public.generate_membership_code()
+  from public, anon, authenticated;
 
 
 -- Database constraints reject malformed membership identifiers.

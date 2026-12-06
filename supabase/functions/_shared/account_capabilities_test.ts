@@ -6,6 +6,7 @@ Deno.test("active account receives the normal member capability set", () => {
     result.status !== "active" ||
     !result.canReadOwnAccount ||
     !result.canReadOwnProfile ||
+    !result.canManageOwnBlocks ||
     !result.canUpdateOwnProfile ||
     !result.canDiscoverMembers ||
     !result.canCreateMarriageRequests ||
@@ -19,8 +20,8 @@ Deno.test("active account receives the normal member capability set", () => {
 
 Deno.test("restricted account retains self-read only and cannot start member interactions", () => {
   const result = resolveAccountCapabilities("restricted");
-  if (!result.canReadOwnAccount || !result.canReadOwnProfile) {
-    throw new Error("Restricted account must retain minimal self-read access");
+  if (!result.canReadOwnAccount || !result.canReadOwnProfile || !result.canManageOwnBlocks) {
+    throw new Error("Restricted account must retain self-read and own-block safety access");
   }
   if (
     result.canUpdateOwnProfile ||
@@ -36,8 +37,8 @@ Deno.test("restricted account retains self-read only and cannot start member int
 
 Deno.test("suspended account cannot discover, interact, write or access shared media", () => {
   const result = resolveAccountCapabilities("suspended");
-  if (!result.canReadOwnAccount || !result.canReadOwnProfile) {
-    throw new Error("Suspended account must retain self-read for account/support continuity");
+  if (!result.canReadOwnAccount || !result.canReadOwnProfile || !result.canManageOwnBlocks) {
+    throw new Error("Suspended account must retain self-read and own-block safety access");
   }
   if (
     result.canUpdateOwnProfile ||
@@ -56,6 +57,7 @@ Deno.test("closed account receives no member capabilities", () => {
   if (
     result.canReadOwnAccount ||
     result.canReadOwnProfile ||
+    result.canManageOwnBlocks ||
     result.canUpdateOwnProfile ||
     result.canDiscoverMembers ||
     result.canCreateMarriageRequests ||
@@ -74,6 +76,7 @@ Deno.test("missing and unknown account states fail closed", () => {
       result.status !== "unknown" ||
       result.canReadOwnAccount ||
       result.canReadOwnProfile ||
+      result.canManageOwnBlocks ||
       result.canUpdateOwnProfile ||
       result.canDiscoverMembers ||
       result.canCreateMarriageRequests ||

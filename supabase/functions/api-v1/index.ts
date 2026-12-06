@@ -232,6 +232,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (!capabilities.canReadOwnAccount) {
     return errorResponse(403, "ACCOUNT_ACCESS_DISABLED", "This account cannot access member features.", requestId, cors);
   }
+  if (isBlocksRoute && !capabilities.canManageOwnBlocks) {
+    return errorResponse(403, "BLOCK_MANAGEMENT_NOT_ALLOWED", "This account cannot manage block settings.", requestId, cors);
+  }
 
   if (isBlocksRoute) {
     if (isBlocksListRoute && request.method === "GET") {
