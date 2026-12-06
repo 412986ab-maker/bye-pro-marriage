@@ -116,6 +116,8 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
       visiblePublishedSnapshotId: input.safetyHold ? null : input.currentPublishedSnapshotId,
       pendingRevisionId: input.newRevisionId,
       pendingRevisionPrivate: true,
+      approvedUnpublishedRevisionId: null,
+      approvedUnpublishedRevisionPrivate: false,
     };
   }
 
