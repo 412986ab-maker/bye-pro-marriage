@@ -536,3 +536,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Added a bounded report-intake decision helper with the approved category set, server-resolved resource authorization, moderation coverage/rate-control gates, narrative bounds, no attachment acceptance, and explicit proof that a report never imposes an automated sanction. AI classification/priority is advisory only.
 - Added revision-based profile publication policy for D-062: owner submissions remain private while the last approved snapshot stays visible; only an assigned, stepped-up, audited reviewer can approve/reject the exact pending revision; a safety hold hides the published snapshot immediately.
 - Added Deno tests and registered both policy suites in CI. These helpers do not create report/publication tables, queues or endpoints, and do not activate moderation operations or discovery.
+
+
+## CI verification — profile, registration, report and publication policies — 2026-12-06
+
+- GitHub Actions run [47622616841](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47622616841) completed successfully on commit `e1a78a6b2b2eb23a62e319368e9ae84646ba608d` across all five jobs: repository, API/Deno, web build, Android/Flutter and database tests.
+- API/Deno validated the report intake and profile publication snapshot policy tests alongside account, request, block, photo, moderator, deletion and notification policy tests.
+- Android ran Flutter analyze and tests including the 22-country nationality catalogue asset; web type-check and build passed.
+- Database job started the local Supabase stack, replayed all existing migrations from a clean database, passed pgTAP identity/RLS tests and the authenticated API integration test, then stopped the stack successfully.
+- No migration, hosted schema change, PR, merge, production deployment or APK packaging was performed.

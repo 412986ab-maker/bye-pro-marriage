@@ -133,7 +133,7 @@ profile_status="$(
     -H "Authorization: Bearer $access_token"
 )"
 test "$profile_status" = "200"
-jq -e '.data.profile.profile_status == "draft" and (has("country_code") | not) and (has("city_name") | not) and (has("visibility") | not)' "$body_file" >/dev/null
+jq -e '.data.profile.profile_status == "draft" and (.data.profile | has("country_code") | not) and (.data.profile | has("city_name") | not) and (.data.profile | has("visibility") | not)' "$body_file" >/dev/null
 
 update_status="$(
   curl --silent --show-error \
@@ -144,7 +144,7 @@ update_status="$(
     --data '{"display_name":"Member Test"}'
 )"
 test "$update_status" = "200"
-jq -e '.data.profile.display_name == "Member Test" and .data.profile.profile_status == "draft" and (has("country_code") | not) and (has("city_name") | not) and (has("visibility") | not)' "$body_file" >/dev/null
+jq -e '.data.profile.display_name == "Member Test" and .data.profile.profile_status == "draft" and (.data.profile | has("country_code") | not) and (.data.profile | has("city_name") | not) and (.data.profile | has("visibility") | not)' "$body_file" >/dev/null
 
 invalid_profile_status="$(
   curl --silent --show-error \
