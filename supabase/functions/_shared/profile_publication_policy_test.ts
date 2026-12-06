@@ -27,6 +27,18 @@ Deno.test("submitting a new revision keeps the last published snapshot visible a
     throw new Error("The published snapshot must stay visible while the new revision remains private");
   }
 });
+Deno.test("submitting a profile revision fails closed when audit is unavailable", () => {
+  for (const auditAvailable of [false, null, undefined] as const) {
+    const result = evaluateProfilePublication({
+      ...base,
+      auditAvailable,
+    } as never);
+    if (result.allowed || result.reason !== "AUDIT_UNAVAILABLE") {
+      throw new Error("Profile revision submission must fail closed without audit.");
+    }
+  }
+});
+
 Deno.test("an unpublished profile remains hidden while its first revision is reviewed", () => {
   const result = evaluateProfilePublication({ ...base, currentlyVisiblePublishedSnapshotId: null });
   if (!result.allowed || result.visiblePublishedSnapshotId !== null || !result.pendingRevisionPrivate) {

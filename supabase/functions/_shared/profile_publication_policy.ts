@@ -119,6 +119,7 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
     if (input.actorRole !== "owner" || input.actorId !== input.ownerAccountId) {
       return { allowed: false, reason: "OWNER_AUTHORIZATION_REQUIRED" };
     }
+    if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
     if (input.pendingRevisionId !== null) return { allowed: false, reason: "PENDING_REVISION_EXISTS" };
     if (input.approvedUnpublishedRevisionId !== null) {
       return { allowed: false, reason: "REVISION_AWAITING_PUBLICATION" };
