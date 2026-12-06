@@ -562,3 +562,9 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Request creation now requires a non-negative safe-integer `pairCooldownMs` supplied by the central server policy. Missing/invalid configuration fails closed; an explicit zero value is allowed only when configured by the server.
 - Added tests for custom durations, exact expiry boundary, explicit zero and missing/invalid configuration.
 - Hardened photo grant checks so both `null` and `undefined` block state deny access rather than being treated as unblocked.
+
+
+## Policy consistency review — 2026-12-06
+
+- Removed the incorrect fixed 30-day request-pair cooldown. The 30-day request expiry remains fixed as approved; the post-decline/expiry cooldown is now a server-owned duration parameter and has no guessed default. Missing, malformed or negative configuration fails closed, while an explicit configured zero is supported.
+- Hardened photo grant read/create paths so an unknown or missing block-state value cannot be interpreted as an unblocked pair.

@@ -38,11 +38,11 @@ export type RequestCreationDecision =
 
 /** Approved product policy: no numeric request cap; each request expires after 30 days. */
 export const MARRIAGE_REQUEST_TTL_DAYS = 30;
-
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Pure policy decision. Callers must supply server-derived identities, eligibility,
- * block state, cooldown state and the current pair's request records.
+ * block state, central server-owned cooldown duration and the current pair's request records.
  * This helper never reads client-supplied actor IDs or performs persistence.
  */
 export function evaluateRequestCreation(
