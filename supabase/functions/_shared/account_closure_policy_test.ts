@@ -36,6 +36,7 @@ Deno.test("closure requires owner identity, verified auth and step-up", () => {
     [{ stepUpVerified: false }, "STEP_UP_REQUIRED"],
     [{ actorAccountId: "member-b" }, "NOT_ACCOUNT_OWNER"],
     [{ accountStatus: null }, "ACCOUNT_STATE_UNAVAILABLE"],
+    [{ accountStatus: "closed" }, "CLOSED_ACCOUNT_REQUEST_MISSING"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateAccountClosureRequest({ ...base, ...override });
@@ -47,7 +48,7 @@ Deno.test("repeated closure requests preserve the original timestamp", () => {
   const first = evaluateAccountClosureRequest(base);
   if (!first.allowed) throw new Error("Initial closure request denied");
   const second = evaluateAccountClosureRequest({
-    ...base,
+    ...base, accountStatus: "closed",
     existingClosureRequestedAt: first.requestedAt,
     now: new Date("2026-12-07T09:00:00.000Z"),
   });
@@ -59,12 +60,8 @@ Deno.test("repeated closure requests preserve the original timestamp", () => {
 Deno.test("deletion stages require trusted worker, confirmed closure and available legal-hold state", () => {
   const valid = {
     stage: "delete_active_profile_content" as const,
-    accountClosureConfirmed: true,
-    workerAuthorized: true,
-    policyAvailable: true,
-    dependenciesComplete: true,
-    activeLegalHold: false,
-    legalHoldCoversStage: false,
+    accountClosureConfirmed: true, workerAuthorized: true, policyAvailable: true,
+    dependenciesComplete: true, activeLegalHold: false, legalHoldCoversStage: false,
   };
   const allowed = evaluateAccountDeletionStage(valid);
   if (!allowed.allowed || !allowed.idempotent || !allowed.authDeletionLast) {
@@ -86,12 +83,8 @@ Deno.test("deletion stages require trusted worker, confirmed closure and availab
 Deno.test("Auth user deletion is the last stage after every dependency completes", () => {
   const incomplete = evaluateAccountDeletionStage({
     stage: "delete_auth_user",
-    accountClosureConfirmed: true,
-    workerAuthorized: true,
-    policyAvailable: true,
-    dependenciesComplete: false,
-    activeLegalHold: false,
-    legalHoldCoversStage: false,
+    accountClosureConfirmed: true, workerAuthorized: true, policyAvailable: true,
+    dependenciesComplete: false, activeLegalHold: false, legalHoldCoversStage: false,
   });
   if (incomplete.allowed || incomplete.reason !== "DEPENDENCIES_INCOMPLETE") {
     throw new Error("Auth user must not be deleted before dependent data is handled");

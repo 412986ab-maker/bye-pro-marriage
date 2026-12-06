@@ -14,7 +14,6 @@ export type ConversationDeletionDecision =
   | { allowed: true; changed: boolean; hideImmediately: true; deleteDueAt: string }
   | { allowed: false; reason: "POLICY_UNAVAILABLE" | "AUTH_NOT_VERIFIED" | "NOT_A_PARTICIPANT" | "INVALID_CONVERSATION" | "REQUEST_TIMESTAMP_INVALID" };
 
-/** Authenticated participant deletion request; hides the thread immediately, with a 24-hour active-content deadline. */
 export function evaluateConversationDeletionRequest(
   input: ConversationDeletionInput,
   now: Date,
@@ -61,6 +60,7 @@ export type ConversationPurgeInput = Readonly<{
   dataClass: ConversationContentClass;
   deletionRequestedAt: string;
   now: Date;
+  holdStateAvailable: boolean;
   hold: Readonly<{
     active: boolean;
     authorized: boolean;
@@ -73,12 +73,16 @@ export type ConversationPurgeDecision =
   | { purge: true; dueAt: string }
   | { purge: false; reason:
       | "SEPARATE_RETENTION_POLICY" | "DELETION_TIMESTAMP_INVALID"
-      | "DELETE_DEADLINE_NOT_REACHED" | "SCOPED_LEGAL_OR_SAFETY_HOLD" };
+      | "DELETE_DEADLINE_NOT_REACHED" | "SCOPED_LEGAL_OR_SAFETY_HOLD"
+      | "HOLD_STATE_UNAVAILABLE" };
 
-/** Only active conversation content is in the 24-hour purge class; backups and evidence follow separate schedules. */
+/** Active content is purged only after 24 hours and only after hold lookup succeeds. */
 export function evaluateConversationContentPurge(input: ConversationPurgeInput): ConversationPurgeDecision {
   if (["safety_evidence", "audit_records", "backups"].includes(input.dataClass)) {
     return { purge: false, reason: "SEPARATE_RETENTION_POLICY" };
+  }
+  if (input.holdStateAvailable !== true) {
+    return { purge: false, reason: "HOLD_STATE_UNAVAILABLE" };
   }
   const requestedAt = Date.parse(input.deletionRequestedAt);
   if (!Number.isFinite(requestedAt) || requestedAt > input.now.getTime()) {
@@ -89,8 +93,9 @@ export function evaluateConversationContentPurge(input: ConversationPurgeInput):
   if (input.now.getTime() < dueAtMs) return { purge: false, reason: "DELETE_DEADLINE_NOT_REACHED" };
 
   const hold = input.hold;
+  if (hold === null) return { purge: true, dueAt };
   if (
-    hold?.active === true &&
+    hold.active === true &&
     hold.authorized === true &&
     hold.conversationId === input.conversationId &&
     hold.dataClasses.includes(input.dataClass)

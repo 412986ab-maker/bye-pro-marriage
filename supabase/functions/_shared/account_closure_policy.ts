@@ -21,7 +21,8 @@ export type AccountClosureDecision =
     }> }
   | { allowed: false; reason:
       | "AUTH_NOT_VERIFIED" | "STEP_UP_REQUIRED" | "INVALID_ACCOUNT"
-      | "NOT_ACCOUNT_OWNER" | "ACCOUNT_STATE_UNAVAILABLE" | "INVALID_EXISTING_REQUEST_TIME" };
+      | "NOT_ACCOUNT_OWNER" | "ACCOUNT_STATE_UNAVAILABLE" | "INVALID_EXISTING_REQUEST_TIME"
+      | "CLOSED_ACCOUNT_REQUEST_MISSING" };
 
 /** Immediate closure effects are separate from delayed data deletion. */
 export function evaluateAccountClosureRequest(input: AccountClosureInput): AccountClosureDecision {
@@ -31,6 +32,9 @@ export function evaluateAccountClosureRequest(input: AccountClosureInput): Accou
   if (input.actorAccountId !== input.targetAccountId) return { allowed: false, reason: "NOT_ACCOUNT_OWNER" };
   if (!input.accountStatus || !["active", "restricted", "suspended", "closed"].includes(input.accountStatus)) {
     return { allowed: false, reason: "ACCOUNT_STATE_UNAVAILABLE" };
+  }
+  if (input.accountStatus === "closed" && input.existingClosureRequestedAt === null) {
+    return { allowed: false, reason: "CLOSED_ACCOUNT_REQUEST_MISSING" };
   }
 
   let requestedAt = input.now.getTime();

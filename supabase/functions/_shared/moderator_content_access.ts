@@ -6,6 +6,13 @@ export type ModeratorPurpose =
   | "harassment_threat_case"
   | "legal_request_review";
 
+const ALLOWED_PURPOSES = new Set<ModeratorPurpose>([
+  "urgent_safety_review",
+  "identity_fraud_case",
+  "harassment_threat_case",
+  "legal_request_review",
+]);
+
 export type ModeratorAccessInput = Readonly<{
   actorId: string | null;
   caseId: string | null;
@@ -28,8 +35,10 @@ export type ModeratorAccessDecision =
   | { allowed: false; reason:
       | "AUTH_NOT_VERIFIED" | "MODERATOR_NOT_AUTHORIZED" | "CASE_NOT_ASSIGNED"
       | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE" | "INVALID_CASE_SCOPE"
-      | "PURPOSE_REQUIRED" | "TWO_APPROVERS_REQUIRED" | "SESSION_TIMESTAMP_INVALID"
-      | "SESSION_EXPIRED" | "SESSION_TOO_LONG" | "SESSION_NOT_STARTED" };
+      | "ACTOR_ID_REQUIRED" | "PURPOSE_REQUIRED" | "INVALID_PURPOSE"
+      | "TWO_APPROVERS_REQUIRED" | "ACTOR_CANNOT_APPROVE_SELF"
+      | "SESSION_TIMESTAMP_INVALID" | "SESSION_EXPIRED" | "SESSION_TOO_LONG"
+      | "SESSION_NOT_STARTED" };
 
 /** Exact-resource, dual-approved, step-up authenticated moderator access. */
 export function evaluateModeratorContentAccess(input: ModeratorAccessInput): ModeratorAccessDecision {
@@ -38,13 +47,26 @@ export function evaluateModeratorContentAccess(input: ModeratorAccessInput): Mod
   if (input.actorAssignedToCase !== true) return { allowed: false, reason: "CASE_NOT_ASSIGNED" };
   if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
   if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
-  if (!input.caseId || !input.resourceId || !input.caseResourceIds.includes(input.resourceId)) {
+  if (typeof input.actorId !== "string" || input.actorId.trim().length === 0) {
+    return { allowed: false, reason: "ACTOR_ID_REQUIRED" };
+  }
+  if (!input.caseId || !input.resourceId || !Array.isArray(input.caseResourceIds) ||
+      !input.caseResourceIds.includes(input.resourceId)) {
     return { allowed: false, reason: "INVALID_CASE_SCOPE" };
   }
-  if (!input.purpose) return { allowed: false, reason: "PURPOSE_REQUIRED" };
-  const approvers = [...new Set(input.approverIds.filter(Boolean))];
-  if (approvers.length < 2 || approvers.includes("") || approvers.length !== input.approverIds.length) {
+  if (input.purpose === null) return { allowed: false, reason: "PURPOSE_REQUIRED" };
+  if (!ALLOWED_PURPOSES.has(input.purpose as ModeratorPurpose)) {
+    return { allowed: false, reason: "INVALID_PURPOSE" };
+  }
+  if (!Array.isArray(input.approverIds)) {
     return { allowed: false, reason: "TWO_APPROVERS_REQUIRED" };
+  }
+  const approvers = input.approverIds.map((id) => typeof id === "string" ? id.trim() : "");
+  if (approvers.some((id) => !id) || new Set(approvers).size < 2) {
+    return { allowed: false, reason: "TWO_APPROVERS_REQUIRED" };
+  }
+  if (approvers.includes(input.actorId)) {
+    return { allowed: false, reason: "ACTOR_CANNOT_APPROVE_SELF" };
   }
 
   const grantedAt = Date.parse(input.sessionGrantedAt);

@@ -6,11 +6,8 @@ import {
 
 const now = new Date("2026-12-06T09:00:00.000Z");
 const base = {
-  actorId: "member-a",
-  participantAccountIds: ["member-a", "member-b"],
-  conversationId: "conversation-1",
-  authUserVerified: true,
-  policyAvailable: true,
+  actorId: "member-a", participantAccountIds: ["member-a", "member-b"],
+  conversationId: "conversation-1", authUserVerified: true, policyAvailable: true,
   deletionRequestedAt: null,
 };
 
@@ -26,48 +23,50 @@ Deno.test("only an authenticated participant may request deletion; repeats prese
   if (outsider.allowed || outsider.reason !== "NOT_A_PARTICIPANT") throw new Error("Outsider deletion was accepted");
   const anonymous = evaluateConversationDeletionRequest({ ...base, authUserVerified: false }, now);
   if (anonymous.allowed || anonymous.reason !== "AUTH_NOT_VERIFIED") throw new Error("Anonymous deletion was accepted");
-  const repeated = evaluateConversationDeletionRequest({
-    ...base, deletionRequestedAt: "2026-12-05T09:00:00.000Z",
-  }, now);
+  const repeated = evaluateConversationDeletionRequest({ ...base, deletionRequestedAt: "2026-12-05T09:00:00.000Z" }, now);
   if (!repeated.allowed || repeated.changed || repeated.deleteDueAt !== "2026-12-06T09:00:00.000Z") {
     throw new Error("Repeated request should not reset the original 24-hour deadline");
   }
 });
 
+const purgeBase = {
+  conversationId: "conversation-1", deletionRequestedAt: "2026-12-06T09:00:00.000Z",
+  now: new Date("2026-12-07T10:00:00.000Z"), holdStateAvailable: true,
+};
+
 Deno.test("message, attachment and derivative purge runs only after the 24-hour deadline", () => {
   const before = evaluateConversationContentPurge({
-    conversationId: "conversation-1", dataClass: "messages",
-    deletionRequestedAt: "2026-12-06T09:00:00.000Z",
+    ...purgeBase, dataClass: "messages",
     now: new Date("2026-12-07T08:59:59.000Z"), hold: null,
   });
   if (before.purge || before.reason !== "DELETE_DEADLINE_NOT_REACHED") throw new Error("Content was purged too early");
   for (const dataClass of ["messages", "attachments", "derived_media"] as const) {
-    const due = evaluateConversationContentPurge({
-      conversationId: "conversation-1", dataClass,
-      deletionRequestedAt: "2026-12-06T09:00:00.000Z",
-      now: new Date("2026-12-07T09:00:00.000Z"), hold: null,
-    });
+    const due = evaluateConversationContentPurge({ ...purgeBase, dataClass, hold: null });
     if (!due.purge) throw new Error(`Due ${dataClass} content was not purgeable`);
   }
 });
 
+Deno.test("unknown hold state fails closed without allowing active-content purge", () => {
+  const result = evaluateConversationContentPurge({
+    ...purgeBase, dataClass: "messages", holdStateAvailable: false, hold: null,
+  });
+  if (result.purge || result.reason !== "HOLD_STATE_UNAVAILABLE") {
+    throw new Error("Missing legal/safety hold state must prevent purge");
+  }
+});
+
 Deno.test("only an authorized hold for the exact conversation and data class can preserve active content", () => {
-  const baseInput = {
-    conversationId: "conversation-1", dataClass: "messages" as const,
-    deletionRequestedAt: "2026-12-06T09:00:00.000Z",
-    now: new Date("2026-12-07T10:00:00.000Z"),
-  };
   const cases = [
     { active: true, authorized: false, conversationId: "conversation-1", dataClasses: ["messages"] as const },
     { active: true, authorized: true, conversationId: "conversation-2", dataClasses: ["messages"] as const },
     { active: true, authorized: true, conversationId: "conversation-1", dataClasses: ["attachments"] as const },
   ];
   for (const hold of cases) {
-    const result = evaluateConversationContentPurge({ ...baseInput, hold });
+    const result = evaluateConversationContentPurge({ ...purgeBase, dataClass: "messages", hold });
     if (!result.purge) throw new Error("An unapproved or broad hold incorrectly prevented deletion");
   }
   const exactHold = evaluateConversationContentPurge({
-    ...baseInput,
+    ...purgeBase, dataClass: "messages",
     hold: { active: true, authorized: true, conversationId: "conversation-1", dataClasses: ["messages"] },
   });
   if (exactHold.purge || exactHold.reason !== "SCOPED_LEGAL_OR_SAFETY_HOLD") {
@@ -78,9 +77,7 @@ Deno.test("only an authorized hold for the exact conversation and data class can
 Deno.test("safety evidence, audit records and backups follow their separate retention schedules", () => {
   for (const dataClass of ["safety_evidence", "audit_records", "backups"] as const) {
     const result = evaluateConversationContentPurge({
-      conversationId: "conversation-1", dataClass,
-      deletionRequestedAt: "2026-12-06T09:00:00.000Z",
-      now: new Date("2026-12-10T09:00:00.000Z"), hold: null,
+      ...purgeBase, dataClass, hold: null,
     });
     if (result.purge || result.reason !== "SEPARATE_RETENTION_POLICY") {
       throw new Error(`${dataClass} must not be deleted under the general 24-hour conversation rule`);

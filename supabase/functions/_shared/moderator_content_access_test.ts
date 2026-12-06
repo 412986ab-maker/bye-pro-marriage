@@ -12,7 +12,7 @@ const base = {
   now,
 };
 
-Deno.test("exceptional content access requires case assignment, exact resource, dual approval, step-up and audit", () => {
+Deno.test("exceptional content access requires exact scope, independent approvers, step-up and audit", () => {
   const result = evaluateModeratorContentAccess(base);
   if (!result.allowed || !result.auditRequired || !result.expiresAt) throw new Error("Valid exceptional access should be allowed");
 });
@@ -26,8 +26,11 @@ Deno.test("unauthorized, unassigned, no-step-up or unaudited access is denied", 
     [{ auditAvailable: false }, "AUDIT_UNAVAILABLE"],
     [{ caseResourceIds: ["message-5"] }, "INVALID_CASE_SCOPE"],
     [{ purpose: null }, "PURPOSE_REQUIRED"],
+    [{ purpose: "general_browsing" as never }, "INVALID_PURPOSE"],
+    [{ actorId: null }, "ACTOR_ID_REQUIRED"],
     [{ approverIds: ["approver-a"] }, "TWO_APPROVERS_REQUIRED"],
     [{ approverIds: ["approver-a", "approver-a"] }, "TWO_APPROVERS_REQUIRED"],
+    [{ approverIds: ["moderator-a", "approver-b"] }, "ACTOR_CANNOT_APPROVE_SELF"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateModeratorContentAccess({ ...base, ...override });
@@ -53,13 +56,9 @@ Deno.test("moderator access cannot outlive 30 minutes", () => {
 });
 
 Deno.test("missing and malformed case/session state fails closed", () => {
-  const invalid = evaluateModeratorContentAccess({
-    ...base, sessionGrantedAt: "not-a-date",
-  });
+  const invalid = evaluateModeratorContentAccess({ ...base, sessionGrantedAt: "not-a-date" });
   if (invalid.allowed || invalid.reason !== "SESSION_TIMESTAMP_INVALID") throw new Error("Invalid session time accepted");
-  const wrongResource = evaluateModeratorContentAccess({
-    ...base, resourceId: "another-message",
-  });
+  const wrongResource = evaluateModeratorContentAccess({ ...base, resourceId: "another-message" });
   if (wrongResource.allowed || wrongResource.reason !== "INVALID_CASE_SCOPE") throw new Error("Out-of-case resource accepted");
   if (MAX_MODERATOR_CONTENT_SESSION_MINUTES !== 30) throw new Error("Approved 30-minute limit changed");
 });
