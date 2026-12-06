@@ -6,13 +6,15 @@ MIGRATION_SCOPE="supabase/migrations/20261206152640_restrict_profile_client_upda
 ROLLBACK_SCOPE="supabase/rollback/20261206152640_restrict_profile_client_update_scope.down.sql"
 MIGRATION_PRIVATE="supabase/migrations/20261206153503_account_capability_helpers_private_schema.sql"
 ROLLBACK_PRIVATE="supabase/rollback/20261206153503_account_capability_helpers_private_schema.down.sql"
+MIGRATION_BLOCKS="supabase/migrations/20261206154000_member_blocks.sql"
+ROLLBACK_BLOCKS="supabase/rollback/20261206154000_member_blocks.down.sql"
 
-for file in "$MIGRATION_SCOPE" "$ROLLBACK_SCOPE" "$MIGRATION_PRIVATE" "$ROLLBACK_PRIVATE"; do
+for file in "$MIGRATION_SCOPE" "$ROLLBACK_SCOPE" "$MIGRATION_PRIVATE" "$ROLLBACK_PRIVATE" "$MIGRATION_BLOCKS" "$ROLLBACK_BLOCKS"; do
   test -s "$file"
 done
 command -v psql >/dev/null
 
-assert_current_state() {
+assert_profile_private_state() {
   psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
 do $$
 begin
@@ -75,12 +77,54 @@ $$;
 SQL
 }
 
+assert_current_state() {
+  assert_profile_private_state
+  psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+begin
+  if to_regclass('public.member_blocks') is null then
+    raise exception 'member_blocks table is missing';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.member_blocks'::regclass) then
+    raise exception 'member_blocks RLS is not enabled';
+  end if;
+  if (
+    select count(*) from pg_policies
+     where schemaname='public' and tablename='member_blocks'
+  ) <> 3 then
+    raise exception 'member_blocks must have exactly three owner-scoped policies';
+  end if;
+  if has_table_privilege('authenticated','public.member_blocks','UPDATE')
+     or has_table_privilege('anon','public.member_blocks','SELECT') then
+    raise exception 'member_blocks grants are too broad';
+  end if;
+end
+$$;
+SQL
+}
+
+assert_private_scope_state() {
+  assert_profile_private_state
+  psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+begin
+  if to_regclass('public.member_blocks') is not null then
+    raise exception 'member_blocks should be absent after its rollback';
+  end if;
+end
+$$;
+SQL
+}
+
 assert_scope_migration_state() {
   psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
 do $$
 begin
   if to_regnamespace('app_private') is not null then
     raise exception 'private helper schema should not exist before private-schema migration';
+  end if;
+  if to_regclass('public.member_blocks') is not null then
+    raise exception 'member_blocks should be absent before account helper migration';
   end if;
   if to_regprocedure('public.current_account_is_not_closed()') is null
      or to_regprocedure('public.current_account_is_active()') is null then
@@ -114,8 +158,9 @@ begin
   end if;
   if to_regprocedure('public.current_account_is_not_closed()') is not null
      or to_regprocedure('public.current_account_is_active()') is not null
-     or to_regnamespace('app_private') is not null then
-    raise exception 'rollback left account capability helpers or schema behind';
+     or to_regnamespace('app_private') is not null
+     or to_regclass('public.member_blocks') is not null then
+    raise exception 'rollback left account helpers or member block table behind';
   end if;
   if not exists (
     select 1 from pg_policies where schemaname='public' and tablename='user_profiles'
@@ -137,18 +182,27 @@ $$;
 SQL
 }
 
-# Verify the latest state, roll back/reapply migration 10, then 9, then restore both.
+# Verify the latest state, roll back/reapply block storage, then account helpers,
+# then the profile write-scope migration, and restore the complete chain.
 assert_current_state
+
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_BLOCKS"
+assert_private_scope_state
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCKS"
+assert_current_state
+
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_PRIVATE"
 assert_scope_migration_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_PRIVATE"
-assert_current_state
+assert_private_scope_state
 
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_SCOPE"
 assert_base_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_SCOPE"
 assert_scope_migration_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_PRIVATE"
+assert_private_scope_state
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_BLOCKS"
 assert_current_state
 
-echo "Profile write-scope and private helper migrations rollback/reapply rehearsal passed."
+echo "Profile scope, private helper and member block migrations rollback/reapply rehearsal passed."
