@@ -284,7 +284,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       action,
       authUserVerified: Boolean(authData.user.email_confirmed_at),
       actorAccountStatus: account.row.account_status,
-      pairIsBlocked: Boolean(existing.row),
+      actorHasOutgoingBlock: Boolean(existing.row),
       existingBlock: existing.row
         ? { blockerId: existing.row.blocker_account_id, blockedId: existing.row.blocked_account_id }
         : null,
