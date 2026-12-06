@@ -18,7 +18,7 @@ This is a reconciliation record, not a schema freeze approval, implementation in
 
 ## 2. Verified migration inventory on this branch
 
-The inspected branch contains eight SQL migration files:
+The original baseline inspected on 2026-12-05 contained eight SQL migration files. The current implementation branch adds one narrowly scoped, reversible profile-write-boundary migration candidate dated 2026-12-06:
 
 | Migration | Verified responsibility | Resulting physical surface |
 |---|---|---|
@@ -30,8 +30,9 @@ The inspected branch contains eight SQL migration files:
 | `20261205180303_platform_owner_foundation.sql` | Private owner registry and separate owner public-page metadata | `platform_owner_registry`, `platform_owner_public_profile` |
 | `20261205180305_numeric_membership_codes_and_owner_code.sql` | Numeric ordinary member codes and reserved `MRG-PRO-0000` exception | Replaced membership-code constraint and generator |
 | `20261205180718_private_profile_photo_storage.sql` | Private profile-photo bucket and owner-only object policies | Storage bucket `profile-photos`; not a relational photo metadata table |
+| `20261206121000_restrict_profile_client_update_scope.sql` | Revoke legacy direct UPDATE grants and require active account state in the owner profile UPDATE policy | `user_profiles` column grants and RLS update policy; no new table or column |
 
-The repository quality workflow explicitly asserts the private-photo Storage migration file (`20261205180718_private_profile_photo_storage.sql`) in its required-foundation-file checks. This confirms file presence only; migration behavior and Storage authorization remain covered by database tests and source review.
+The repository quality workflow explicitly asserts the private-photo Storage migration file (`20261205180718_private_profile_photo_storage.sql`) and the profile write-scope migration candidate in its required-foundation-file checks. This confirms file presence only; migration behavior and Storage authorization remain covered by database tests and source review.
 
 ## 3. Physical schema facts extracted from migrations
 
