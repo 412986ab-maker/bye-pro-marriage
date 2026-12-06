@@ -14,6 +14,7 @@ const base = {
   safetyHold: false,
   currentPublishedSnapshotId: "published-v1",
   pendingRevisionId: null,
+  approvedUnpublishedRevisionId: null,
   newRevisionId: "revision-v2",
   reviewedRevisionId: null,
 };
@@ -39,8 +40,12 @@ Deno.test("only the assigned stepped-up reviewer can approve the exact pending r
     reviewedRevisionId: "revision-v2",
   };
   const result = evaluateProfilePublication(approval);
-  if (!result.allowed || result.visiblePublishedSnapshotId !== "revision-v2" || result.pendingRevisionId !== null) {
-    throw new Error("Approved revision did not become the current published snapshot");
+  if (!result.allowed ||
+      result.visiblePublishedSnapshotId !== "published-v1" ||
+      result.pendingRevisionId !== null ||
+      result.approvedUnpublishedRevisionId !== "revision-v2" ||
+      !result.approvedUnpublishedRevisionPrivate) {
+    throw new Error("Approval must create an approved-but-unpublished revision and preserve the prior publication");
   }
   const cases = [
     [{ actorRole: "owner" }, "REVIEWER_NOT_AUTHORIZED"],
@@ -55,6 +60,75 @@ Deno.test("only the assigned stepped-up reviewer can approve the exact pending r
     if (denied.allowed || denied.reason !== expected) throw new Error(`Expected ${expected}: ${JSON.stringify(denied)}`);
   }
 });
+Deno.test("review approval does not publish; only the owner can explicitly publish the approved revision", () => {
+  const approved = evaluateProfilePublication({
+    ...base,
+    action: "approve_revision",
+    actorId: "reviewer-a",
+    actorRole: "assigned_reviewer",
+    actorAssignedToReview: true,
+    stepUpVerified: true,
+    pendingRevisionId: "revision-v2",
+    reviewedRevisionId: "revision-v2",
+    newRevisionId: null,
+  });
+  if (!approved.allowed ||
+      approved.visiblePublishedSnapshotId !== "published-v1" ||
+      approved.approvedUnpublishedRevisionId !== "revision-v2" ||
+      !approved.approvedUnpublishedRevisionPrivate) {
+    throw new Error("Reviewer approval must not publish the pending revision");
+  }
+
+  const publishInput = {
+    ...base,
+    action: "publish_revision" as const,
+    actorId: "member-a",
+    actorRole: "owner" as const,
+    actorAssignedToReview: false,
+    stepUpVerified: true,
+    auditAvailable: true,
+    pendingRevisionId: null,
+    approvedUnpublishedRevisionId: "revision-v2",
+    reviewedRevisionId: "revision-v2",
+    newRevisionId: null,
+  };
+  const published = evaluateProfilePublication(publishInput);
+  if (!published.allowed ||
+      published.visiblePublishedSnapshotId !== "revision-v2" ||
+      published.approvedUnpublishedRevisionId !== null ||
+      published.pendingRevisionId !== null) {
+    throw new Error("Owner publication should expose only the exact approved revision");
+  }
+
+  const cases = [
+    [{ actorRole: "assigned_reviewer" }, "OWNER_AUTHORIZATION_REQUIRED"],
+    [{ actorId: "member-b" }, "OWNER_AUTHORIZATION_REQUIRED"],
+    [{ stepUpVerified: false }, "STEP_UP_REQUIRED"],
+    [{ auditAvailable: false }, "AUDIT_UNAVAILABLE"],
+    [{ safetyHold: true }, "SAFETY_HOLD_ACTIVE"],
+    [{ approvedUnpublishedRevisionId: null }, "NO_APPROVED_UNPUBLISHED_REVISION"],
+    [{ reviewedRevisionId: "revision-v1" }, "REVIEWED_REVISION_MISMATCH"],
+    [{ pendingRevisionId: "revision-v3" }, "PENDING_REVISION_EXISTS"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const denied = evaluateProfilePublication({ ...publishInput, ...override });
+    if (denied.allowed || denied.reason !== expected) {
+      throw new Error("Expected " + expected + " when publishing: " + JSON.stringify(denied));
+    }
+  }
+});
+
+Deno.test("a second edit cannot replace an approved-but-unpublished revision", () => {
+  const result = evaluateProfilePublication({
+    ...base,
+    approvedUnpublishedRevisionId: "revision-v2",
+    newRevisionId: "revision-v3",
+  });
+  if (result.allowed || result.reason !== "REVISION_AWAITING_PUBLICATION") {
+    throw new Error("A reviewed but unpublished revision was silently replaced");
+  }
+});
+
 Deno.test("rejecting a revision keeps the last published snapshot visible", () => {
   const result = evaluateProfilePublication({
     ...base, action: "reject_revision", actorId: "reviewer-a",
@@ -98,9 +172,12 @@ Deno.test("the owner can hide the published snapshot immediately without exposin
     stepUpVerified: true,
     safetyHold: undefined,
     pendingRevisionId: "revision-v2",
+    approvedUnpublishedRevisionId: "approved-v1",
   });
   if (!result.allowed || result.visiblePublishedSnapshotId !== null ||
-      result.pendingRevisionId !== "revision-v2" || !result.pendingRevisionPrivate) {
+      result.pendingRevisionId !== "revision-v2" || !result.pendingRevisionPrivate ||
+      result.approvedUnpublishedRevisionId !== "approved-v1" ||
+      !result.approvedUnpublishedRevisionPrivate) {
     throw new Error("Owner hide must suppress the live snapshot while preserving the private pending revision");
   }
   const unauthorized = evaluateProfilePublication({

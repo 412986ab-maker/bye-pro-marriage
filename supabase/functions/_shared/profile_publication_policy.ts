@@ -2,6 +2,7 @@ export type ProfilePublicationAction =
   | "submit_revision"
   | "approve_revision"
   | "reject_revision"
+  | "publish_revision"
   | "owner_hide"
   | "safety_hide"
   | "legal_hide";
@@ -20,6 +21,8 @@ export type ProfilePublicationInput = Readonly<{
   safetyHold: boolean | null | undefined;
   currentPublishedSnapshotId: string | null;
   pendingRevisionId: string | null;
+  /** A reviewed revision that is approved but remains private until the owner publishes it. */
+  approvedUnpublishedRevisionId: string | null;
   newRevisionId: string | null;
   reviewedRevisionId: string | null;
 }>;
@@ -30,6 +33,8 @@ export type ProfilePublicationDecision =
       visiblePublishedSnapshotId: string | null;
       pendingRevisionId: string | null;
       pendingRevisionPrivate: boolean;
+      approvedUnpublishedRevisionId: string | null;
+      approvedUnpublishedRevisionPrivate: boolean;
     }
   | {
       allowed: false;
@@ -38,13 +43,14 @@ export type ProfilePublicationDecision =
         | "INVALID_PROFILE_OWNER" | "OWNER_AUTHORIZATION_REQUIRED" | "OWNER_HIDE_AUTHORIZATION_REQUIRED"
         | "REVIEWER_NOT_AUTHORIZED" | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE" | "LEGAL_AUTHORIZATION_REQUIRED"
         | "SAFETY_STATE_UNAVAILABLE" | "SAFETY_HOLD_ACTIVE" | "INVALID_REVISION"
-        | "PENDING_REVISION_EXISTS" | "NO_PENDING_REVISION" | "REVIEWED_REVISION_MISMATCH"
-        | "SAFETY_AUTHORIZATION_REQUIRED";
+        | "PENDING_REVISION_EXISTS" | "REVISION_AWAITING_PUBLICATION" | "NO_PENDING_REVISION"
+        | "NO_APPROVED_UNPUBLISHED_REVISION" | "REVISION_ALREADY_PUBLISHED"
+        | "REVIEWED_REVISION_MISMATCH" | "SAFETY_AUTHORIZATION_REQUIRED";
     };
 
 export function evaluateProfilePublication(input: ProfilePublicationInput): ProfilePublicationDecision {
   if (![
-    "submit_revision", "approve_revision", "reject_revision", "owner_hide", "safety_hide", "legal_hide",
+    "submit_revision", "approve_revision", "reject_revision", "publish_revision", "owner_hide", "safety_hide", "legal_hide",
   ].includes(input.action)) {
     return { allowed: false, reason: "INVALID_ACTION" };
   }
@@ -68,6 +74,8 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
       visiblePublishedSnapshotId: null,
       pendingRevisionId: input.pendingRevisionId,
       pendingRevisionPrivate: input.pendingRevisionId !== null,
+      approvedUnpublishedRevisionId: input.approvedUnpublishedRevisionId,
+      approvedUnpublishedRevisionPrivate: input.approvedUnpublishedRevisionId !== null,
     };
   }
 
@@ -85,6 +93,8 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
       visiblePublishedSnapshotId: null,
       pendingRevisionId: input.pendingRevisionId,
       pendingRevisionPrivate: input.pendingRevisionId !== null,
+      approvedUnpublishedRevisionId: input.approvedUnpublishedRevisionId,
+      approvedUnpublishedRevisionPrivate: input.approvedUnpublishedRevisionId !== null,
     };
   }
 
@@ -97,6 +107,9 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
       return { allowed: false, reason: "OWNER_AUTHORIZATION_REQUIRED" };
     }
     if (input.pendingRevisionId !== null) return { allowed: false, reason: "PENDING_REVISION_EXISTS" };
+    if (input.approvedUnpublishedRevisionId !== null) {
+      return { allowed: false, reason: "REVISION_AWAITING_PUBLICATION" };
+    }
     if (!input.newRevisionId || !input.newRevisionId.trim()) return { allowed: false, reason: "INVALID_REVISION" };
     return {
       allowed: true,
@@ -118,6 +131,36 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
       visiblePublishedSnapshotId: null,
       pendingRevisionId: input.pendingRevisionId,
       pendingRevisionPrivate: input.pendingRevisionId !== null,
+      approvedUnpublishedRevisionId: input.approvedUnpublishedRevisionId,
+      approvedUnpublishedRevisionPrivate: input.approvedUnpublishedRevisionId !== null,
+    };
+  }
+
+  if (input.action === "publish_revision") {
+    if (input.actorRole !== "owner" || input.actorId !== input.ownerAccountId) {
+      return { allowed: false, reason: "OWNER_AUTHORIZATION_REQUIRED" };
+    }
+    if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
+    if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
+    if (input.safetyHold === true) return { allowed: false, reason: "SAFETY_HOLD_ACTIVE" };
+    if (input.pendingRevisionId !== null) return { allowed: false, reason: "PENDING_REVISION_EXISTS" };
+    const approvedRevisionId = input.approvedUnpublishedRevisionId;
+    if (typeof approvedRevisionId !== "string" || !approvedRevisionId.trim()) {
+      return { allowed: false, reason: "NO_APPROVED_UNPUBLISHED_REVISION" };
+    }
+    if (input.reviewedRevisionId !== approvedRevisionId) {
+      return { allowed: false, reason: "REVIEWED_REVISION_MISMATCH" };
+    }
+    if (input.currentPublishedSnapshotId === approvedRevisionId) {
+      return { allowed: false, reason: "REVISION_ALREADY_PUBLISHED" };
+    }
+    return {
+      allowed: true,
+      visiblePublishedSnapshotId: approvedRevisionId,
+      pendingRevisionId: null,
+      pendingRevisionPrivate: false,
+      approvedUnpublishedRevisionId: null,
+      approvedUnpublishedRevisionPrivate: false,
     };
   }
 
@@ -129,16 +172,23 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
   if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
   if (input.safetyHold === true) return { allowed: false, reason: "SAFETY_HOLD_ACTIVE" };
   if (!input.pendingRevisionId) return { allowed: false, reason: "NO_PENDING_REVISION" };
+  if (input.approvedUnpublishedRevisionId !== null) {
+    return { allowed: false, reason: "REVISION_AWAITING_PUBLICATION" };
+  }
   if (!input.reviewedRevisionId || input.reviewedRevisionId !== input.pendingRevisionId) {
     return { allowed: false, reason: "REVIEWED_REVISION_MISMATCH" };
   }
 
   if (input.action === "approve_revision") {
+    // Review approval only moves the exact revision to approved_unpublished.
+    // It must not replace the currently published projection.
     return {
       allowed: true,
-      visiblePublishedSnapshotId: input.pendingRevisionId,
+      visiblePublishedSnapshotId: input.safetyHold ? null : input.currentPublishedSnapshotId,
       pendingRevisionId: null,
       pendingRevisionPrivate: false,
+      approvedUnpublishedRevisionId: input.pendingRevisionId,
+      approvedUnpublishedRevisionPrivate: true,
     };
   }
   return {
@@ -146,5 +196,7 @@ export function evaluateProfilePublication(input: ProfilePublicationInput): Prof
     visiblePublishedSnapshotId: input.currentPublishedSnapshotId,
     pendingRevisionId: null,
     pendingRevisionPrivate: false,
+    approvedUnpublishedRevisionId: null,
+    approvedUnpublishedRevisionPrivate: false,
   };
 }
