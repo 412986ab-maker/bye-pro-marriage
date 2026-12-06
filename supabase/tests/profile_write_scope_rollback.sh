@@ -2,8 +2,8 @@
 set -euo pipefail
 
 DB_URL="${SUPABASE_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
-MIGRATION_SCOPE="supabase/migrations/20261206121000_restrict_profile_client_update_scope.sql"
-ROLLBACK_SCOPE="supabase/rollback/20261206121000_restrict_profile_client_update_scope.down.sql"
+MIGRATION_SCOPE="supabase/migrations/20261206152640_restrict_profile_client_update_scope.sql"
+ROLLBACK_SCOPE="supabase/rollback/20261206152640_restrict_profile_client_update_scope.down.sql"
 MIGRATION_PRIVATE="supabase/migrations/20261206152700_account_capability_helpers_private_schema.sql"
 ROLLBACK_PRIVATE="supabase/rollback/20261206152700_account_capability_helpers_private_schema.down.sql"
 
