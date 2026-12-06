@@ -29,6 +29,41 @@ grant select, delete on table public.member_blocks to authenticated;
 grant insert (blocker_account_id, blocked_account_id)
   on table public.member_blocks to authenticated;
 
+-- Internal pair-level check for future discovery/request/conversation RLS.
+-- It returns only a boolean for the caller's own pair; no block direction or
+-- owner identity is exposed. The app_private schema is not exposed over PostgREST.
+create or replace function app_private.member_pair_is_blocked(p_other_account_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select case
+    when (select auth.uid()) is null
+      or p_other_account_id is null
+      or p_other_account_id = (select auth.uid())
+    then true
+    else exists (
+      select 1
+        from public.member_blocks block_edge
+       where (
+         block_edge.blocker_account_id = (select auth.uid())
+         and block_edge.blocked_account_id = p_other_account_id
+       )
+       or (
+         block_edge.blocker_account_id = p_other_account_id
+         and block_edge.blocked_account_id = (select auth.uid())
+       )
+    )
+  end;
+$;
+
+revoke all on function app_private.member_pair_is_blocked(uuid) from public, anon, authenticated;
+grant execute on function app_private.member_pair_is_blocked(uuid) to authenticated;
+comment on function app_private.member_pair_is_blocked(uuid) is
+  'Private fail-closed bilateral block check; returns only whether the caller/target pair is blocked.';
+
 create policy "members can read own outgoing blocks"
   on public.member_blocks for select
   to authenticated
