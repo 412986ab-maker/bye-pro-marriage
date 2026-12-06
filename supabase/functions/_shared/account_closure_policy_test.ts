@@ -72,7 +72,9 @@ Deno.test("deletion stages require trusted worker, confirmed closure and availab
     [{ accountClosureConfirmed: false }, "CLOSURE_NOT_CONFIRMED"],
     [{ policyAvailable: false }, "POLICY_UNAVAILABLE"],
     [{ activeLegalHold: null }, "HOLD_STATE_UNAVAILABLE"],
+    [{ activeLegalHold: undefined }, "HOLD_STATE_UNAVAILABLE"],
     [{ activeLegalHold: true, legalHoldCoversStage: true }, "LEGAL_HOLD_ACTIVE"],
+    [{ activeLegalHold: true, legalHoldCoversStage: undefined }, "HOLD_SCOPE_UNAVAILABLE"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateAccountDeletionStage({ ...valid, ...override });

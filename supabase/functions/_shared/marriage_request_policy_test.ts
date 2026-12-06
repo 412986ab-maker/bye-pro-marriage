@@ -260,3 +260,31 @@ Deno.test("terminal requests cannot transition again", () => {
     throw new Error("A terminal request must remain immutable");
   }
 });
+
+
+Deno.test("request creation fails closed when block or cooldown state is missing", () => {
+  const cases = [
+    [{ blocked: null }, "BLOCK_STATE_UNAVAILABLE"],
+    [{ blocked: undefined }, "BLOCK_STATE_UNAVAILABLE"],
+    [{ cooldownActive: null }, "COOLDOWN_STATE_UNAVAILABLE"],
+    [{ cooldownActive: undefined }, "COOLDOWN_STATE_UNAVAILABLE"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const result = evaluateRequestCreation({ ...base, ...override }, now);
+    if (result.allowed || result.reason !== expected) {
+      throw new Error(`Expected ${expected}: ${JSON.stringify(result)}`);
+    }
+  }
+});
+
+Deno.test("request transitions fail closed when block state is not explicitly known", () => {
+  for (const blocked of [null, undefined] as const) {
+    const result = evaluateRequestTransition({
+      request: pendingRequest, action: "accept", actorId: "member-b",
+      trustedWorkflow: false, blocked, policyAvailable: true,
+    }, now);
+    if (result.allowed || result.reason !== "BLOCK_STATE_UNAVAILABLE") {
+      throw new Error("Missing block state must not allow a request transition");
+    }
+  }
+});

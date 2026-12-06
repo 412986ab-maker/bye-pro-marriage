@@ -14,8 +14,8 @@ export type RequestCreationInput = Readonly<{
   policyAvailable: boolean;
   senderEligible: boolean;
   recipientEligible: boolean;
-  blocked: boolean;
-  cooldownActive: boolean;
+  blocked: boolean | null | undefined;
+  cooldownActive: boolean | null | undefined;
   existingRequests: readonly ExistingPairRequest[];
 }>;
 
@@ -28,6 +28,8 @@ export type RequestCreationDecision =
         | "SELF_REQUEST"
         | "ACCOUNT_INELIGIBLE"
         | "BLOCKED"
+        | "BLOCK_STATE_UNAVAILABLE"
+        | "COOLDOWN_STATE_UNAVAILABLE"
         | "COOLDOWN_ACTIVE"
         | "PAIR_ALREADY_PENDING";
       existingDirection?: "outgoing" | "incoming";
@@ -55,8 +57,11 @@ export function evaluateRequestCreation(
   if (!input.senderEligible || !input.recipientEligible) {
     return { allowed: false, reason: "ACCOUNT_INELIGIBLE" };
   }
-  if (input.blocked) return { allowed: false, reason: "BLOCKED" };
-  if (input.cooldownActive) return { allowed: false, reason: "COOLDOWN_ACTIVE" };
+  if (input.blocked === true) return { allowed: false, reason: "BLOCKED" };
+  if (input.blocked !== false) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
+  if (input.cooldownActive === true) return { allowed: false, reason: "COOLDOWN_ACTIVE" };
+  if (input.cooldownActive !== false) return { allowed: false, reason: "COOLDOWN_STATE_UNAVAILABLE" };
+  if (!Array.isArray(input.existingRequests)) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
 
   const pending = input.existingRequests.find((request) =>
     request.state === "pending" &&
@@ -116,7 +121,7 @@ export type RequestTransitionInput = Readonly<{
   actorId: string | null;
   /** True only for a trusted server-side expiry/block workflow. */
   trustedWorkflow: boolean;
-  blocked: boolean;
+  blocked: boolean | null | undefined;
   policyAvailable: boolean;
 }>;
 
@@ -130,6 +135,7 @@ export type RequestTransitionDecision =
         | "UNAUTHORIZED_ACTOR"
         | "TRUSTED_WORKFLOW_REQUIRED"
         | "BLOCK_NOT_ACTIVE"
+        | "BLOCK_STATE_UNAVAILABLE"
         | "BLOCKED"
         | "REQUEST_EXPIRED"
         | "REQUEST_NOT_EXPIRED";
@@ -153,14 +159,17 @@ export function evaluateRequestTransition(
     if (!input.trustedWorkflow) {
       return { allowed: false, reason: "TRUSTED_WORKFLOW_REQUIRED" };
     }
-    if (!input.blocked) {
-      return { allowed: false, reason: "BLOCK_NOT_ACTIVE" };
+    if (input.blocked !== true) {
+      return { allowed: false, reason: input.blocked === false ? "BLOCK_NOT_ACTIVE" : "BLOCK_STATE_UNAVAILABLE" };
     }
     return { allowed: true, nextState: "blocked" };
   }
 
-  if (input.blocked) {
+  if (input.blocked === true) {
     return { allowed: false, reason: "BLOCKED", terminalState: "blocked" };
+  }
+  if (input.blocked !== false) {
+    return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
   }
 
   const expiry = Date.parse(input.request.expiresAt);

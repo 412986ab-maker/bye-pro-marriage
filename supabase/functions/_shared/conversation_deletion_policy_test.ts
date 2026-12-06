@@ -61,9 +61,17 @@ Deno.test("only an authorized hold for the exact conversation and data class can
     { active: true, authorized: true, conversationId: "conversation-2", dataClasses: ["messages"] as const },
     { active: true, authorized: true, conversationId: "conversation-1", dataClasses: ["attachments"] as const },
   ];
-  for (const hold of cases) {
+  for (const hold of cases.slice(0, 2)) {
     const result = evaluateConversationContentPurge({ ...purgeBase, dataClass: "messages", hold });
-    if (!result.purge) throw new Error("An unapproved or broad hold incorrectly prevented deletion");
+    if (result.purge || result.reason !== "HOLD_REVIEW_REQUIRED") {
+      throw new Error("An active unauthorized or mismatched hold must block deletion pending review");
+    }
+  }
+  const unrelatedClassHold = evaluateConversationContentPurge({
+    ...purgeBase, dataClass: "messages", hold: cases[2],
+  });
+  if (!unrelatedClassHold.purge) {
+    throw new Error("An authorized attachment-only hold must not block message deletion");
   }
   const exactHold = evaluateConversationContentPurge({
     ...purgeBase, dataClass: "messages",
@@ -82,5 +90,28 @@ Deno.test("safety evidence, audit records and backups follow their separate rete
     if (result.purge || result.reason !== "SEPARATE_RETENTION_POLICY") {
       throw new Error(`${dataClass} must not be deleted under the general 24-hour conversation rule`);
     }
+  }
+});
+
+
+Deno.test("missing or malformed active hold records prevent content deletion", () => {
+  const cases = [
+    undefined,
+    { active: true, authorized: true, conversationId: "conversation-1", dataClasses: undefined },
+    { active: undefined, authorized: true, conversationId: "conversation-1", dataClasses: ["messages"] },
+  ] as const;
+  for (const hold of cases) {
+    const result = evaluateConversationContentPurge({
+      ...purgeBase, dataClass: "messages", hold: hold as never,
+    });
+    if (result.purge || result.reason !== "HOLD_REVIEW_REQUIRED") {
+      throw new Error("Missing/malformed hold must preserve content pending review");
+    }
+  }
+  const missingLookup = evaluateConversationContentPurge({
+    ...purgeBase, dataClass: "messages", hold: undefined,
+  });
+  if (missingLookup.purge || missingLookup.reason !== "HOLD_REVIEW_REQUIRED") {
+    throw new Error("Missing hold lookup result must not authorize purge");
   }
 });

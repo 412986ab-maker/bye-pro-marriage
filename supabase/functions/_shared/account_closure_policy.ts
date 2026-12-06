@@ -77,23 +77,32 @@ export type AccountDeletionStageInput = Readonly<{
   workerAuthorized: boolean;
   policyAvailable: boolean;
   dependenciesComplete: boolean;
-  activeLegalHold: boolean | null;
-  legalHoldCoversStage: boolean;
+  activeLegalHold: boolean | null | undefined;
+  legalHoldCoversStage: boolean | null | undefined;
 }>;
 
 export type AccountDeletionStageDecision =
   | { allowed: true; idempotent: true; authDeletionLast: true }
   | { allowed: false; reason:
       | "POLICY_UNAVAILABLE" | "CLOSURE_NOT_CONFIRMED" | "WORKER_NOT_AUTHORIZED"
-      | "DEPENDENCIES_INCOMPLETE" | "HOLD_STATE_UNAVAILABLE" | "LEGAL_HOLD_ACTIVE" };
+      | "DEPENDENCIES_INCOMPLETE" | "HOLD_STATE_UNAVAILABLE" | "LEGAL_HOLD_ACTIVE" | "HOLD_SCOPE_UNAVAILABLE" };
 
 /** Deletion is a trusted, idempotent job; Auth deletion can only be the final stage. */
 export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): AccountDeletionStageDecision {
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.accountClosureConfirmed !== true) return { allowed: false, reason: "CLOSURE_NOT_CONFIRMED" };
   if (input.workerAuthorized !== true) return { allowed: false, reason: "WORKER_NOT_AUTHORIZED" };
-  if (input.activeLegalHold === null) return { allowed: false, reason: "HOLD_STATE_UNAVAILABLE" };
-  if (input.activeLegalHold && input.legalHoldCoversStage) return { allowed: false, reason: "LEGAL_HOLD_ACTIVE" };
+  if (input.activeLegalHold !== true && input.activeLegalHold !== false) {
+    return { allowed: false, reason: "HOLD_STATE_UNAVAILABLE" };
+  }
+  if (input.activeLegalHold === true) {
+    if (input.legalHoldCoversStage === true) {
+      return { allowed: false, reason: "LEGAL_HOLD_ACTIVE" };
+    }
+    if (input.legalHoldCoversStage !== false) {
+      return { allowed: false, reason: "HOLD_SCOPE_UNAVAILABLE" };
+    }
+  }
   if (input.stage === "delete_auth_user" && input.dependenciesComplete !== true) {
     return { allowed: false, reason: "DEPENDENCIES_INCOMPLETE" };
   }

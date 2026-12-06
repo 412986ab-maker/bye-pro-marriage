@@ -3,7 +3,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export type ConversationDeletionInput = Readonly<{
   actorId: string | null;
-  participantAccountIds: readonly string[];
+  participantAccountIds: readonly string[] | null | undefined;
   conversationId: string | null;
   authUserVerified: boolean;
   policyAvailable: boolean;
@@ -21,6 +21,9 @@ export function evaluateConversationDeletionRequest(
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.authUserVerified !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
   if (!input.conversationId) return { allowed: false, reason: "INVALID_CONVERSATION" };
+  if (!Array.isArray(input.participantAccountIds)) {
+    return { allowed: false, reason: "NOT_A_PARTICIPANT" };
+  }
   const participants = [...new Set(input.participantAccountIds)];
   if (participants.length !== 2 || participants.some((id) => !id) ||
       !input.actorId || !participants.includes(input.actorId)) {
@@ -60,13 +63,13 @@ export type ConversationPurgeInput = Readonly<{
   dataClass: ConversationContentClass;
   deletionRequestedAt: string;
   now: Date;
-  holdStateAvailable: boolean;
+  holdStateAvailable: boolean | null | undefined;
   hold: Readonly<{
     active: boolean;
     authorized: boolean;
     conversationId: string;
     dataClasses: readonly ConversationContentClass[];
-  }> | null;
+  }> | null | undefined;
 }>;
 
 export type ConversationPurgeDecision =
@@ -74,7 +77,7 @@ export type ConversationPurgeDecision =
   | { purge: false; reason:
       | "SEPARATE_RETENTION_POLICY" | "DELETION_TIMESTAMP_INVALID"
       | "DELETE_DEADLINE_NOT_REACHED" | "SCOPED_LEGAL_OR_SAFETY_HOLD"
-      | "HOLD_STATE_UNAVAILABLE" };
+      | "HOLD_STATE_UNAVAILABLE" | "HOLD_REVIEW_REQUIRED" };
 
 /** Active content is purged only after 24 hours and only after hold lookup succeeds. */
 export function evaluateConversationContentPurge(input: ConversationPurgeInput): ConversationPurgeDecision {
@@ -94,12 +97,22 @@ export function evaluateConversationContentPurge(input: ConversationPurgeInput):
 
   const hold = input.hold;
   if (hold === null) return { purge: true, dueAt };
+  if (hold === undefined || typeof hold.active !== "boolean") {
+    return { purge: false, reason: "HOLD_REVIEW_REQUIRED" };
+  }
+  if (hold.active === false) return { purge: true, dueAt };
+
   if (
-    hold.active === true &&
-    hold.authorized === true &&
-    hold.conversationId === input.conversationId &&
-    hold.dataClasses.includes(input.dataClass)
+    hold.authorized !== true ||
+    hold.conversationId !== input.conversationId ||
+    !Array.isArray(hold.dataClasses) ||
+    hold.dataClasses.some((value) =>
+      !["messages", "attachments", "derived_media", "safety_evidence", "audit_records", "backups"].includes(value)
+    )
   ) {
+    return { purge: false, reason: "HOLD_REVIEW_REQUIRED" };
+  }
+  if (hold.dataClasses.includes(input.dataClass)) {
     return { purge: false, reason: "SCOPED_LEGAL_OR_SAFETY_HOLD" };
   }
   return { purge: true, dueAt };
