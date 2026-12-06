@@ -222,3 +222,12 @@ The applied migration is recorded in Preview as version `20261206152640`; the re
 Supabase security advisors flagged the initial no-argument account capability helpers because they were `SECURITY DEFINER` functions in the exposed `public` schema. A follow-up migration `20261206153503_account_capability_helpers_private_schema.sql` moves them to the non-exposed `app_private` schema and changes them to `SECURITY INVOKER`. The existing authenticated owner SELECT RLS policy on `user_accounts` remains the only account row visible to the helper.
 
 The follow-up migration was applied to the dedicated Preview project and is recorded there as version `20261206153503`. Read-only verification confirmed both helpers exist only in `app_private`, both are `SECURITY INVOKER`, authenticated has only the schema/function privileges needed for RLS evaluation, anon has neither, and all seven profile/membership/Storage policies reference the private helpers. The Supabase advisor no longer reports the two exposed SECURITY DEFINER functions. The migration introduces no member data, Phase 2 domain table, member-facing route, photo-sharing permission or messaging permission. Repository CI/rollback rehearsal remains the final code-chain verification.
+
+
+## 3.8 Member block storage — branch-only pending CI
+
+The selected D-019 block policy now has an initial implementation in the development branch: `member_blocks` stores only the active outgoing edge, the actor can list/remove only their own edge, and RLS denies the blocked account any visibility or delete authority over the actor's row. The row contains only blocker UUID, blocked UUID and server-generated creation time; there is no reason text, attachment, message content or historical block/unblock ledger. Unblocking deletes only the actor's outgoing edge.
+
+The API exposes authenticated list/create/remove operations under `/me/blocks`. Integration and pgTAP tests cover ownership isolation, mutual block records, one-sided removal, restricted-account self-protection and closed-account denial. The branch rollback rehearsal rolls this migration back before the account helper migration because its RLS policies depend on `app_private.current_account_is_not_closed()`.
+
+This migration is branch-only pending the latest CI run; it has not been applied to the Preview project. The active-state block edge is not yet consumed by discovery, request, conversation or media endpoints. Those routes must check both block directions before allowing an interaction. No report-evidence or moderation table is introduced.
