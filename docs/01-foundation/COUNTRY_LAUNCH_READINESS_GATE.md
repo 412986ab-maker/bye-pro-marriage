@@ -1,12 +1,12 @@
 # COUNTRY LAUNCH READINESS GATE
 Version: 0.1-draft
-Status: mandatory operational and legal gate; no country is pre-approved
+Status: mandatory feature-level operational/legal gate; basic registration is open across all Arab countries
 
 ## 1. Purpose
 
 The platform is designed for Arabic-speaking members across multiple countries, but it must not assume that one legal, identity, privacy or safety policy applies everywhere.
 
-This gate gives every country a separately reviewed launch record. A country cannot move into public registration or profile publication merely because the website and Android app support its language or catalogue entry.
+This gate gives each country a separately reviewed feature-readiness record. By the product owner's D-070 decision, basic account registration is open across all Arab countries from the initial release; there is no single launch country or blanket country-based signup restriction. Nationality is selected at registration; residence, if collected, is a separate field. Country-specific evidence gates public profile publication, discovery, marriage requests, messaging, identity-data processing and other affected features. A basic account may remain private/draft until the relevant feature gates pass. A registration restriction is allowed only when a documented country-specific rule explicitly requires that narrow restriction.
 
 This document is an operational control, not legal advice and not a statement that any country's laws have already been assessed.
 
@@ -16,27 +16,27 @@ Each country record follows one controlled lifecycle:
 
 `not_assessed → assessment_in_progress → ready_for_staging → approved_for_limited_launch → active`
 
-Additional states:
-- `paused`: temporarily disable new registration, profile publication or selected features while an issue is reviewed.
-- `rejected`: do not offer the service in the country under the current product/legal model.
-- `retired`: country was previously enabled but has been removed from active service.
+Additional feature states:
+- `paused`: temporarily disable profile publication or selected member-facing features while an issue is reviewed; basic registration remains open unless a documented local rule specifically requires otherwise.
+- `rejected`: a specific feature is not offered under the current product/legal model; this is not a blanket country signup ban.
+- `retired`: a previously enabled feature has been removed pending reassessment.
 
 Only an authorized country-configuration workflow can change these states. A client cannot choose or override a country readiness state.
 
 ### State meanings
 
-| State | Registration | Profile publication | Discovery and requests |
+| Feature-readiness state | Basic account registration | Profile publication | Discovery, requests and conversations |
 |---|---|---|---|
-| not_assessed | blocked | blocked | blocked |
-| assessment_in_progress | blocked | blocked | blocked |
-| ready_for_staging | staging/test accounts only | staging only | staging only |
-| approved_for_limited_launch | limited, allowlisted cohort | only eligible reviewed members | limited, risk-monitored |
-| active | enabled under approved rules | enabled under approved rules | enabled under approved rules |
-| paused | policy-defined; default block new signups | hidden or restricted as required | new interactions paused by default |
-| rejected | blocked | blocked | blocked |
-| retired | blocked | blocked | blocked |
+| not_assessed | Open; new profiles remain private/draft | Blocked | Blocked |
+| assessment_in_progress | Open; new profiles remain private/draft | Blocked | Blocked |
+| ready_for_staging | Open; feature tests use controlled test accounts | Staging only | Staging only |
+| approved_for_limited_launch | Open; approved feature cohort only | Eligible reviewed members in the approved cohort | Limited to approved features/cohort |
+| active | Open | Enabled only for individually approved features | Enabled only for individually approved features |
+| paused | Open unless a specific registration rule requires a pause | Hidden/restricted as required | New interactions paused as configured |
+| rejected | Open unless a separate legal assessment prohibits account creation | Disabled for the rejected feature | Disabled for the rejected feature |
+| retired | Open; existing accounts may remain private | Disabled pending reassessment | Disabled pending reassessment |
 
-A country that cannot establish an applicable age or data-protection rule remains blocked. There is no “best guess” fallback.
+The country state is a feature-readiness control, not a nationality/residence filter. No profile or interaction feature is enabled on a “best guess” basis.
 
 ## 3. Mandatory readiness evidence
 
@@ -59,7 +59,7 @@ Each gate below must have an owner, reviewer, evidence reference, policy version
 - Store the minimum result needed for eligibility. Do not expose date of birth, identity document contents or provider evidence in discovery.
 - Define what happens when identity data is inconclusive, expired, inconsistent or suspected to be fraudulent.
 
-**Fail-closed rule:** if the applicable age threshold, accepted verification method or review process is unknown, registration requiring that check and all public profile publication remain blocked for the country.
+**Fail-closed rule:** if the applicable age threshold, accepted verification method or review process is unknown, the user may create only a basic private account/draft; any registration step that itself requires the missing check, and all public profile publication and member-to-member interactions, remain blocked until the rule is verified.
 
 ### 3.3 Privacy and personal-data governance
 
