@@ -85,6 +85,16 @@ test_user_id="$(printf '%s' "$admin_response" | jq -r '.id // empty')"
 auth_nationality_code="$(printf '%s' "$admin_response" | jq -r '.user_metadata.nationality_country_code // empty')"
 test "$auth_nationality_code" = "$test_nationality_code"
 
+nationality_update_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X PUT "$API_URL/auth/v1/user" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"data":{"nationality_country_code":"JO"}}'
+)"
+test "$(printf '%s' "$nationality_update_response" | jq -r '.user_metadata.nationality_country_code // empty')" = "JO"
+
 profile_country_response="$(
   curl --silent --show-error --fail-with-body \
     "$API_URL/rest/v1/user_profiles?select=country_code&account_id=eq.$test_user_id" \

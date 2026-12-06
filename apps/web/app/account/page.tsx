@@ -7,6 +7,7 @@ import { signOutAction } from "./actions";
 import { ChangeEmailForm } from "../_components/change-email-form";
 import { CopyMembershipCode } from "../_components/copy-membership-code";
 import { ProfileEditor } from "./profile-editor";
+import { NationalityEditor } from "./nationality-editor";
 import { MemberBlocksManager } from "./member-blocks-manager";
 
 type BlockedMemberEntry = {
@@ -48,6 +49,12 @@ export default async function AccountPage() {
   const currentEmail = typeof claimsData.claims.email === "string"
     ? claimsData.claims.email
     : "";
+
+  const { data: authUserData } = await supabase.auth.getUser();
+  const savedNationality = authUserData.user?.user_metadata?.nationality_country_code;
+  const initialNationalityCode = typeof savedNationality === "string"
+    ? savedNationality
+    : null;
 
   // getClaims validates the JWT before the access token is used for the RLS API call.
   const { data: sessionData } = await supabase.auth.getSession();
@@ -166,6 +173,7 @@ export default async function AccountPage() {
             </div>
           </>
         )}
+        <NationalityEditor initialCode={initialNationalityCode} />
         {ownProfile ? (
           <ProfileEditor initialProfile={ownProfile} />
         ) : (

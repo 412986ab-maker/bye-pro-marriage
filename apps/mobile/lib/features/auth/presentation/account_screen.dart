@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/catalogues/arab_countries.dart';
 import '../../../core/network/account_api.dart';
 import '../application/email_change_service.dart';
 import '../../../core/network/current_account.dart';
@@ -32,7 +33,12 @@ class _AccountScreenState extends State<AccountScreen> {
   final _reauthenticationNonceController = TextEditingController();
 
   late Future<CurrentAccount> _accountFuture;
+  late Future<List<ArabCountry>> _nationalityCatalogueFuture;
   StreamSubscription<AuthState>? _authSubscription;
+  String? _nationalityCode;
+  String? _nationalitySelection;
+  String? _nationalityMessage;
+  bool _nationalitySaving = false;
   String? _currentEmail;
   String? _emailMessage;
   bool _emailChangePending = false;
@@ -44,6 +50,10 @@ class _AccountScreenState extends State<AccountScreen> {
     super.initState();
     final auth = Supabase.instance.client.auth;
     _currentEmail = auth.currentUser?.email;
+    final existingNationality = auth.currentUser?.userMetadata['nationality_country_code'];
+    _nationalityCode = existingNationality is String ? existingNationality : null;
+    _nationalitySelection = _nationalityCode;
+    _nationalityCatalogueFuture = ArabCountry.load();
     _authSubscription = auth.onAuthStateChange.listen(
       (state) {
         if (!mounted) return;
@@ -68,6 +78,54 @@ class _AccountScreenState extends State<AccountScreen> {
     _reauthenticationNonceController.dispose();
     _authSubscription?.cancel();
     super.dispose();
+  }
+
+  Future<void> _saveNationality(List<ArabCountry> countries) async {
+    final selected = _nationalitySelection;
+    if (_nationalitySaving ||
+        selected == null ||
+        !countries.any((country) => country.code == selected)) {
+      return;
+    }
+    if (selected == _nationalityCode) {
+      setState(() => _nationalityMessage = 'الجنسية المحددة محفوظة بالفعل.');
+      return;
+    }
+
+    setState(() {
+      _nationalitySaving = true;
+      _nationalityMessage = null;
+    });
+    try {
+      final auth = Supabase.instance.client.auth;
+      final user = auth.currentUser;
+      if (user == null) {
+        if (!mounted) return;
+        setState(() => _nationalityMessage = 'انتهت جلسة الدخول. سجّل الدخول مجدداً.');
+        return;
+      }
+      final metadata = Map<String, dynamic>.from(user.userMetadata);
+      metadata['nationality_country_code'] = selected;
+      final result = await auth.updateUser(UserAttributes(data: metadata));
+      if (!mounted) return;
+      if (result.user?.userMetadata['nationality_country_code'] != selected) {
+        setState(() => _nationalityMessage = 'تعذر تأكيد تحديث الجنسية. أعد المحاولة.');
+        return;
+      }
+      setState(() {
+        _nationalityCode = selected;
+        _nationalitySelection = selected;
+        _nationalityMessage = 'تم تحديث بيان الجنسية في حسابك.';
+      });
+    } on AuthException {
+      if (!mounted) return;
+      setState(() => _nationalityMessage = 'تعذر تحديث الجنسية. تحقق من جلسة حسابك وحاول مجدداً.');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _nationalityMessage = 'تعذر الاتصال بخدمة الحساب. حاول مجدداً.');
+    } finally {
+      if (mounted) setState(() => _nationalitySaving = false);
+    }
   }
 
   Future<void> _sendEmailChangeReauthentication() async {
@@ -338,6 +396,82 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                   ],
+                );
+              },
+            ),
+            const SizedBox(height: 22),
+            FutureBuilder<List<ArabCountry>>(
+              future: _nationalityCatalogueFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError || !snapshot.hasData) {
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSoft,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Text('تعذر تحميل قائمة الجنسيات. أعد المحاولة.'),
+                  );
+                }
+                final countries = snapshot.data!;
+                final currentIsValid = countries.any((country) => country.code == _nationalitySelection);
+                return Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('بيانات الحساب', style: Theme.of(context).textTheme.labelMedium),
+                      const SizedBox(height: 6),
+                      Text('الجنسية', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'بيان تختاره بنفسك، وليس إثباتاً قانونياً للمواطنة أو دولة الإقامة. لا يظهر في ملفك العام ولا يحدد أهليتك للميزات.',
+                        style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.8),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: currentIsValid ? _nationalitySelection : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          hintText: 'اختر جنسيتك',
+                        ),
+                        items: countries.map((country) => DropdownMenuItem(
+                          value: country.code,
+                          child: Text(country.nameAr),
+                        )).toList(),
+                        onChanged: _nationalitySaving
+                            ? null
+                            : (value) => setState(() => _nationalitySelection = value),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton(
+                        onPressed: _nationalitySaving || !currentIsValid ||
+                                _nationalitySelection == _nationalityCode
+                            ? null
+                            : () => _saveNationality(countries),
+                        child: Text(_nationalitySaving ? 'جارٍ الحفظ...' : 'حفظ الجنسية'),
+                      ),
+                      if (_nationalityMessage != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _nationalityMessage!,
+                          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                        ),
+                      ],
+                    ],
+                  ),
                 );
               },
             ),

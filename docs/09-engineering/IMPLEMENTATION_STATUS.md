@@ -688,3 +688,11 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - The Auth signup trigger creates `user_accounts`, a private `user_profiles` row and the membership code; it does not copy nationality into `user_profiles.country_code`. The two concepts remain separate, and registration does not collect residence.
 - The value is not proof of citizenship, residence, age/identity eligibility or a country authorization signal. A dedicated correction UI and any additional use/retention beyond the Auth-account lifetime remain gated.
 - Added pgTAP and authenticated local integration assertions for the Auth-metadata/profile-column separation. This does not add a database column or change hosted data.
+
+
+## Self-service nationality correction UI — 2026-12-06
+
+- Added a private account-area editor for self-declared nationality metadata on web and Android, using the same 22-country catalogue as registration.
+- The correction writes only the authenticated member's Supabase Auth user metadata and preserves other metadata keys. It does not write `user_profiles.country_code`, residence or any public/member DTO.
+- The UI explains that nationality is self-declared, is not proof of legal citizenship, is not residence and does not determine feature eligibility. An unavailable/malformed catalogue fails closed.
+- The local Auth integration test now exercises a normal signed-in user's metadata correction and confirms the profile country column remains separate. No migration or hosted change is involved.
