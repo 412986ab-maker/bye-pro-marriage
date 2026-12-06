@@ -1,7 +1,7 @@
 # PHASE 2 — IMPLEMENTATION READINESS GAP REGISTER
 
 Version: 0.1-draft  
-Date: 2026-12-05  
+Date: 2026-12-06  
 Status: evidence-based engineering assessment; not an implementation or release approval
 
 ## 1. Purpose
@@ -19,7 +19,7 @@ Evidence reviewed on this branch:
 - `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md`
 - `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`
 
-This is a source inspection, not a live penetration test, CI run, legal review or hosted-environment verification.
+This is a repository/hosted-Preview evidence register, not a live penetration test, legal review, Production verification or release approval.
 
 ## 2. Verified implementation boundary
 
@@ -31,17 +31,17 @@ This is a source inspection, not a live penetration test, CI run, legal review o
 - API derives account identity from the validated JWT subject.
 - Profile mutation has an explicit field allowlist and rejects unknown fields.
 - Existing RLS/integration tests cover account/profile isolation between two authenticated users.
-- OpenAPI currently documents only `/me`, `/me/membership-code` and `/me/profile` routes.
+- OpenAPI and `api-v1` also document/implement member-owned `GET /me/blocks`, `POST /me/blocks` and `DELETE /me/blocks/{target_membership_code}`. These routes use guarded private RPCs; member clients cannot read or mutate raw `member_blocks` rows or internal account UUIDs.
 
 ### Not implemented
 
-- Public/member discovery and profile publication.
+- Public/member discovery and persisted profile publication/review remain unimplemented. The branch contains pure publication-policy guards only; there is no review snapshot persistence, review queue, discovery route or owner publish endpoint.
 - Country/feature policy service consumed by API routes.
 - Identity/age verification provider workflow.
 - Marriage-request storage, endpoints, UI or notifications.
 - Conversation storage, endpoints, UI or message delivery.
 - Message attachments, media grants or moderator case-scoped message access.
-- Member block/report/restriction workflows.
+- Report intake, case/evidence handling, moderator access, appeals and restriction-enforcement workflows. Member-owned block list/create/remove storage/API is implemented, but bilateral block enforcement is not yet connected to discovery, request, conversation, message, media, notification or deep-link paths.
 - Owner control-plane runtime and MFA enforcement.
 
 No Phase 2 request or message data is currently authorized to be collected.
@@ -50,29 +50,29 @@ No Phase 2 request or message data is currently authorized to be collected.
 
 | ID | Area | Repository evidence | Required closure before implementation |
 |---|---|---|---|
-| GAP-01 | API scope | OpenAPI and Edge Function expose account/profile routes only | Approved versioned DTOs and route tests for each new capability |
-| GAP-02 | Discovery | No discovery route or publication workflow | Final profile schema, field-level visibility, eligibility and anti-enumeration policy |
-| GAP-03 | Country policy | Country readiness document exists; current API has no country-policy integration | Server-owned feature gate with fail-closed behavior and failure tests |
+| GAP-01 | API scope | OpenAPI and Edge Function expose account/profile plus member-owned block list/create/remove routes. No public discovery, request, conversation, messaging, report, media-grant or notification routes exist. | Approved versioned DTOs, field dictionary, country/retention gates and positive/negative route tests for each domain |
+| GAP-02 | Discovery/publication | No discovery route, review persistence, immutable profile snapshots or owner publish endpoint. Pure profile publication policy exists, including distinct approve-unpublished and owner-publish actions with server publication-gate proof. | Approved physical fields/snapshot retention, review authority and appeals, country/eligibility service, discovery DTO allowlist, anti-enumeration and cross-account tests |
+| GAP-03 | Country policy | Pure member-eligibility guard accepts a server-owned country/feature gate, but no authoritative country-policy service is consumed by `api-v1`. | Approved country source/evidence, feature matrix, server-owned gate integration and unavailable/expired-policy tests |
 | GAP-04 | Geography | Current profile API persists free-form `city_name`; target design expects controlled catalogue IDs | Approved catalogue source and a loss-aware legacy mapping plan |
 | GAP-05 | Verification | No provider workflow or verified age outcome | Country-specific provider coverage, minimum-data model, validity and appeal rules |
-| GAP-06 | Requests | No request table, route or UI | Close request expiry, limits, duplicate, cooldown, re-request and block semantics |
-| GAP-07 | Conversations | No conversation table, route or UI | Atomic acceptance/conversation transaction, immutable membership and race/replay tests |
+| GAP-06 | Requests | No request-domain table, route, transaction or UI. A pure policy helper and tests exist only. D-018 product rules are selected: no numeric cap; one pending request per pair; 30-day expiry; centrally configured positive cooldown after decline/expiry with no fixed numeric default; withdrawal has no pair cooldown. | Approved per-field dictionary and country/category retention; atomic pair uniqueness, trusted expiry worker, configured cooldown/abuse controls, idempotency and race tests, bilateral block integration |
+| GAP-07 | Conversations | No conversation/message tables, route, transaction or UI. A pure conversation authorization helper exists only. D-019 selected behavior is documented but is not enforced by any conversation route yet. | Approved fields/retention, atomic recipient acceptance plus one conversation, immutable membership, block/account/country checks on every read/send, concurrency and replay tests |
 | GAP-08 | Messaging | No message or attachment implementation | Retention, deletion, legal hold, attachment scanning, notification privacy and moderator escalation policy |
-| GAP-09 | Safety | Request contract describes blocks/restrictions but runtime workflows are absent | Capability matrix and state transitions for block, restriction, suspension, closure and appeal |
+| GAP-09 | Safety | Private active-block table, guarded own-block RPCs and own-block UI are implemented on the branch. No report intake, case/evidence store, moderation/appeal service or restriction workflow exists; bilateral D-019 checks are not yet consumed by dependent routes. | Approved report/evidence fields and retention, staffed moderator/appeal process, restriction authority, bilateral enforcement across discovery/requests/conversations/messages/media/notifications, audited negative/race tests |
 | GAP-10 | Operations | No evidence here of production readiness or independent security/legal approval | Country-specific approval records, incident/support operations and independent review |
 
 ## 4. Mandatory implementation sequence
 
-1. Resolve product decisions in the request/conversation contract and decision log. No arbitrary durations or thresholds.
-2. Complete the country readiness assessment for the intended first launch jurisdiction; keep all unassessed countries and features blocked.
-3. Resolve profile/publication, real-name, age/identity and controlled-geography decisions.
-4. Reconcile final ERD, field dictionary, lifecycle matrix and retention/deletion schedule.
-5. Approve the shared API/OpenAPI DTOs and explicit server-side policy-gate interface.
-6. Implement database invariants and RLS only after the schema gate passes.
-7. Implement server mutations and authorization before exposing web or Android controls.
-8. Add positive, negative, cross-account, enumeration, race, idempotency and fail-closed tests against a clean local database.
-9. Integrate web and Android against the same versioned API.
-10. Complete independent security, privacy/legal, operational and country launch reviews before enabling any live cohort.
+1. Keep already selected product rules (D-018/D-019/D-020/D-021/D-022/D-025/D-029/D-034/D-039/D-045/D-051/D-056/D-061/D-062/D-064/D-067/D-070) separate from their remaining evidence and implementation gates; do not reopen a selected product choice because engineering work is incomplete.
+2. Complete feature-specific country/legal readiness. Registration remains open across Arab countries; do not impose a single-country or blanket signup gate. Unassessed country/feature combinations must fail closed for the affected feature.
+3. Approve the exact public profile field catalogue, real-name policy, age/identity provider coverage, controlled geography source and re-review field catalogue.
+4. Complete the physical/conceptual ERD, per-field dictionary, data-category retention/deletion schedule, backup/replay and legal-hold evidence. D-069 still blocks new domain migrations until parity and rollback evidence are reviewed.
+5. Approve the shared API/OpenAPI DTOs and server-owned policy interfaces for each domain.
+6. Implement database invariants and RLS only after the owning fields and retention have approval.
+7. Implement server mutations and authorization before exposing web/Android controls; connect the bilateral block predicate to every dependent path before enabling those features.
+8. Add positive, negative, cross-account, enumeration, stale-cache, race, idempotency and fail-closed tests against a clean local database.
+9. Integrate web and Android against the same versioned API and prove compatibility.
+10. Complete independent security, privacy/legal, operational and country-feature launch reviews before enabling any live cohort.
 
 ## 5. Release-blocking acceptance evidence
 
@@ -95,7 +95,7 @@ A phase is not complete because a document or UI exists. Evidence must include:
 
 ## 7. Current conclusion
 
-Phase 1 account/profile foundations are present in source. Phase 2 marriage-request, conversation and messaging features remain design-only. The next safe work is decision closure and schema/API review—not creating tables or client screens prematurely.
+Phase 1 account/profile foundations are present. The Phase 2 branch now also contains a guarded self-owned block service and tested pure security policies for eligibility, bilateral block behavior, requests, conversations, media grants, moderation access, reports, notifications, deletion and profile publication. These helpers do not equal member-facing domain features: discovery, persisted review/publication, requests, conversations, messages, grants, report/case handling, verification providers, notification outbox and deletion orchestration remain unimplemented. New physical domain fields and data collection remain blocked by the field dictionary, country/category retention and D-069 evidence gates. The immediate technical priorities are to connect the block predicate to each actual route once those routes are authorized, then implement the approved domains in dependency order without weakening the gates.
 
 
 ## 8. Identity and age-verification contract review
@@ -225,3 +225,13 @@ Remaining D-019 implementation gap: the private bilateral predicate is not yet w
 ## 25. D-018/D-019/D-021 policy closure versus engineering activation — 2026-12-06
 
 The older gap entries that described request limits/cooldown, existing-resource block behavior or pre-acceptance photo sharing as unanswered product choices are superseded by the owner-approved policy sections in the owning contracts. The current product choices are: D-018 one pending request per pair, 30-day expiry, centrally configured positive cooldown after decline/expiry with no hard-coded duration; D-019 bilateral block barrier, terminal blocked pending request, inaccessible accepted conversation while blocked and no restoration after unblock; D-021 exact-photo/exact-recipient grant only after mutual acceptance, 7-day expiry and revocation. The remaining work is implementation, country/field/retention approval, operational readiness and cross-domain tests. Product policy approval does not authorize data collection or member-facing activation.
+
+
+## 26. Verified branch capability inventory — 2026-12-06
+
+- API source implements `/me`, `/me/membership-code`, `/me/profile`, plus member-owned `GET/POST/DELETE /me/blocks`. The latter do not constitute discovery, arbitrary member search or full bilateral block enforcement.
+- Branch-only block migrations store the active outgoing edge and route member operations through guarded private RPCs. They have passed clean local replay, 115 pgTAP/RLS assertions, down/up rollback rehearsal and authenticated integration. They remain unapplied to hosted Preview/Production.
+- Pure policy/test modules cover account capabilities, eligibility, requests, transitions, conversation access, bilateral blocks, field visibility, media grants, moderator content access, reports, notification privacy, account closure/deletion, and profile revision approval/publication.
+- Profile revision approval is distinct from publication: a reviewer can only approve the exact submitted snapshot to `approved_unpublished`; the previous visible snapshot remains unchanged (or hidden if the owner/safety/legal already hid it). The owner must explicitly publish the exact approved revision after a fresh server-side publication-gate check.
+- Current fully verified CI evidence includes [run 47684453395](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47684453395) on commit `4a4da2a3196fc916ef34ecc1e9d9aa5d1505b83d`; docs/readiness reconciliation is verified by [run 47684836528](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47684836528) on commit `65a5095e33b66be64fbf31bdd30dea48f0f9c9bc`. Each subsequent commit requires its own CI evidence.
+
