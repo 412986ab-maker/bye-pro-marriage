@@ -9,7 +9,12 @@ for command_name in "${required_commands[@]}"; do
   fi
 done
 
-status_output="$(supabase status -o env)"
+status_output="$(supabase status -o env || true)"
+if [[ -z "$status_output" ]]; then
+  echo "Supabase CLI did not return local environment values." >&2
+  supabase status -o env >&2 || true
+  exit 1
+fi
 read_env_value() {
   local key="$1"
   printf '%s\n' "$status_output" |
