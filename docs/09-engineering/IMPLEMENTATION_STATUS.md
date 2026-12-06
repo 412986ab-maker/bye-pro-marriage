@@ -621,3 +621,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Database verification started local Supabase, replayed all branch migrations from a clean database, passed pgTAP/RLS, migration rollback/reapply and authenticated API integration, then stopped local Supabase.
 - Evidence applies to the exact commit above. The candidate RLS/Storage migration and all source changes remain branch-only. Hosted Supabase Preview/Production, Vercel production, APK artifacts, PR and merge were not changed.
 - Phase 2 remains incomplete: policy helpers are not a substitute for transactional persistence, RLS/domain tables, member endpoints, UI, staffed moderation, identity provider, audit writer, notification outbox or deletion workers.
+
+
+## Preview security-advisor remediation — 2026-12-06
+
+- Applied `20261206153503_account_capability_helpers_private_schema` to the dedicated `bye-pro-marriage-preview` project after the profile-boundary migration.
+- Post-migration read-only checks passed: both helper functions exist only in `app_private`; both are `SECURITY INVOKER`; authenticated has the schema/function privileges required by RLS; anon has neither; no public RPC helper remains; all seven profile, membership-code and Storage policies use the private helpers.
+- Supabase security/performance/health advisors now report only one warning: Auth leaked-password protection is disabled. The two prior exposed SECURITY DEFINER warnings are gone.
+- The repository migration and rollback filenames are aligned with Preview's exact migration version. The quality gate now checks both migrations and rehearses rollback/reapply of both; the latest CI result must still be verified before declaring the repository chain green.
+- No production database or Auth settings were changed.
