@@ -50,7 +50,8 @@ class _AccountScreenState extends State<AccountScreen> {
     super.initState();
     final auth = Supabase.instance.client.auth;
     _currentEmail = auth.currentUser?.email;
-    final existingNationality = auth.currentUser?.userMetadata['nationality_country_code'];
+    final existingMetadata = auth.currentUser?.userMetadata;
+    final existingNationality = existingMetadata?['nationality_country_code'];
     _nationalityCode = existingNationality is String ? existingNationality : null;
     _nationalitySelection = _nationalityCode;
     _nationalityCatalogueFuture = ArabCountry.load();
@@ -104,11 +105,13 @@ class _AccountScreenState extends State<AccountScreen> {
         setState(() => _nationalityMessage = 'انتهت جلسة الدخول. سجّل الدخول مجدداً.');
         return;
       }
-      final metadata = Map<String, dynamic>.from(user.userMetadata);
+      final metadata = Map<String, dynamic>.from(
+        user.userMetadata ?? const <String, dynamic>{},
+      );
       metadata['nationality_country_code'] = selected;
       final result = await auth.updateUser(UserAttributes(data: metadata));
       if (!mounted) return;
-      if (result.user?.userMetadata['nationality_country_code'] != selected) {
+      if (result.user?.userMetadata?['nationality_country_code'] != selected) {
         setState(() => _nationalityMessage = 'تعذر تأكيد تحديث الجنسية. أعد المحاولة.');
         return;
       }
