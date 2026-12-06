@@ -213,6 +213,11 @@ assert_scope_migration_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_PRIVATE"
 assert_private_scope_state
 
+# Restore the public-helper migration state before rolling back the profile
+# write-scope migration, whose down script removes those public helpers.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_PRIVATE"
+assert_scope_migration_state
+
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$ROLLBACK_SCOPE"
 assert_base_state
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$MIGRATION_SCOPE"
