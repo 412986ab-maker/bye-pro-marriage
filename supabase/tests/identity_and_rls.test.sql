@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(99);
+select plan(107);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -737,6 +737,20 @@ select ok(exists (
      and indexname = 'member_blocks_blocked_lookup_idx'
 ), 'Member block lookup has an index for incoming and outgoing pair checks');
 
+select ok(to_regprocedure('app_private.member_pair_is_blocked(uuid)') is not null,
+  'Private bilateral block-check helper exists');
+
+select ok((select prosecdef from pg_proc
+  where oid = 'app_private.member_pair_is_blocked(uuid)'::regprocedure),
+  'Bilateral block-check helper uses SECURITY DEFINER only inside the private schema');
+
+select ok(
+  has_function_privilege('authenticated', 'app_private.member_pair_is_blocked(uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'app_private.member_pair_is_blocked(uuid)', 'EXECUTE')
+  and to_regprocedure('public.member_pair_is_blocked(uuid)') is null,
+  'Only authenticated internal RLS evaluation can execute the private bilateral block check'
+);
+
 select ok((
   select count(*) = 2
     from pg_constraint
@@ -752,6 +766,12 @@ insert into public.member_blocks (blocker_account_id, blocked_account_id)
 values ('20000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002');
 select is((select count(*)::int from public.member_blocks), 1,
   'Member A can create and read their own outgoing block');
+select ok(
+  app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000002'::uuid)
+  and app_private.member_pair_is_blocked(auth.uid())
+  and app_private.member_pair_is_blocked(null::uuid),
+  'Private pair check fails closed and detects A outgoing block without exposing direction'
+);
 
 reset role;
 
@@ -761,6 +781,8 @@ select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 select is((select count(*)::int from public.member_blocks), 0,
   'Member B cannot see a block initiated by member A');
+select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
+  'Member B bilateral check detects the block without revealing its direction');
 with deleted as (
   delete from public.member_blocks
    where blocker_account_id = '20000000-0000-4000-8000-000000000001'
@@ -810,11 +832,15 @@ select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 select is((select count(*)::int from public.member_blocks), 1,
   'Removing A-to-B block does not remove B-to-A block');
+select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
+  'B-to-A block keeps the pair blocked after A removes A-to-B');
 delete from public.member_blocks
  where blocker_account_id = '20000000-0000-4000-8000-000000000002'
    and blocked_account_id = '20000000-0000-4000-8000-000000000001';
 select is((select count(*)::int from public.member_blocks), 0,
   'Member B can remove only their own outgoing block');
+select ok(not app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
+  'Pair becomes interactable only after both outgoing blocks are removed');
 
 reset role;
 select is((select count(*)::int from public.member_blocks), 0,
