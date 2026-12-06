@@ -204,13 +204,13 @@ For every domain and endpoint, test:
 
 Tests must assert that denied responses do not reveal whether an undiscoverable resource or account exists where enumeration is a risk. Test data should include at least two unrelated users and must prove horizontal isolation.
 
-## 12. Unresolved decisions — block schema freeze
+## 12. Remaining profile, safety and schema evidence gates
 
 1. Exact public display-name policy and any legal-name display obligation by launch jurisdiction.
 2. Per-country age threshold, supporting evidence, renewal/expiry and correction/appeal procedure.
 3. Exact required vs optional profile fields for first release.
 4. Controlled catalogues and localized values for country, city, marital status, education and occupation.
-5. Whether photos can be granted before mutual marriage-request acceptance; exact scope and expiry.
+5. D-021 policy is selected: photos remain private by default and an exact-photo/exact-recipient grant is available only after mutual request acceptance; grants expire after 7 days and are revocable. Remaining gates are metadata/grant fields, read-time revocation, delivery/download residuals, moderation and country/retention evidence.
 6. Which profile edits require re-review and what risk-based review is permitted.
 7. Jurisdiction-reviewed retention periods for identity, media, reports, messages, audit logs and backups.
 8. Verification-provider coverage, data residency, support model and fallback for each launch country.
@@ -239,7 +239,7 @@ A verification outcome is not a client-editable profile field. The trusted serve
 
 Read `SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` for report confidentiality, block enforcement, case-scoped moderator access, restrictions and appeals.
 
-A block is enforced server-side across discovery, profile detail, requests, conversations, messages and photo grants. It suppresses future discovery and new interactions in both directions. Its effect on existing requests, conversations, messages and historical grants remains an explicit open decision (D-019); do not invent those semantics. Report evidence, reporter identity and moderator notes remain case-scoped and never enter member/discovery projections.
+D-019 behavior is selected: a block suppresses discovery and new interactions in both directions; a pending pair request becomes terminal `blocked`; an accepted conversation is inaccessible to both members while the block is active; and unblock does not restore the old conversation, prior photo grants or queued actions. These semantics are not yet enforced across all routes: the current branch has private block storage and own-block management, but discovery, request/conversation/message/media/notification paths still need bilateral checks, terminal transitions, cache/session invalidation and negative integration tests. Report evidence, reporter identity and moderator notes remain case-scoped and never enter member/discovery projections.
 
 
 ## 13. Privacy and media access grant linkage
@@ -251,10 +251,15 @@ Every photo read re-checks owner, recipient, photo moderation/lifecycle, grant v
 
 ## 14. Canonical lifecycle vocabulary
 
-For future design and implementation, use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` as the canonical reconciliation of account and profile states. In particular, the legacy `needs_changes` label maps conceptually to `changes_requested`; `approved_unpublished` is distinct from `published`; and account restriction/suspension is not the same as profile hiding. This is terminology governance only and does not authorize physical enum/column changes. Existing cross-domain effects that remain open, including D-019, remain blocked.
+For future design and implementation, use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` as the canonical reconciliation of account and profile states. In particular, the legacy `needs_changes` label maps conceptually to `changes_requested`; `approved_unpublished` is distinct from `published`; and account restriction/suspension is not the same as profile hiding. D-019 product behavior is selected; its cross-domain enforcement remains blocked until every dependent route and negative test is implemented. This is terminology governance only and does not authorize physical enum/column changes.
 
 
 
 ## 15. Selected publication-version policy — D-062 (2026-12-06)
 
-When a member submits an edit while a previously approved profile version is published, the last approved version remains visible with its existing field-level audience settings. The pending edit is a separate private candidate and must never leak into discovery or member DTOs before approval. The owner may hide the published version immediately. A safety/legal action may suppress it immediately when authorized and audited. Approval publishes the reviewed immutable snapshot, not whatever mutable draft happens to exist later. Snapshot/versioning and concurrency behavior must be implemented and tested before the workflow is enabled.
+When a member submits an edit while a previously approved profile version is visible, that exact last approved version remains visible with its existing field-level audience settings. The pending edit is a separate private candidate and must never leak into discovery or member DTOs before review. The owner may hide the published version immediately; an authorized safety/legal action may suppress it. Reviewer approval moves only the exact immutable submitted snapshot to `approved_unpublished` and does not publish it. The owner must explicitly publish that approved revision after the server rechecks every current publication gate. Snapshot/version persistence, concurrency and rollback must be implemented and tested before the workflow is enabled.
+
+
+## 16. Selected behavior versus remaining implementation gates — 2026-12-06
+
+D-018, D-019, D-021 and D-062 product behavior is selected in the decision log and owning contracts. This matrix retains only their remaining implementation/evidence work: transactional request persistence and idempotency, the trusted expiry and centrally configured positive cooldown, integration of bilateral block effects across every route, recipient-specific media grants with read-time revocation, and immutable profile snapshots with separate approval and owner publication. None of these selections authorizes new physical columns, collections, provider setup or member-facing activation without field-dictionary, country and retention approval.

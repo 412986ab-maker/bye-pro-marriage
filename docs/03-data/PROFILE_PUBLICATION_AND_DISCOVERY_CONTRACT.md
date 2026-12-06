@@ -125,7 +125,7 @@ Never return:
 
 - Blocks are symmetric for discovery suppression: each member must disappear from the other's search results and profile access.
 - A block must be checked on every profile detail, photo grant, request, conversation and message operation, not only when a search query is run.
-- Unblocking must not silently restore old photo grants or reopen terminal requests. The effect on existing conversations and historical requests remains governed by the unresolved safety decision.
+- Unblocking must not restore old photo grants or reopen terminal requests. Under approved D-019, an accepted conversation stays inaccessible while the block is active and is not restored by unblock; a new request and fresh mutual acceptance are required. Pending requests become terminal `blocked`. These selected effects still require transactional enforcement in the future request/conversation/media/notification routes.
 - Account restriction, suspension or country feature disablement must take effect server-side without waiting for client refresh.
 - Reports must not disclose reporter identity to the reported member.
 - Moderator access to profile/identity evidence is case-scoped and logged. No broad search across private profiles.

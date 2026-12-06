@@ -114,9 +114,9 @@ These are design-only requirements. No provider, legal threshold, evidence type,
 
 ## 9. Safety reports, blocks and moderation contract review
 
-The design contract `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` is now the required reference for future safety-domain design. The current API implementation/OpenAPI still has no report intake, block mutation, moderator case workflow, evidence storage/access, appeal or restriction enforcement.
+The design contract `docs/03-data/SAFETY_REPORTS_BLOCKS_AND_MODERATION_CONTRACT.md` is the required reference for future safety-domain design. The API now has member-owned block list/create/remove operations backed by private RPCs; the branch includes guarded active-edge persistence. There is still no report intake, moderator case workflow, evidence storage/access, appeal route or restriction-enforcement service.
 
-Do not close GAP-09 or authorize implementation from documentation alone. Blockers include country-specific report categories/notices, actual moderation staffing, evidence storage and retention, restriction/appeal authority, owner break-glass controls and the unresolved effect of blocking on existing requests/conversations (D-019). Closure requires approved field records, country evidence, server-side enforcement, audit controls and negative/cross-account/race tests.
+Do not close GAP-09 or authorize report/moderation activation from documentation alone. Blockers include country-specific report categories/notices, actual moderation staffing, approved evidence fields and retention, restriction/appeal authority, owner break-glass controls and cross-domain D-019 enforcement. D-019 behavior is selected: pending requests become terminal `blocked`, accepted conversations are inaccessible while blocked, and unblock does not restore prior conversations/grants. The remaining work is wiring those effects into every member route. Closure requires approved field records, country evidence, server-side enforcement, audit controls and negative/cross-account/race tests.
 
 
 ## 10. Privacy and media access review
@@ -163,7 +163,7 @@ Do not claim these capabilities or alter hosted Auth configuration until provide
 
 `docs/03-data/ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` reconciles conceptual account and profile states and separates them from verification, media, request and conversation lifecycles. Current documentation does not prove implementation of state-transition services, immutable review snapshots, review queues, account restriction matrices, deletion workers, cross-domain side effects or full audit coverage.
 
-No status schema, endpoints, jobs or UI should be added until open decisions (including D-019) are resolved and the final ERD/field dictionary/API contract is approved.
+No lifecycle status schema, review/deletion orchestration or UI should be added until the remaining state/appeal decisions, field dictionary, retention, ERD and API compatibility gates are approved. D-019 product behavior is selected; its cross-domain enforcement is still an engineering gap and must be integrated before related features are enabled.
 
 
 ## 16. Verified lifecycle schema/API reconciliation
@@ -174,9 +174,9 @@ This is a documented gap, not permission to extend the schema. Any future migrat
 
 ## 17. Physical / conceptual schema reconciliation
 
-`docs/03-data/PHASE2_SCHEMA_RECONCILIATION.md` records the eight migration files present on the inspected branch and separates repository physical schema from conceptual entities and unverified hosted state. It identifies the owner registry/public-page tables and private profile-photo bucket omitted from the abbreviated initial schema inventory, plus the unresolved free-form city-to-catalogue migration.
+`docs/03-data/PHASE2_SCHEMA_RECONCILIATION.md` records the migration-derived physical inventory and separates the hosted Preview baseline from the branch candidate and the conceptual target. The fresh 2026-12-06 read-only Preview check found 10 applied migrations and five public tables. The branch contains 13 migrations; the three `member_blocks`/guarded-RPC migrations remain branch-only. The private owner tables and private `profile-photos` bucket are explicitly documented in the physical baseline.
 
-This is documentation and verification evidence, not Phase 2 feature implementation. A read-only Supabase Preview catalog and migration-history inspection on 2026-12-05 matched the eight repository migrations, including five public tables, RLS policies, owner-only Storage policies and the private photo bucket. A clean local migration replay passed in CI run 47569961527 (commit `3ce97a39c858c9e875ba9be1d268fe6f7ccf64b9`). Future pre-migration recheck, data backfill, compatibility and rollback review remain outstanding. Production parity remains unverified. No Phase 2 domain gap is closed by this evidence.
+The branch's 13-migration chain passed a clean local replay, pgTAP/RLS, rollback/reapply, authenticated integration, API, web, Android and repository checks in GitHub Actions run [47683250437](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47683250437) on commit `2b7844a25f1834cccb5acb28eb37249a092daf5e`; subsequent commits have their own CI evidence. This remains point-in-time Preview evidence only. Production parity, country/city source and backfill, field-level profile model, retention, media grants, lifecycle persistence and country/legal/operational approvals remain outstanding. No hosted database or configuration was changed.
 
 ## 18. Storage policy regression coverage
 
@@ -204,7 +204,7 @@ GitHub Actions run [47569961527](https://github.com/412986ab-maker/bye-pro-marri
 - The validator passed in GitHub Actions run 47572125711 (commit `fac47048a44068bff4898d2bf793433559723db0`); all five jobs in that run completed successfully. This is documentation-consistency evidence, not a decision approval.
 - D-070 was subsequently resolved by the product owner on 2026-12-06: basic registration is open across all Arab countries from the initial release; nationality and residence remain separate; no single launch country or blanket signup gate applies. Local evidence gates only the affected feature/data flow.
 - The closure matrix marks D-070 resolved. Country feature readiness is assessed independently; no country is treated as legally approved for every feature.
-- The remaining open decision inventory is 17 items (D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067 and D-069).
+- The remaining readiness inventory contains 17 decision IDs with technical, legal, country or operational evidence gates. D-018, D-019, D-021 and D-062 product behavior is selected; their persistence/enforcement and other residual evidence requirements remain open.
 - No schema, API, UI, provider, telemetry, notification permission, data collection, hosted Supabase configuration or migration was changed. No APK was packaged; no PR, merge or deployment occurred.
 
 
@@ -220,3 +220,8 @@ D-019 now has a branch-only storage and self-management API increment. The activ
 The candidate migration chain replayed cleanly from an empty local database. All 115 pgTAP/RLS tests passed. Migration down/up and full rollback-order rehearsal passed, as did authenticated API integration and all API/web/Android/repository checks. Exact evidence: commit `04662cfca90fd20da10cfdabd0994f9d5a4bf927`, GitHub Actions run [47675148619](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47675148619).
 
 Remaining D-019 implementation gap: the private bilateral predicate is not yet wired into discovery, marriage-request, conversation, message or media routes because those transactional domains are not implemented. The UI only lists and unblocks; add-block creation awaits a protected profile/discovery target context and anti-enumeration controls. The migration remains branch-only and has not been applied to Supabase Preview/Production. No PR, merge or production deployment occurred.
+
+
+## 25. D-018/D-019/D-021 policy closure versus engineering activation — 2026-12-06
+
+The older gap entries that described request limits/cooldown, existing-resource block behavior or pre-acceptance photo sharing as unanswered product choices are superseded by the owner-approved policy sections in the owning contracts. The current product choices are: D-018 one pending request per pair, 30-day expiry, centrally configured positive cooldown after decline/expiry with no hard-coded duration; D-019 bilateral block barrier, terminal blocked pending request, inaccessible accepted conversation while blocked and no restoration after unblock; D-021 exact-photo/exact-recipient grant only after mutual acceptance, 7-day expiry and revocation. The remaining work is implementation, country/field/retention approval, operational readiness and cross-domain tests. Product policy approval does not authorize data collection or member-facing activation.

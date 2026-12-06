@@ -16,9 +16,9 @@ Rules:
 
 ## 2. Blocking decision clusters
 
-| Cluster | Open decision IDs | Required decision scope | Required evidence / review | Blocks |
+| Cluster | Decision IDs with remaining gates | Selected policy scope and remaining decision/implementation evidence | Required evidence / review | Blocks |
 |---|---|---|---|---|
-| Marriage requests and conversations | D-018, D-019 | Expiry; active limits and rate limits; duplicate/opposite-direction requests; cooldown and re-request; pending and accepted request effects; existing conversation/message behavior under block, restriction, suspension, closure and deletion | Product + privacy/legal + security + engineering; explicit transition matrix and race/replay implications | Request/conversation schema, mutations, UI, messaging |
+| Marriage requests and conversations | D-018, D-019 | Selected: no numeric request quota; one pending request per pair in either direction; 30-day expiry; central positive cooldown after decline/expiry with no hard-coded duration; bilateral block; pending requests terminally blocked; accepted conversations inaccessible while blocked and not restored after unblock. Remaining: exact adaptive abuse controls and separately approved effects of restriction/suspension/closure/deletion. | Product policy recorded. Remaining evidence: approved request fields/retention, trusted expiry worker, configured cooldown, atomic pair constraints, idempotency/race tests, and bilateral enforcement in request/conversation/message/media/notification paths. | Request/conversation schema, mutations, UI and messaging remain gated by field/retention/country approval; cross-domain block enforcement remains an engineering gap. |
 | Message, evidence and audit retention | D-020, D-039 | Category-specific retention/deletion, backups, legal hold, provider deletion, export, country-specific rights and response duties | Country legal/privacy review; processor and backup evidence; operational ownership; restore/replay design | Message/report collection, retention jobs, deletion claims, audit/consent storage |
 | Photo and private-field sharing | D-021, D-034 | Whether grants are offered; audience and resource scope; expiry/revocation; delivery and download behavior; controlled geography source and legacy city mapping | Product/privacy/security review; lawful basis and consent; delivery threat model; approved catalogue source, aliases and loss-aware backfill | Cross-member media, visibility expansion, city_id migration |
 | Moderator and safety operations | D-022, D-029 | Exceptional content access; report categories; evidence handling; staffing and language coverage; restrictions; appeals; emergency escalation; owner break-glass and oversight | Country-specific legal/operational evidence; separation of duties; case-scoped access and audit review | Reports, evidence intake, moderator console, enforcement |
@@ -37,7 +37,7 @@ Rules:
 
 The following dependencies must be checked together; closing one decision does not silently close another:
 
-1. D-019 must be reconciled across request/conversation, safety/block, account/profile lifecycle, media grants, notifications and data-rights contracts.
+1. D-019's selected behavior is reconciled across the owning contracts. The remaining task is engineering integration and negative tests across request/conversation, safety/block, account/profile lifecycle, media grants, notifications/deep links and data-rights enforcement.
 2. D-020 and D-039 must align across messages, reports, media, notifications, consent, audit, processors and backups.
 3. D-021 and D-034 must align with field-level visibility, explicit consent, grant revocation, block checks and the actual media delivery guarantee.
 4. D-022 and D-029 must align with case-scoped access, evidence storage, moderator staffing, audit oversight and appeals.
