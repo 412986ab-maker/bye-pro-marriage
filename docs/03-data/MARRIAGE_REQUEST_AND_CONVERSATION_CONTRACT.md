@@ -26,7 +26,8 @@ Allowed states:
 - `accepted`: recipient accepted while the request was pending; terminal.
 - `declined`: recipient declined while pending; terminal.
 - `withdrawn`: sender withdrew while pending; terminal.
-- `expired`: trusted server process expired the request under a future approved expiry policy; terminal.
+- `expired`: trusted server process expired the request 30 days after server creation; terminal.
+- `blocked`: trusted server block workflow terminalized a pending request after a bilateral block became active; terminal.
 
 Allowed transitions:
 
@@ -36,7 +37,8 @@ Allowed transitions:
 | pending | accept | recipient only | accepted |
 | pending | decline | recipient only | declined |
 | pending | withdraw | sender only | withdrawn |
-| pending | expire | trusted expiry worker only | expired |
+| pending | expire | trusted expiry worker only, after 30 days | expired |
+| pending | block | trusted server workflow after an active bilateral block | blocked |
 | terminal | any transition | nobody | denied |
 
 Rules:
@@ -45,10 +47,13 @@ Rules:
 - Sender and recipient are derived/validated server-side. Recipient must resolve to a currently discoverable, eligible profile; do not accept arbitrary account IDs as a way to address hidden accounts.
 - The recipient cannot accept or decline a request they sent. The sender cannot accept or decline their own outgoing request.
 - The sender cannot withdraw after any terminal transition.
-- A terminal request is immutable. Never reopen or mutate its terminal state; any later request is a new resource subject to the unresolved duplicate/cooldown policy.
-- Only a trusted server workflow can set `expired`. Clients cannot supply expiry timestamps or set state fields.
+- A terminal request is immutable. Never reopen or mutate its terminal state; any later request is a new resource subject to the approved pair-pending and cooldown rules.
+- D-018 permits no fixed total or active-request quota, but permits at most one pending request for a pair in either direction.
+- A pending request expires 30 days after server creation. Clients cannot supply expiry timestamps or set state fields.
+- After decline or expiry, a 30-day pair cooldown applies in either direction. The server-owned central policy must supply the configured cooldown; missing/invalid policy fails closed. Withdrawal does not create this pair cooldown.
+- Only a trusted server workflow can set `expired` or `blocked`. Clients cannot set terminal state fields.
 - Acceptance is a single atomic transition. A repeated identical command with the same idempotency key returns the original outcome; a conflicting replay returns a generic conflict without changing state.
-- Concurrent accept/decline/withdraw/expire attempts must produce at most one committed terminal transition.
+- Concurrent accept/decline/withdraw/expire/block attempts must produce at most one committed terminal transition.
 - All state changes use server timestamps and append-only transition events. Clients cannot backdate, reorder or delete events.
 
 ## 3. Request creation gate
@@ -67,7 +72,15 @@ Before creating a request, the backend must verify all of the following in one a
 
 If a required check cannot be completed, deny creation without exposing hidden-account existence or the internal reason. Do not create a partial request.
 
-The following are intentionally NOT assigned defaults: duplicate-request behavior, maximum active requests, per-period rate limits, cooldown after decline/withdrawal, and whether a request may be re-sent after decline. Until product/security/legal approval defines them, request creation remains disabled in the affected flow. Do not invent numbers or durations.
+D-018 product behavior is approved and supersedes the earlier unresolved wording:
+
+- No fixed total or active-request quota is imposed.
+- Only one pending request may exist per member pair, regardless of direction.
+- Each pending request expires 30 days after server creation.
+- A declined or expired request starts a 30-day cooldown for both members of that pair. The duration is supplied by the central server-owned policy; if it is missing or invalid, creation fails closed. A withdrawal does not start this pair cooldown.
+- Adaptive anti-abuse limits remain a separate central control. Do not invent a fixed per-period rate threshold or use IP alone as a member identity.
+
+These product rules do not approve physical request fields, event-history columns, retention periods, message storage, or API activation. The field dictionary and country/category retention gate remain mandatory before any request or conversation data is collected.
 
 ## 4. Conversation creation and membership
 
@@ -96,12 +109,12 @@ A notification is only a pointer to re-authorize the resource. It must not conta
 
 ## 6. Blocks, restrictions and suspension
 
-- A block is mutual for interaction: suppress discovery and prevent new requests in both directions.
-- Pending requests involving a newly blocked pair must no longer be actionable. The exact terminal state/event and user-facing wording require product approval; do not silently label it declined.
-- An existing conversation between a newly blocked pair must become unavailable for new reads/sends according to a defined policy gate. Whether it is hidden, read-only, or closed is a decision required before implementation.
-- Restricted accounts follow an explicit capability matrix. A generic `restricted=true` flag is insufficient.
-- Suspended accounts cannot discover profiles, create requests, accept/decline/withdraw requests or send messages. Treatment of existing conversations, evidence preservation and appeal access must follow the approved suspension policy.
-- Reinstatement never replays queued sends or automatically restores revoked access without a fresh authorization check.
+- A block is mutual for interaction: it immediately suppresses discovery and prevents new requests, conversation reads, message sends and media reads in both directions.
+- A pending request between newly blocked members transitions to terminal `blocked` through a trusted server workflow. It is never relabelled `declined` and cannot resume after unblock.
+- An accepted conversation is inaccessible to both members while the block is active. Unblocking does not restore the old conversation, prior media grants or queued actions; a new request and fresh mutual acceptance are required for a new conversation.
+- A block does not itself delete conversation content or safety evidence. Deletion and evidence retention follow the separate D-020/D-039 rules.
+- Restricted accounts follow the central capability matrix. A generic `restricted=true` flag is insufficient.
+- Suspended accounts cannot discover profiles, create requests, accept/decline/withdraw requests or send messages. Existing-resource access is re-evaluated through the current account and block gates; reinstatement never replays queued sends or restores access without fresh authorization.
 - Deletion/closure must not cascade-delete legally required audit evidence or silently retain message content forever. The retention/legal-hold decision governs each data class.
 
 ## 7. Privacy, enumeration and API errors

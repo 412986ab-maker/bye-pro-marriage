@@ -173,9 +173,9 @@ Country launch approval requires confirmation of applicable age rules, privacy/d
 
 Apply `docs/03-data/MARRIAGE_REQUEST_AND_CONVERSATION_CONTRACT.md` together with the field dictionary and visibility/lifecycle matrix before proposing any request, conversation, message, attachment or related audit schema.
 
-The contract is design-only. It does not authorize tables, migrations, API endpoints, client screens or data collection. Request creation and all conversation/message functionality remain disabled until the open product, privacy/legal and security decisions are recorded and the release checklist passes.
+The D-018 request lifecycle and D-019 block behavior are now approved at product-policy level and are recorded in the owning contract. This approval does not authorize tables, migrations, API endpoints, client screens or data collection. Request creation and all conversation/message functionality remain disabled until each proposed field has an approved dictionary record, category/country retention and deletion behavior are defined, country/eligibility gates are evidenced, API DTOs and transactional concurrency rules are tested, and the release checklist passes.
 
-In particular, no client conversation-creation endpoint is permitted; a conversation may be created only server-side in the same atomic successful recipient-acceptance operation. Country/policy gate failures must deny the operation. No retention duration, rate limit, request expiry, cooldown or post-block conversation behavior may be guessed.
+In particular, no client conversation-creation endpoint is permitted; a conversation may be created only server-side in the same atomic successful recipient-acceptance operation. Country/policy gate failures must deny the operation. The approved request expiry is 30 days; the declined/expired pair cooldown is 30 days under the central server-owned policy, while adaptive abuse thresholds remain separately governed. Do not invent retention periods, request/message field permissions or backup/legal-hold behavior.
 
 
 ## 10. Implementation-readiness evidence gate
