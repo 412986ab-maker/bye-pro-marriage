@@ -107,3 +107,21 @@ Deno.test("the approved report taxonomy is bounded and known", () => {
     if (!result.allowed) throw new Error(`Approved category rejected: ${category}`);
   }
 });
+
+
+Deno.test("report intake rejects blank, padded and non-string identifiers", () => {
+  const cases = [
+    [{ reporterAccountId: " " }, "INVALID_REPORTER"],
+    [{ reporterAccountId: " member-a " }, "INVALID_REPORTER"],
+    [{ targetAccountId: " " }, "INVALID_REPORTER"],
+    [{ resourceId: " " }, "INVALID_REPORTER"],
+    [{ reporterAccountId: 7 as never }, "INVALID_REPORTER"],
+    [{ category: null as never }, "INVALID_CATEGORY"],
+  ] as const;
+  for (const [override, expected] of cases) {
+    const result = evaluateReportSubmission({ ...base, ...override });
+    if (result.allowed || result.reason !== expected) {
+      throw new Error(`Expected ${expected}: ${JSON.stringify(result)}`);
+    }
+  }
+});

@@ -54,3 +54,27 @@ Deno.test("missing and malformed case/session state fails closed", () => {
   if (wrongResource.allowed || wrongResource.reason !== "INVALID_CASE_SCOPE") throw new Error("Out-of-case resource accepted");
   if (MAX_MODERATOR_CONTENT_SESSION_MINUTES !== 30) throw new Error("Approved 30-minute limit changed");
 });
+
+
+Deno.test("invalid current clock and malformed case/resource scopes fail closed", () => {
+  const invalidClock = evaluateModeratorContentAccess({ ...base, now: new Date(Number.NaN) });
+  if (invalidClock.allowed || invalidClock.reason !== "CURRENT_TIME_INVALID") {
+    throw new Error("Invalid current clock was accepted for moderator access");
+  }
+  const malformedCase = evaluateModeratorContentAccess({ ...base, caseId: " case-1 " });
+  if (malformedCase.allowed || malformedCase.reason !== "INVALID_CASE_SCOPE") {
+    throw new Error("Whitespace-padded case ID was accepted");
+  }
+  const malformedResourceList = evaluateModeratorContentAccess({
+    ...base, caseResourceIds: ["message-4", " message-5"],
+  });
+  if (malformedResourceList.allowed || malformedResourceList.reason !== "INVALID_CASE_SCOPE") {
+    throw new Error("Malformed case resource list was accepted");
+  }
+  const malformedTimeType = evaluateModeratorContentAccess({
+    ...base, sessionExpiresAt: 123 as never,
+  });
+  if (malformedTimeType.allowed || malformedTimeType.reason !== "SESSION_TIMESTAMP_INVALID") {
+    throw new Error("Non-string session expiry was accepted");
+  }
+});

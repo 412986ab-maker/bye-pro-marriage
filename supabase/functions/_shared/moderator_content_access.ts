@@ -35,7 +35,8 @@ export type ModeratorAccessDecision =
       | "STEP_UP_REQUIRED" | "AUDIT_UNAVAILABLE" | "APPROVERS_NOT_AUTHORIZED"
       | "INVALID_CASE_SCOPE" | "ACTOR_ID_REQUIRED" | "PURPOSE_REQUIRED" | "INVALID_PURPOSE"
       | "TWO_APPROVERS_REQUIRED" | "ACTOR_CANNOT_APPROVE_SELF"
-      | "SESSION_TIMESTAMP_INVALID" | "SESSION_EXPIRED" | "SESSION_TOO_LONG" | "SESSION_NOT_STARTED" };
+      | "CURRENT_TIME_INVALID" | "SESSION_TIMESTAMP_INVALID" | "SESSION_EXPIRED"
+      | "SESSION_TOO_LONG" | "SESSION_NOT_STARTED" };
 
 export function evaluateModeratorContentAccess(input: ModeratorAccessInput): ModeratorAccessDecision {
   if (input.actorAuthenticated !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
@@ -43,10 +44,18 @@ export function evaluateModeratorContentAccess(input: ModeratorAccessInput): Mod
   if (input.actorAssignedToCase !== true) return { allowed: false, reason: "CASE_NOT_ASSIGNED" };
   if (input.stepUpVerified !== true) return { allowed: false, reason: "STEP_UP_REQUIRED" };
   if (input.auditAvailable !== true) return { allowed: false, reason: "AUDIT_UNAVAILABLE" };
-  if (typeof input.actorId !== "string" || input.actorId.trim().length === 0) {
+  if (!(input.now instanceof Date) || !Number.isFinite(input.now.getTime())) {
+    return { allowed: false, reason: "CURRENT_TIME_INVALID" };
+  }
+  if (typeof input.actorId !== "string" || input.actorId.trim().length === 0 ||
+      input.actorId !== input.actorId.trim()) {
     return { allowed: false, reason: "ACTOR_ID_REQUIRED" };
   }
-  if (!input.caseId?.trim() || !input.resourceId?.trim() || !Array.isArray(input.caseResourceIds) ||
+  if (typeof input.caseId !== "string" || !input.caseId.trim() || input.caseId !== input.caseId.trim() ||
+      typeof input.resourceId !== "string" || !input.resourceId.trim() ||
+      input.resourceId !== input.resourceId.trim() ||
+      !Array.isArray(input.caseResourceIds) ||
+      input.caseResourceIds.some((id) => typeof id !== "string" || !id.trim() || id !== id.trim()) ||
       !input.caseResourceIds.includes(input.resourceId)) {
     return { allowed: false, reason: "INVALID_CASE_SCOPE" };
   }
@@ -62,6 +71,10 @@ export function evaluateModeratorContentAccess(input: ModeratorAccessInput): Mod
   if (approvers.includes(input.actorId)) return { allowed: false, reason: "ACTOR_CANNOT_APPROVE_SELF" };
   if (input.approversAuthorized !== true) return { allowed: false, reason: "APPROVERS_NOT_AUTHORIZED" };
 
+  if (typeof input.sessionGrantedAt !== "string" || !input.sessionGrantedAt.trim() ||
+      typeof input.sessionExpiresAt !== "string" || !input.sessionExpiresAt.trim()) {
+    return { allowed: false, reason: "SESSION_TIMESTAMP_INVALID" };
+  }
   const grantedAt = Date.parse(input.sessionGrantedAt);
   const expiresAt = Date.parse(input.sessionExpiresAt);
   const maxDuration = MAX_MODERATOR_CONTENT_SESSION_MINUTES * 60 * 1000;

@@ -73,11 +73,17 @@ export type ReportSubmissionDecision =
  */
 export function evaluateReportSubmission(input: ReportSubmissionInput): ReportSubmissionDecision {
   if (input.authUserVerified !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
-  if (!input.reporterAccountId || !input.targetAccountId || !input.resourceId ||
+  if (typeof input.reporterAccountId !== "string" || !input.reporterAccountId.trim() ||
+      input.reporterAccountId !== input.reporterAccountId.trim() ||
+      typeof input.targetAccountId !== "string" || !input.targetAccountId.trim() ||
+      input.targetAccountId !== input.targetAccountId.trim() ||
+      typeof input.resourceId !== "string" || !input.resourceId.trim() ||
+      input.resourceId !== input.resourceId.trim() ||
       input.reporterAccountId === input.targetAccountId) {
     return { allowed: false, reason: "INVALID_REPORTER" };
   }
-  if (!ALLOWED_REPORT_CATEGORIES.has(input.category as ReportCategory)) {
+  if (typeof input.category !== "string" ||
+      !ALLOWED_REPORT_CATEGORIES.has(input.category as ReportCategory)) {
     return { allowed: false, reason: "INVALID_CATEGORY" };
   }
   if (input.resourceReferenceAuthorized !== true) {
