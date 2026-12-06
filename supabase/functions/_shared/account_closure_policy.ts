@@ -104,7 +104,8 @@ export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): 
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.accountClosureConfirmed !== true) return { allowed: false, reason: "CLOSURE_NOT_CONFIRMED" };
   if (input.workerAuthorized !== true) return { allowed: false, reason: "WORKER_NOT_AUTHORIZED" };
-  if (!Array.isArray(input.completedStages)) {
+  const completedStages = input.completedStages;
+  if (!Array.isArray(completedStages)) {
     return { allowed: false, reason: "STAGE_STATE_UNAVAILABLE" };
   }
   const orderedStages: readonly AccountDeletionStage[] = [
@@ -114,9 +115,12 @@ export function evaluateAccountDeletionStage(input: AccountDeletionStageInput): 
     "remove_account_records",
     "delete_auth_user",
   ];
+  if (completedStages.some((completed) => !orderedStages.includes(completed))) {
+    return { allowed: false, reason: "STAGE_STATE_UNAVAILABLE" };
+  }
   const currentIndex = orderedStages.indexOf(input.stage);
   const requiredStages = orderedStages.slice(0, currentIndex);
-  if (requiredStages.some((required) => !input.completedStages.includes(required))) {
+  if (requiredStages.some((required) => !completedStages.includes(required))) {
     return { allowed: false, reason: "STAGE_DEPENDENCIES_INCOMPLETE" };
   }
   if (input.activeLegalHold !== true && input.activeLegalHold !== false) {

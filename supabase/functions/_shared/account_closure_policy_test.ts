@@ -1,6 +1,7 @@
 import {
   evaluateAccountClosureRequest,
   evaluateAccountDeletionStage,
+  type AccountDeletionStageInput,
 } from "./account_closure_policy.ts";
 
 const now = new Date("2026-12-06T09:00:00.000Z");
@@ -58,8 +59,8 @@ Deno.test("repeated closure requests preserve the original timestamp", () => {
 });
 
 Deno.test("deletion stages require trusted worker, confirmed closure and available legal-hold state", () => {
-  const valid = {
-    stage: "delete_active_profile_content" as const,
+  const valid: AccountDeletionStageInput = {
+    stage: "delete_active_profile_content",
     accountClosureConfirmed: true, workerAuthorized: true, policyAvailable: true,
     completedStages: ["hide_and_restrict"], dependenciesComplete: true,
     activeLegalHold: false, legalHoldCoversStage: false,
@@ -68,7 +69,7 @@ Deno.test("deletion stages require trusted worker, confirmed closure and availab
   if (!allowed.allowed || !allowed.idempotent || !allowed.authDeletionLast) {
     throw new Error("Valid deletion worker stage should be allowed idempotently");
   }
-  const cases = [
+  const cases: Array<[Partial<AccountDeletionStageInput>, string]> = [
     [{ workerAuthorized: false }, "WORKER_NOT_AUTHORIZED"],
     [{ accountClosureConfirmed: false }, "CLOSURE_NOT_CONFIRMED"],
     [{ policyAvailable: false }, "POLICY_UNAVAILABLE"],
@@ -79,6 +80,7 @@ Deno.test("deletion stages require trusted worker, confirmed closure and availab
     [{ activeLegalHold: true, legalHoldCoversStage: undefined }, "HOLD_SCOPE_UNAVAILABLE"],
     [{ completedStages: undefined }, "STAGE_STATE_UNAVAILABLE"],
     [{ completedStages: [] }, "STAGE_DEPENDENCIES_INCOMPLETE"],
+    [{ completedStages: ["unknown"] as never }, "STAGE_STATE_UNAVAILABLE"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateAccountDeletionStage({ ...valid, ...override });
@@ -110,12 +112,12 @@ Deno.test("every deletion stage requires all earlier stages to be complete", () 
     activeLegalHold: false,
     legalHoldCoversStage: false,
   };
-  const cases = [
-    { stage: "hide_and_restrict" as const, completedStages: [] as const },
-    { stage: "delete_active_profile_content" as const, completedStages: ["hide_and_restrict"] as const },
-    { stage: "delete_media" as const, completedStages: ["hide_and_restrict", "delete_active_profile_content"] as const },
-    { stage: "remove_account_records" as const, completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media"] as const },
-    { stage: "delete_auth_user" as const, completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media", "remove_account_records"] as const },
+  const cases: readonly AccountDeletionStageInput[] = [
+    { stage: "hide_and_restrict", completedStages: [], accountClosureConfirmed: true, workerAuthorized: true, policyAvailable: true, dependenciesComplete: true, activeLegalHold: false, legalHoldCoversStage: false },
+    { stage: "delete_active_profile_content", completedStages: ["hide_and_restrict"], ...common },
+    { stage: "delete_media", completedStages: ["hide_and_restrict", "delete_active_profile_content"], ...common },
+    { stage: "remove_account_records", completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media"], ...common },
+    { stage: "delete_auth_user", completedStages: ["hide_and_restrict", "delete_active_profile_content", "delete_media", "remove_account_records"], ...common },
   ];
   for (const item of cases) {
     const result = evaluateAccountDeletionStage({ ...common, ...item });
