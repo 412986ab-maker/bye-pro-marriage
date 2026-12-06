@@ -75,7 +75,7 @@ select is((
 ), 'LY', 'Self-declared nationality remains in the Auth-owned metadata record');
 
 select is((
-  select country_code
+  select country_code::text
     from public.user_profiles
    where account_id = '10000000-0000-4000-8000-000000000001'
 ), null::text, 'Nationality is not copied into the separate profile country/residence field');
