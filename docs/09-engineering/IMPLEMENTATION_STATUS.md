@@ -568,3 +568,13 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 
 - Removed the incorrect fixed 30-day request-pair cooldown. The 30-day request expiry remains fixed as approved; the post-decline/expiry cooldown is now a server-owned duration parameter and has no guessed default. Missing, malformed or negative configuration fails closed, while an explicit configured zero is supported.
 - Hardened photo grant read/create paths so an unknown or missing block-state value cannot be interpreted as an unblocked pair.
+
+
+## Account-state enforcement at direct RLS and Storage boundaries — 2026-12-06
+
+- Extended the branch-only profile write-scope migration with caller-scoped, no-argument SECURITY DEFINER capability checks derived from `auth.uid()`.
+- Closed accounts retain owner-read access only to their account-status row so the authenticated API can return the existing `ACCOUNT_ACCESS_DISABLED` response; the owner profile and membership code are hidden from direct PostgREST reads after closure.
+- All four private profile-photo Storage operations now require an active account, preventing restricted/suspended/closed accounts from bypassing the API through direct Storage calls.
+- Expanded pgTAP with direct RLS tests for closed-profile/code reads and helper results; Storage policy tests now assert the active-state gate.
+- Expanded the down/up rehearsal to verify the new helpers, read policies and Storage policies are fully removed/restored on rollback.
+- The hosted Preview database and Storage policies remain unchanged; this is still a local migration candidate awaiting clean CI replay and rollback evidence.

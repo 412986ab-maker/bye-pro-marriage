@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(63);
+select plan(67);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -192,6 +192,16 @@ select is((
   )
   select count(*)::int from attempted
 ), 0, 'Closed account cannot update its profile through direct table access');
+select is((select count(*)::int from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'), 0,
+  'Closed account cannot read its profile through direct RLS');
+select is((select count(*)::int from public.membership_codes
+  where account_id = '10000000-0000-4000-8000-000000000001'), 0,
+  'Closed account cannot read its membership code through direct RLS');
+select is(public.current_account_is_not_closed(), false,
+  'Closed account read capability helper returns false');
+select is(public.current_account_is_active(), false,
+  'Closed account media capability helper returns false');
 reset role;
 
 update public.user_accounts
@@ -589,6 +599,7 @@ select ok((
     position('auth.uid()' in coalesce(qual, '') || coalesce(with_check, '')) > 0
     and position('profile-photos' in coalesce(qual, '') || coalesce(with_check, '')) > 0
     and position('storage.foldername(name)' in coalesce(qual, '') || coalesce(with_check, '')) > 0
+    and position('current_account_is_active' in coalesce(qual, '') || coalesce(with_check, '')) > 0
   )
     from pg_policies
    where schemaname = 'storage'

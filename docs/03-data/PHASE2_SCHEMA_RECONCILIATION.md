@@ -207,8 +207,10 @@ These decisions are governance-only unless explicitly marked otherwise in the de
 Read-only reinspection of Preview column privileges identified a gap between the narrowed `/me/profile` API DTO and the existing PostgREST table grants: the authenticated role still held UPDATE privileges for `country_code`, `city_name` and the legacy global `visibility` column.
 
 The branch now contains a narrowly scoped candidate migration, `20261206121000_restrict_profile_client_update_scope.sql`, with a tested rollback file. It:
-- retains the legacy columns and owner SELECT access unchanged;
-- leaves authenticated UPDATE only on `display_name`;
-- gates direct profile UPDATE through RLS on owner identity and `user_accounts.account_status = 'active'`, matching the current API behavior for restricted, suspended and closed accounts.
+- retains legacy geography/global-visibility columns without client UPDATE grants;
+- leaves authenticated profile UPDATE only on `display_name` and only for an active owner;
+- keeps the user's account-status row owner-readable for the API response, but hides the owner profile and membership code from direct RLS reads after closure;
+- makes all four owner-only Storage operations require the account to be active, so restricted/suspended/closed accounts cannot bypass the capability gate with a direct Storage request;
+- uses two no-argument, SECURITY DEFINER helper functions that derive only the caller's own state from `auth.uid()`, with execution granted only to authenticated users.
 
-This is a repository candidate only. The configured hosted Preview project was not changed; its old grants remain until a separately authorized deployment. The migration must pass the clean local replay, pgTAP tests and the explicit down/up rollback rehearsal before it can be considered rollout-ready.
+This is a repository candidate only. The configured hosted Preview project was not changed; its old grants and Storage policies remain until a separately authorized deployment. The migration must pass the clean local replay, pgTAP tests and the explicit down/up rollback rehearsal before it can be considered rollout-ready.
