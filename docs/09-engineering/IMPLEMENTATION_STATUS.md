@@ -641,3 +641,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Added pgTAP checks for grants, RLS isolation, member-to-member privacy, no self-block, closed-account denial and the lookup index; expanded the down/up migration rehearsal to include the block migration.
 - Block record storage and own-block management are implemented in source; discovery/request/conversation/media enforcement is not yet wired because those member-facing routes are not yet implemented. The block policy helper defines the required bilateral effects; each future interaction route must query both directions before granting access.
 - Migration `20261206154000_member_blocks.sql` is local to the Phase 2 branch and has not yet been applied to Preview. No production database or deployment was changed.
+
+
+## Central block-safety capability clarification — 2026-12-06
+
+- Added an explicit `canManageOwnBlocks` capability to the central account capability map.
+- Active, restricted and suspended accounts can manage only their own outgoing block list as a narrowly scoped self-protection action. This does not grant any other member interaction, profile write, discovery, request, conversation, message or media access.
+- Closed and unknown account states deny block management.
+- The API checks this capability explicitly rather than relying only on the general self-read capability.
+- pgTAP failure root cause from run 47669358478 was the deterministic membership-code generator left in a forced-collision test state before block fixture signup. The test suite now restores the original cryptographic numeric generator before creating additional fixtures and plans exactly 106 assertions.
