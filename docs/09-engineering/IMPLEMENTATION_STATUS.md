@@ -705,3 +705,13 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - The authenticated API integration test logs the local member in before updating Auth metadata, then verifies the new value and checks the profile country column remains null.
 - Clean local replay, all 117 pgTAP/RLS assertions, migration rollback/reapply, rollback shell syntax, authenticated API integration, web type-check/build, Flutter analyze/tests and repository checks all passed.
 - No hosted Supabase migration/config change, PR, merge, production deployment or APK packaging occurred.
+
+
+## Verified nationality correction, catalogue validation and block-input hardening — 2026-12-06
+
+- Commit `a94621dcf8861eb5c89a382ac07ccc95f40dbd43` passed all five GitHub Actions jobs in run [47687986906](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47687986906).
+- Web registration and the account-area nationality correction editor now both reject malformed catalogue data before rendering or saving: exactly 22 unique ISO alpha-2 codes, with non-empty Arabic and English names.
+- The mobile account-area editor uses the same bundled 22-country catalogue and the same strict metadata boundary. Nationality remains Auth-only self-declaration; it does not populate profile country/residence or authorize any feature.
+- The bilateral block command helper now rejects blank, padded and non-string member identifiers at runtime and refuses malformed stored block edges during unblock. New Deno tests cover these cases.
+- CI passed API/Deno, web type-check/build, Flutter analyze/tests, repository contract checks, clean local migration replay, all 117 pgTAP/RLS assertions, migration rollback/reapply, rollback shell syntax and authenticated API integration.
+- The branch-only block migrations remain unapplied to hosted Supabase Preview/Production. No PR, merge, production deployment or APK release occurred.
