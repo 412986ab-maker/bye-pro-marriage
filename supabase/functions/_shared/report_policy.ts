@@ -85,7 +85,7 @@ export function evaluateReportSubmission(input: ReportSubmissionInput): ReportSu
   if (input.rateControlAvailable !== true) {
     return { allowed: false, reason: "RATE_CONTROL_UNAVAILABLE" };
   }
-  if (input.hasAttachments === true) {
+  if (input.hasAttachments !== false) {
     return { allowed: false, reason: "ATTACHMENTS_NOT_SUPPORTED" };
   }
   if (input.narrativeLength !== null) {

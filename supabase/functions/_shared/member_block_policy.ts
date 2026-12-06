@@ -22,7 +22,7 @@ export type BlockPolicyDecision =
       restorePriorConsentOnUnblock: false;
     }> }
   | { allowed: false; reason:
-      | "POLICY_UNAVAILABLE" | "AUTH_NOT_VERIFIED" | "INVALID_TARGET"
+      | "POLICY_UNAVAILABLE" | "INVALID_ACTION" | "AUTH_NOT_VERIFIED" | "INVALID_TARGET"
       | "ACCOUNT_STATE_UNAVAILABLE" | "ACCOUNT_CLOSED" | "BLOCK_STATE_UNAVAILABLE"
       | "NOT_BLOCK_OWNER" };
 
@@ -39,6 +39,9 @@ const BLOCK_EFFECTS = Object.freeze({
 
 /** Bilateral interaction block. Unblocking never restores previous relationship consent. */
 export function evaluateBlockCommand(input: BlockPolicyInput): BlockPolicyDecision {
+  if (input.action !== "block" && input.action !== "unblock") {
+    return { allowed: false, reason: "INVALID_ACTION" };
+  }
   if (input.policyAvailable !== true) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
   if (input.authUserVerified !== true) return { allowed: false, reason: "AUTH_NOT_VERIFIED" };
   if (!input.actorId || !input.targetId || input.actorId === input.targetId) {

@@ -52,6 +52,7 @@ Deno.test("report intake fails closed without policy, staffed coverage or rate-c
     [{ narrativeLength: 1201 }, "NARRATIVE_TOO_LONG"],
     [{ narrativeLength: -1 }, "INVALID_NARRATIVE_LENGTH"],
     [{ hasAttachments: true }, "ATTACHMENTS_NOT_SUPPORTED"],
+    [{ hasAttachments: undefined }, "ATTACHMENTS_NOT_SUPPORTED"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateReportSubmission({ ...base, ...override });

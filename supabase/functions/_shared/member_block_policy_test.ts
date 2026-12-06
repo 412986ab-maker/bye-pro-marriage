@@ -62,3 +62,14 @@ Deno.test("self-block, unauthenticated, closed, unknown and missing block state 
     if (result.allowed || result.reason !== expected) throw new Error(`Expected ${expected}: ${JSON.stringify(result)}`);
   }
 });
+
+
+Deno.test("unknown block actions are never interpreted as unblock", () => {
+  const result = evaluateBlockCommand({
+    ...base, action: "restore" as never, pairIsBlocked: true,
+    existingBlock: { blockerId: "member-a", blockedId: "member-b" },
+  });
+  if (result.allowed || result.reason !== "INVALID_ACTION") {
+    throw new Error("Unknown block action was interpreted as unblock");
+  }
+});
