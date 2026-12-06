@@ -2,26 +2,56 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { createClient } from "../../lib/supabase/client";
 import { PasswordField } from "./password-field";
 
 type AuthMode = "register" | "login";
+type NationalityOption = { code: string; name_ar: string; name_en: string };
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [nationalityCode, setNationalityCode] = useState("");
+  const [nationalityCountries, setNationalityCountries] = useState<NationalityOption[]>([]);
+  const [nationalityCatalogueFailed, setNationalityCatalogueFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const isRegister = mode === "register";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/catalogues/arab_countries.json", { cache: "force-cache" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Nationality catalogue unavailable");
+        return response.json() as Promise<NationalityOption[]>;
+      })
+      .then((items) => {
+        if (cancelled) return;
+        const codes = new Set(items.map((item) => item.code));
+        if (!Array.isArray(items) || items.length !== 22 || codes.size !== 22 ||
+            items.some((item) => !/^[A-Z]{2}$/.test(item.code) || !item.name_ar)) {
+          throw new Error("Invalid nationality catalogue");
+        }
+        setNationalityCountries(items);
+      })
+      .catch(() => {
+        if (!cancelled) setNationalityCatalogueFailed(true);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
 
+    if (isRegister && !nationalityCountries.some((country) => country.code === nationalityCode)) {
+      setMessage("اختر جنسيتك من القائمة لإكمال التسجيل.");
+      return;
+    }
     if (isRegister && password !== passwordConfirmation) {
       setMessage("كلمتا المرور غير متطابقتين.");
       return;
@@ -36,6 +66,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           email: email.trim(),
           password,
           options: {
+            data: { nationality_country_code: nationalityCode },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`
           }
         });
@@ -101,6 +132,31 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           required
           maxLength={254}
         />
+
+        {isRegister ? (
+          <>
+            <label htmlFor="auth-nationality">الجنسية</label>
+            <select
+              id="auth-nationality"
+              className="auth-country-select"
+              value={nationalityCode}
+              onChange={(event) => setNationalityCode(event.target.value)}
+              required
+              disabled={nationalityCatalogueFailed || nationalityCountries.length === 0}
+            >
+              <option value="">اختر جنسيتك</option>
+              {nationalityCountries.map((country) => (
+                <option key={country.code} value={country.code}>{country.name_ar}</option>
+              ))}
+            </select>
+            <p className="auth-catalogue-note">
+              الجنسية بيان تختاره بنفسك، وهي منفصلة عن دولة الإقامة.
+            </p>
+            {nationalityCatalogueFailed ? (
+              <p className="auth-message" role="alert">تعذر تحميل قائمة الجنسيات. أعد تحميل الصفحة.</p>
+            ) : null}
+          </>
+        ) : null}
 
         <PasswordField
           id="auth-password"

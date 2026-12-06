@@ -514,3 +514,10 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Updated the OpenAPI contract, web editor, Android editor and authenticated API integration test together.
 - The physical legacy columns remain untouched for loss-aware future migration; no data was rewritten. Read-only Preview aggregate inspection showed one profile row, private visibility, and no country/city values.
 - The profile remains a private draft. No discovery or publication behavior was enabled.
+
+
+## Registration nationality selection — 2026-12-06
+
+- Added the Arab nationality selector to web and Android registration. It stores the user's explicit country choice in Auth user metadata as `nationality_country_code`.
+- A canonical 22-entry ISO alpha-2 catalogue is maintained at `shared/catalogues/arab_countries.json`; the web public asset and Flutter asset are synchronized copies validated in CI and by a Flutter catalogue test.
+- The value is self-declared only. It is not proof of citizenship, residence, identity/age eligibility, authorization, or a country signup restriction. Residence remains separate and is not inferred.

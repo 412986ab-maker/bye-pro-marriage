@@ -271,3 +271,11 @@ A candidate field or entity in this dictionary is not implemented merely because
 Every member-visible field must have an explicit field-level audience allowlist, with private as the default. Supported audience options are private, verified eligible members, and a member with whom the owner has a mutually accepted marriage request, but only where the individual field classification allows that audience. Identity documents, full birth date, contact details, credentials, reports, risk indicators, moderation notes and internal/system fields are non-shareable and cannot be overridden by a user setting. The field dictionary must explicitly mark non-shareable fields and permitted audiences; a generic profile visibility flag is not sufficient.
 
 Nationality and residence are separate concepts and must never be inferred from each other, IP address or device locale. Country/city values are to use a controlled, localized catalogue with stable identifiers and aliases. The authoritative catalogue provider, licence, update owner and legacy city mapping are not yet selected; do not add city identifiers or migrate free-form values until those are documented and a loss-aware backfill/rollback plan is approved.
+
+
+## Nationality selection — implementation scope (2026-12-06)
+
+- Registration collects one self-declared nationality country code from the current 22 Arab League member states using ISO 3166-1 alpha-2.
+- The value is stored as Supabase Auth user metadata under `nationality_country_code`. It is user-declared and user-editable metadata, not verified citizenship, current residence, age/identity evidence, authorization state, or a country launch gate.
+- Residence is not collected here and must never be inferred from nationality, IP address or device locale.
+- Canonical catalogue source: `shared/catalogues/arab_countries.json`; web and Flutter assets are synchronized copies checked in CI. Source membership snapshot: Internacia League of Arab States membership map, dataset v5.3.0, CC BY 4.0: https://internacia.io/explore/map/?id=LAS.

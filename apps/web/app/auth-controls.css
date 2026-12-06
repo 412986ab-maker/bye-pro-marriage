@@ -76,3 +76,20 @@
   .membership-code-value strong { font-size: 21px; }
   .membership-copy-action { min-height: 38px; padding-inline: 11px; }
 }
+
+.auth-form select.auth-country-select {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 15px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.auth-form select.auth-country-select:focus-visible {
+  outline: 3px solid rgba(181, 138, 82, 0.42);
+  outline-offset: 2px;
+}
+.auth-catalogue-note { margin: -4px 0 4px; color: var(--muted); font-size: 11px; line-height: 1.7; }

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/catalogues/arab_countries.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
@@ -21,12 +23,20 @@ class _AuthScreenState extends State<AuthScreen> {
   final _confirmationController = TextEditingController();
 
   AuthMode _mode = AuthMode.login;
+  late final Future<List<ArabCountry>> _arabCountriesFuture;
+  String? _nationalityCode;
   bool _pending = false;
   String? _message;
   bool _messageIsError = false;
 
   bool get _isRegister => _mode == AuthMode.register;
   bool get _isRecover => _mode == AuthMode.recover;
+
+  @override
+  void initState() {
+    super.initState();
+    _arabCountriesFuture = ArabCountry.load();
+  }
 
   @override
   void dispose() {
@@ -47,6 +57,10 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
+    if (_isRegister && (_nationalityCode == null || _nationalityCode!.isEmpty)) {
+      _showMessage('اختر جنسيتك لإكمال التسجيل.', isError: true);
+      return;
+    }
 
     setState(() {
       _pending = true;
@@ -71,6 +85,7 @@ class _AuthScreenState extends State<AuthScreen> {
         final response = await auth.signUp(
           email: email,
           password: password,
+          data: {'nationality_country_code': _nationalityCode},
           emailRedirectTo: AppConfig.authRedirectUrl,
         );
         if (response.session == null) {
@@ -219,6 +234,55 @@ class _AuthScreenState extends State<AuthScreen> {
                               return null;
                             },
                           ),
+                          if (_isRegister) ...[
+                            const SizedBox(height: 18),
+                            const Text(
+                              'الجنسية',
+                              style: TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            FutureBuilder<List<ArabCountry>>(
+                              future: _arabCountriesFuture,
+                              builder: (context, snapshot) {
+                                if (snapshot.connectionState != ConnectionState.done) {
+                                  return const LinearProgressIndicator();
+                                }
+                                if (snapshot.hasError || !snapshot.hasData) {
+                                  return const Text(
+                                    'تعذر تحميل قائمة الجنسيات. أعد المحاولة.',
+                                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                                  );
+                                }
+                                return DropdownButtonFormField<String>(
+                                  initialValue: _nationalityCode,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    border: OutlineInputBorder(),
+                                    hintText: 'اختر جنسيتك',
+                                  ),
+                                  items: snapshot.data!.map((country) => DropdownMenuItem(
+                                    value: country.code,
+                                    child: Text(country.nameAr),
+                                  )).toList(),
+                                  onChanged: _pending ? null : (value) {
+                                    setState(() => _nationalityCode = value);
+                                  },
+                                  validator: (value) => value == null || value.isEmpty
+                                      ? 'اختر جنسيتك.'
+                                      : null,
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'الجنسية بيان تختاره بنفسك، وهي منفصلة عن دولة الإقامة.',
+                              style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.7),
+                            ),
+                          ],
                           if (!_isRecover) ...[
                             const SizedBox(height: 18),
                             const Text(

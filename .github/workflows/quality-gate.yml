@@ -83,6 +83,12 @@ jobs:
           test -f docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md
           test -f scripts/validate_phase2_decision_matrix.py
           test -f scripts/test_validate_phase2_decision_matrix.py
+          test -f shared/catalogues/arab_countries.json
+          test -f apps/web/public/catalogues/arab_countries.json
+          test -f apps/mobile/assets/catalogues/arab_countries.json
+          test -f apps/mobile/lib/core/catalogues/arab_countries.dart
+          test -f apps/mobile/test/arab_countries_test.dart
+          test -f scripts/validate_arab_country_catalogue.py
           test -f supabase/tests/identity_and_rls.test.sql
           test -f supabase/functions/api-v1/index.ts
           test -f supabase/functions/_shared/http_test.ts
@@ -128,6 +134,9 @@ jobs:
 
       - name: Validate Phase 2 decision closure matrix
         run: python3 scripts/validate_phase2_decision_matrix.py
+
+      - name: Validate Arab nationality catalogue
+        run: python3 scripts/validate_arab_country_catalogue.py
 
       - name: Check migration naming and non-empty files
         shell: bash
