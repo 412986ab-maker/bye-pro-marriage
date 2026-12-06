@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 required_commands=(curl jq supabase)
 for command_name in "${required_commands[@]}"; do
@@ -34,6 +34,15 @@ fi
 
 temporary_directory="$(mktemp -d)"
 functions_pid=""
+
+# Keep integration failures actionable without tracing commands or leaking tokens.
+report_integration_failure() {
+  local exit_code="$?"
+  local failed_line="$1"
+  printf 'API integration failed at script line %s (exit %s).\n' "$failed_line" "$exit_code" >&2
+  return "$exit_code"
+}
+trap 'report_integration_failure "$LINENO"' ERR
 
 cleanup() {
   if [[ -n "$functions_pid" ]]; then
