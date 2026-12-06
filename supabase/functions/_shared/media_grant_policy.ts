@@ -19,7 +19,7 @@ export type MediaGrantDecision =
       | "MUTUAL_ACCEPTANCE_REQUIRED" | "BLOCK_STATE_UNAVAILABLE" | "BLOCKED"
       | "MEDIA_NOT_APPROVED" | "GRANT_NOT_FOUND" | "GRANT_SCOPE_MISMATCH"
       | "GRANT_REVOKED" | "GRANT_EXPIRED" | "GRANT_TIMESTAMP_INVALID"
-      | "CURRENT_TIME_INVALID" | "RECIPIENT_AUTHORIZATION_REQUIRED" />;
+      | "CURRENT_TIME_INVALID" | "RECIPIENT_AUTHORIZATION_REQUIRED" };
 
 /** Explicit per-resource/per-recipient consent. No action in this policy enables downloads. */
 export function evaluateMediaGrant(input: MediaGrantInput, now: Date): MediaGrantDecision {
