@@ -15,7 +15,8 @@ export type RequestCreationInput = Readonly<{
   senderEligible: boolean;
   recipientEligible: boolean;
   blocked: boolean | null | undefined;
-  cooldownActive: boolean | null | undefined;
+  /** Server-owned duration from the central request policy; null/undefined is not configured. */
+  pairCooldownMs: number | null | undefined;
   existingRequests: readonly ExistingPairRequest[];
 }>;
 
@@ -29,7 +30,7 @@ export type RequestCreationDecision =
         | "ACCOUNT_INELIGIBLE"
         | "BLOCKED"
         | "BLOCK_STATE_UNAVAILABLE"
-        | "COOLDOWN_STATE_UNAVAILABLE"
+        | "COOLDOWN_POLICY_UNAVAILABLE"
         | "COOLDOWN_ACTIVE"
         | "PAIR_ALREADY_PENDING";
       existingDirection?: "outgoing" | "incoming";
@@ -37,9 +38,7 @@ export type RequestCreationDecision =
 
 /** Approved product policy: no numeric request cap; each request expires after 30 days. */
 export const MARRIAGE_REQUEST_TTL_DAYS = 30;
-export const MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS = 30;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Pure policy decision. Callers must supply server-derived identities, eligibility,
@@ -59,8 +58,10 @@ export function evaluateRequestCreation(
   }
   if (input.blocked === true) return { allowed: false, reason: "BLOCKED" };
   if (input.blocked !== false) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
-  if (input.cooldownActive === true) return { allowed: false, reason: "COOLDOWN_ACTIVE" };
-  if (input.cooldownActive !== false) return { allowed: false, reason: "COOLDOWN_STATE_UNAVAILABLE" };
+  if (input.pairCooldownMs === null || input.pairCooldownMs === undefined ||
+      !Number.isSafeInteger(input.pairCooldownMs) || input.pairCooldownMs < 0) {
+    return { allowed: false, reason: "COOLDOWN_POLICY_UNAVAILABLE" };
+  }
   if (!Array.isArray(input.existingRequests)) return { allowed: false, reason: "POLICY_UNAVAILABLE" };
 
   const pending = input.existingRequests.find((request) =>
@@ -94,9 +95,8 @@ export function evaluateRequestCreation(
     latestCooldownAt = Math.max(latestCooldownAt, terminalTime);
   }
 
-  const pairCooldownMs = MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS * DAY_MS;
-  if (latestCooldownAt !== Number.NEGATIVE_INFINITY &&
-      now.getTime() - latestCooldownAt < pairCooldownMs) {
+  if (input.pairCooldownMs > 0 && latestCooldownAt !== Number.NEGATIVE_INFINITY &&
+      now.getTime() - latestCooldownAt < input.pairCooldownMs) {
     return { allowed: false, reason: "COOLDOWN_ACTIVE" };
   }
 

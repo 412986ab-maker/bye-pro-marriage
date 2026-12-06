@@ -554,3 +554,11 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Expanded pgTAP coverage for the display-name-only update grant and for restricted/suspended/closed account write denial through direct SQL/RLS.
 - Added a reversible down migration and a CI rollback/reapply rehearsal against the disposable local Supabase database. The hosted Preview project remains untouched.
 - Migration rollout is not complete until the new CI run and rollback rehearsal pass; no hosted migration has been applied.
+
+
+## Request cooldown configuration correction — 2026-12-06
+
+- Removed the unapproved fixed 30-day pair cooldown. D-018 fixes the request expiry at 30 days but leaves post-decline/expiry cooldown duration configurable through a server-owned policy.
+- Request creation now requires a non-negative safe-integer `pairCooldownMs` supplied by the central server policy. Missing/invalid configuration fails closed; an explicit zero value is allowed only when configured by the server.
+- Added tests for custom durations, exact expiry boundary, explicit zero and missing/invalid configuration.
+- Hardened photo grant checks so both `null` and `undefined` block state deny access rather than being treated as unblocked.

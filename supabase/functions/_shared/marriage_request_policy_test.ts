@@ -2,7 +2,6 @@ import {
   evaluateRequestCreation,
   evaluateRequestTransition,
   MARRIAGE_REQUEST_TTL_DAYS,
-  MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS,
   type RequestCreationInput,
 } from "./marriage_request_policy.ts";
 
@@ -14,7 +13,7 @@ const base: RequestCreationInput = {
   senderEligible: true,
   recipientEligible: true,
   blocked: false,
-  cooldownActive: false,
+  pairCooldownMs: 60_000,
   existingRequests: [],
 };
 
@@ -51,12 +50,15 @@ Deno.test("request policy blocks duplicate outgoing pending requests", () => {
   }
 });
 
-Deno.test("request policy fails closed for unavailable policy, ineligible accounts, blocks and cooldown", () => {
+Deno.test("request policy fails closed for unavailable policy, ineligible accounts, blocks and missing cooldown configuration", () => {
   const cases: Array<[Partial<RequestCreationInput>, string]> = [
     [{ policyAvailable: false }, "POLICY_UNAVAILABLE"],
     [{ senderEligible: false }, "ACCOUNT_INELIGIBLE"],
     [{ blocked: true }, "BLOCKED"],
-    [{ cooldownActive: true }, "COOLDOWN_ACTIVE"],
+    [{ pairCooldownMs: null }, "COOLDOWN_POLICY_UNAVAILABLE"],
+    [{ pairCooldownMs: undefined }, "COOLDOWN_POLICY_UNAVAILABLE"],
+    [{ pairCooldownMs: -1 }, "COOLDOWN_POLICY_UNAVAILABLE"],
+    [{ pairCooldownMs: 1.5 }, "COOLDOWN_POLICY_UNAVAILABLE"],
     [{ senderId: "member-a", recipientId: "member-a" }, "SELF_REQUEST"],
   ];
   for (const [override, expected] of cases) {
@@ -76,36 +78,52 @@ Deno.test("terminal requests do not block a new request", () => {
 });
 
 
-Deno.test("declined and expired requests impose the approved 30-day pair cooldown in either direction", () => {
+Deno.test("declined and expired requests use the server-configured pair cooldown in either direction", () => {
   for (const state of ["declined", "expired"] as const) {
     const result = evaluateRequestCreation({
       ...base,
+      pairCooldownMs: 120_000,
       existingRequests: [{
         senderId: "member-b",
         recipientId: "member-a",
         state,
-        terminalAt: "2026-12-01T00:00:00.000Z",
+        terminalAt: "2026-12-06T00:00:00.000Z",
       }],
     }, now);
     if (!result.allowed && result.reason !== "COOLDOWN_ACTIVE") {
-      throw new Error(`Expected pair cooldown for ${state}, received ${result.reason}`);
+      throw new Error(`Expected configured pair cooldown for ${state}, received ${result.reason}`);
     }
-    if (result.allowed) throw new Error(`Expected pair cooldown for ${state}`);
+    if (result.allowed) throw new Error(`Expected configured pair cooldown for ${state}`);
   }
 });
 
-Deno.test("pair cooldown expires exactly after 30 days", () => {
-  const boundary = new Date("2026-12-31T00:00:00.000Z");
+Deno.test("pair cooldown expires at the boundary configured by the server", () => {
+  const boundary = new Date("2026-12-06T00:02:00.000Z");
   const result = evaluateRequestCreation({
     ...base,
+    pairCooldownMs: 120_000,
     existingRequests: [{
       senderId: "member-a",
       recipientId: "member-b",
       state: "declined",
-      terminalAt: "2026-12-01T00:00:00.000Z",
+      terminalAt: "2026-12-06T00:00:00.000Z",
     }],
   }, boundary);
-  if (!result.allowed) throw new Error(`Expected cooldown to expire after ${MARRIAGE_REQUEST_PAIR_COOLDOWN_DAYS} days, received ${result.reason}`);
+  if (!result.allowed) throw new Error(`Expected configured cooldown to expire at its boundary, received ${result.reason}`);
+});
+
+Deno.test("zero pair cooldown is an explicit server policy, not a guessed default", () => {
+  const result = evaluateRequestCreation({
+    ...base,
+    pairCooldownMs: 0,
+    existingRequests: [{
+      senderId: "member-a",
+      recipientId: "member-b",
+      state: "declined",
+      terminalAt: "2026-12-06T00:00:00.000Z",
+    }],
+  }, now);
+  if (!result.allowed) throw new Error(`Explicit zero cooldown should allow a new request: ${result.reason}`);
 });
 
 Deno.test("withdrawal and block terminal states do not invent a pair cooldown", () => {
@@ -266,8 +284,8 @@ Deno.test("request creation fails closed when block or cooldown state is missing
   const cases = [
     [{ blocked: null }, "BLOCK_STATE_UNAVAILABLE"],
     [{ blocked: undefined }, "BLOCK_STATE_UNAVAILABLE"],
-    [{ cooldownActive: null }, "COOLDOWN_STATE_UNAVAILABLE"],
-    [{ cooldownActive: undefined }, "COOLDOWN_STATE_UNAVAILABLE"],
+    [{ pairCooldownMs: null }, "COOLDOWN_POLICY_UNAVAILABLE"],
+    [{ pairCooldownMs: undefined }, "COOLDOWN_POLICY_UNAVAILABLE"],
   ] as const;
   for (const [override, expected] of cases) {
     const result = evaluateRequestCreation({ ...base, ...override }, now);

@@ -30,6 +30,8 @@ Deno.test("grant creation requires owner consent, active accounts, verified reci
     [{ recipientIsVerifiedEligible: false }, "RECIPIENT_NOT_ELIGIBLE"],
     [{ hasMutuallyAcceptedRequest: false }, "MUTUAL_ACCEPTANCE_REQUIRED"],
     [{ blockActive: null }, "BLOCK_STATE_UNAVAILABLE"],
+    [{ blockActive: undefined }, "BLOCK_STATE_UNAVAILABLE"],
+    [{ blockActive: undefined }, "BLOCK_STATE_UNAVAILABLE"],
     [{ blockActive: true }, "BLOCKED"],
     [{ mediaApproved: false }, "MEDIA_NOT_APPROVED"],
     [{ policyAvailable: false }, "POLICY_UNAVAILABLE"],

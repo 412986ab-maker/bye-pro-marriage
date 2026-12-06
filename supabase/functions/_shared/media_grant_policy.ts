@@ -22,7 +22,7 @@ export type MediaGrantInput = Readonly<{
   recipientAccountActive: boolean;
   recipientIsVerifiedEligible: boolean;
   hasMutuallyAcceptedRequest: boolean;
-  blockActive: boolean | null;
+  blockActive: boolean | null | undefined;
   mediaApproved: boolean;
   policyAvailable: boolean;
   grant: MediaGrantRecord | null;
@@ -51,8 +51,8 @@ export function evaluateMediaGrant(input: MediaGrantInput, now: Date): MediaGran
     if (!input.ownerAccountActive || !input.recipientAccountActive) return { allowed: false, reason: "ACCOUNT_NOT_ACTIVE" };
     if (!input.recipientIsVerifiedEligible) return { allowed: false, reason: "RECIPIENT_NOT_ELIGIBLE" };
     if (!input.hasMutuallyAcceptedRequest) return { allowed: false, reason: "MUTUAL_ACCEPTANCE_REQUIRED" };
-    if (input.blockActive === null) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
-    if (input.blockActive) return { allowed: false, reason: "BLOCKED" };
+    if (input.blockActive === true) return { allowed: false, reason: "BLOCKED" };
+    if (input.blockActive !== false) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
     if (!input.mediaApproved) return { allowed: false, reason: "MEDIA_NOT_APPROVED" };
     const expiresAt = new Date(now.getTime() + PROFILE_MEDIA_GRANT_TTL_DAYS * DAY_MS).toISOString();
     return { allowed: true, action: "grant", expiresAt, downloadAllowed: false };
@@ -86,8 +86,8 @@ export function evaluateMediaGrant(input: MediaGrantInput, now: Date): MediaGran
   if (!input.ownerAccountActive || !input.recipientAccountActive) return { allowed: false, reason: "ACCOUNT_NOT_ACTIVE" };
   if (!input.recipientIsVerifiedEligible) return { allowed: false, reason: "RECIPIENT_NOT_ELIGIBLE" };
   if (!input.hasMutuallyAcceptedRequest) return { allowed: false, reason: "MUTUAL_ACCEPTANCE_REQUIRED" };
-  if (input.blockActive === null) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
-  if (input.blockActive) return { allowed: false, reason: "BLOCKED" };
+  if (input.blockActive === true) return { allowed: false, reason: "BLOCKED" };
+  if (input.blockActive !== false) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
   if (!input.mediaApproved) return { allowed: false, reason: "MEDIA_NOT_APPROVED" };
   return { allowed: true, action: "read", expiresAt: grant.expiresAt, downloadAllowed: false };
 }
