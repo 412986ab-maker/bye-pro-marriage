@@ -229,6 +229,117 @@ owner_profile_status="$(
 test "$owner_profile_status" = "200"
 jq -e '.data.profile.display_name == "Member Test"' "$body_file" >/dev/null
 
+# Member blocks are owner-scoped: each member can view/remove only their own outgoing block.
+block_create_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg target "$second_user_id" '{target_account_id:$target}')"
+)"
+test "$block_create_status" = "200"
+jq -e --arg target "$second_user_id" '.data.target_account_id == $target and .data.blocked_by_you == true and .data.changed == true' "$body_file" >/dev/null
+
+duplicate_block_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg target "$second_user_id" '{target_account_id:$target}')"
+)"
+test "$duplicate_block_status" = "200"
+jq -e '.data.blocked_by_you == true and .data.changed == false' "$body_file" >/dev/null
+
+own_blocks_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$own_blocks_status" = "200"
+jq -e --arg target "$second_user_id" '.data.blocks | length == 1 and .[0].target_account_id == $target' "$body_file" >/dev/null
+
+other_blocks_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token"
+)"
+test "$other_blocks_status" = "200"
+jq -e '.data.blocks | length == 0' "$body_file" >/dev/null
+
+reverse_block_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg target "$test_user_id" '{target_account_id:$target}')"
+)"
+test "$reverse_block_status" = "200"
+jq -e '.data.blocked_by_you == true and .data.changed == true' "$body_file" >/dev/null
+
+unblock_own_status="$(
+  curl --silent --show-error \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$second_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$unblock_own_status" = "200"
+jq -e '.data.blocked_by_you == false and .data.changed == true' "$body_file" >/dev/null
+
+# A member cannot remove the other member's block by guessing the same target.
+unauthorized_unblock_status="$(
+  curl --silent --show-error \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$test_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$unauthorized_unblock_status" = "200"
+jq -e '.data.blocked_by_you == false and .data.changed == false' "$body_file" >/dev/null
+
+reverse_block_still_exists="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token"
+)"
+test "$reverse_block_still_exists" = "200"
+jq -e --arg target "$test_user_id" '.data.blocks | length == 1 and .[0].target_account_id == $target' "$body_file" >/dev/null
+
+reverse_unblock_status="$(
+  curl --silent --show-error \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$test_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token"
+)"
+test "$reverse_unblock_status" = "200"
+jq -e '.data.blocked_by_you == false and .data.changed == true' "$body_file" >/dev/null
+
+self_block_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg target "$test_user_id" '{target_account_id:$target}')"
+)"
+test "$self_block_status" = "400"
+jq -e '.error.code == "INVALID_TARGET_ACCOUNT"' "$body_file" >/dev/null
+
+invalid_block_target_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"target_account_id":"not-a-uuid"}'
+)"
+test "$invalid_block_target_status" = "400"
+jq -e '.error.code == "INVALID_TARGET_ACCOUNT"' "$body_file" >/dev/null
+
 # Account status is changed only with the local service-role key. The API itself
 # still receives the ordinary member bearer token and must enforce the gate.
 set_account_status() {
@@ -243,6 +354,26 @@ set_account_status() {
 }
 
 set_account_status restricted
+# Restriction does not remove the member's ability to protect themselves by blocking.
+restricted_block_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg target "$second_user_id" '{target_account_id:$target}')"
+)"
+test "$restricted_block_status" = "200"
+jq -e '.data.blocked_by_you == true and .data.changed == true' "$body_file" >/dev/null
+restricted_unblock_status="$(
+  curl --silent --show-error \
+    -X DELETE -o "$body_file" -w '%{http_code}' "$base_url/me/blocks/$second_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$restricted_unblock_status" = "200"
+jq -e '.data.blocked_by_you == false and .data.changed == true' "$body_file" >/dev/null
+
 restricted_read_status="$(
   curl --silent --show-error \
     -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
@@ -356,4 +487,4 @@ if [[ "$cors_status" != "403" ]]; then
 fi
 jq -e '.error.code == "ORIGIN_NOT_ALLOWED" and (has("data") | not)' "$body_file" >/dev/null
 
-echo "API integration passed: authenticated account and private-profile read/update, field allowlist, validation, missing/invalid token rejection, 405, 404 and origin rejection."
+echo "API integration passed: authenticated account/profile operations, field allowlist, owner-scoped block/create/remove/list, duplicate and invalid block handling, restricted-account block protection, token rejection, method handling and CORS."
