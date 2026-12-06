@@ -30,7 +30,7 @@ The original baseline inspected on 2026-12-05 contained eight SQL migration file
 | `20261205180303_platform_owner_foundation.sql` | Private owner registry and separate owner public-page metadata | `platform_owner_registry`, `platform_owner_public_profile` |
 | `20261205180305_numeric_membership_codes_and_owner_code.sql` | Numeric ordinary member codes and reserved `MRG-PRO-0000` exception | Replaced membership-code constraint and generator |
 | `20261205180718_private_profile_photo_storage.sql` | Private profile-photo bucket and owner-only object policies | Storage bucket `profile-photos`; not a relational photo metadata table |
-| `20261206121000_restrict_profile_client_update_scope.sql` | Revoke legacy direct UPDATE grants and require active account state in the owner profile UPDATE policy | `user_profiles` column grants and RLS update policy; no new table or column |
+| `20261206152640_restrict_profile_client_update_scope.sql` | Revoke legacy direct UPDATE grants and require active account state in the owner profile UPDATE policy | `user_profiles` column grants and RLS update policy; no new table or column |
 
 The repository quality workflow explicitly asserts the private-photo Storage migration file (`20261205180718_private_profile_photo_storage.sql`) and the profile write-scope migration candidate in its required-foundation-file checks. This confirms file presence only; migration behavior and Storage authorization remain covered by database tests and source review.
 
@@ -202,15 +202,23 @@ This reconciliation adds or clarifies:
 These decisions are governance-only unless explicitly marked otherwise in the decision log. They do not authorize schema or runtime changes.
 
 
-## 3.6 Candidate migration — direct profile write boundary (2026-12-06)
+## 3.6 Applied Preview hardening — profile write boundary (2026-12-06)
 
-Read-only reinspection of Preview column privileges identified a gap between the narrowed `/me/profile` API DTO and the existing PostgREST table grants: the authenticated role still held UPDATE privileges for `country_code`, `city_name` and the legacy global `visibility` column.
+A read-only catalog recheck of the dedicated `bye-pro-marriage-preview` project found that authenticated clients still had direct UPDATE grants for `country_code`, `city_name` and the legacy global `visibility` column. The current API accepts only `display_name` for profile writes.
 
-The branch now contains a narrowly scoped candidate migration, `20261206121000_restrict_profile_client_update_scope.sql`, with a tested rollback file. It:
-- retains legacy geography/global-visibility columns without client UPDATE grants;
-- leaves authenticated profile UPDATE only on `display_name` and only for an active owner;
-- keeps the user's account-status row owner-readable for the API response, but hides the owner profile and membership code from direct RLS reads after closure;
-- makes all four owner-only Storage operations require the account to be active, so restricted/suspended/closed accounts cannot bypass the capability gate with a direct Storage request;
-- uses two no-argument, SECURITY DEFINER helper functions that derive only the caller's own state from `auth.uid()`, with execution granted only to authenticated users.
+The repository migration `20261206152640_restrict_profile_client_update_scope.sql` was applied to the Preview project after clean local migration replay, pgTAP/RLS tests, authenticated API integration and explicit down/up rollback rehearsal passed in CI.
 
-This is a repository candidate only. The configured hosted Preview project was not changed; its old grants and Storage policies remain until a separately authorized deployment. The migration must pass the clean local replay, pgTAP tests and the explicit down/up rollback rehearsal before it can be considered rollout-ready.
+Post-application read-only verification confirmed:
+- Authenticated UPDATE remains available only for `display_name`; UPDATE for country, city and global visibility is revoked.
+- Active-account owner profile UPDATE policy is present.
+- Non-closed profile and membership-code read policies are present.
+- All four private profile-photo Storage policies require an active account.
+- Anonymous callers cannot execute the account capability helpers.
+
+The applied migration is recorded in Preview as version `20261206152640`; the repository migration and rollback filenames are aligned to that exact version. This is Preview only, not Production.
+
+## 3.7 Private-schema account capability helpers — follow-up
+
+Supabase security advisors flagged the initial no-argument account capability helpers because they were `SECURITY DEFINER` functions in the exposed `public` schema. A follow-up migration `20261206152700_account_capability_helpers_private_schema.sql` moves them to the non-exposed `app_private` schema and changes them to `SECURITY INVOKER`. The existing authenticated owner SELECT RLS policy on `user_accounts` remains the only account row visible to the helper.
+
+The follow-up includes pgTAP checks for schema/function grants, invoker mode and RLS-policy references, plus a down/up rehearsal for both migrations. It introduces no member data, Phase 2 domain table, member-facing route, photo-sharing permission or messaging permission. It must pass CI before being applied to Preview.
