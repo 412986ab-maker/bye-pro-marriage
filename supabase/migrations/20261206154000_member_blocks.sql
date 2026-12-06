@@ -38,7 +38,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
   select case
     when (select auth.uid()) is null
       or p_other_account_id is null
@@ -57,7 +57,7 @@ as $
        )
     )
   end;
-$;
+$function$;
 
 revoke all on function app_private.member_pair_is_blocked(uuid) from public, anon, authenticated;
 grant execute on function app_private.member_pair_is_blocked(uuid) to authenticated;
