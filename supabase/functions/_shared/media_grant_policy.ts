@@ -1,5 +1,6 @@
 export const PROFILE_MEDIA_GRANT_TTL_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_DATE_MS = 8.64e15;
 
 export type MediaGrantAction = "grant" | "revoke" | "read";
 export type MediaGrantRecord = Readonly<{
@@ -40,7 +41,11 @@ export function evaluateMediaGrant(input: MediaGrantInput, now: Date): MediaGran
     if (input.blockActive === true) return { allowed: false, reason: "BLOCKED" };
     if (input.blockActive !== false) return { allowed: false, reason: "BLOCK_STATE_UNAVAILABLE" };
     if (input.mediaApproved !== true) return { allowed: false, reason: "MEDIA_NOT_APPROVED" };
-    const expiresAt = new Date(now.getTime() + PROFILE_MEDIA_GRANT_TTL_DAYS * DAY_MS).toISOString();
+    const expiresAtMs = now.getTime() + PROFILE_MEDIA_GRANT_TTL_DAYS * DAY_MS;
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs > MAX_DATE_MS) {
+      return { allowed: false, reason: "CURRENT_TIME_INVALID" };
+    }
+    const expiresAt = new Date(expiresAtMs).toISOString();
     return { allowed: true, action: "grant", expiresAt, downloadAllowed: false };
   }
 

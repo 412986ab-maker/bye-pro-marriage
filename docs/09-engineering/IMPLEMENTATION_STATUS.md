@@ -575,14 +575,14 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 ## Request cooldown configuration correction — 2026-12-06
 
 - Removed the unapproved fixed 30-day pair cooldown. D-018 fixes the request expiry at 30 days but leaves post-decline/expiry cooldown duration configurable through a server-owned policy.
-- Request creation now requires a non-negative safe-integer `pairCooldownMs` supplied by the central server policy. Missing/invalid configuration fails closed; an explicit zero value is allowed only when configured by the server.
+- Request creation requires a positive safe-integer `pairCooldownMs` supplied by the central server policy. Missing, zero or invalid configuration fails closed so decline/expiry cannot be followed by an immediate repeat.
 - Added tests for custom durations, exact expiry boundary, explicit zero and missing/invalid configuration.
 - Hardened photo grant checks so both `null` and `undefined` block state deny access rather than being treated as unblocked.
 
 
 ## Policy consistency review — 2026-12-06
 
-- Removed the incorrect fixed 30-day request-pair cooldown. The 30-day request expiry remains fixed as approved; the post-decline/expiry cooldown is now a server-owned duration parameter and has no guessed default. Missing, malformed or negative configuration fails closed, while an explicit configured zero is supported.
+- Removed the incorrect fixed 30-day request-pair cooldown. The 30-day request expiry remains fixed as approved; the post-decline/expiry cooldown is a positive server-owned duration parameter with no guessed default. Missing, zero, malformed or negative configuration fails closed.
 - Hardened photo grant read/create paths so an unknown or missing block-state value cannot be interpreted as an unblocked pair.
 
 
@@ -663,3 +663,11 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Authenticated/anonymous clients have no direct privileges on `public.member_blocks`; public wrapper RPCs are SECURITY INVOKER and only return public membership codes/timestamps or mutation booleans. Raw UUID access is contained in private server-side routines.
 - This is branch-only evidence. The new migration has not been applied to Supabase Preview or Production; no production deployment, APK, PR or merge occurred.
 - Phase 2 remains incomplete. The block predicate must still be integrated into discovery, request, conversation and media authorization; other DB-backed domains, user-facing create-block flow, report/moderation, verification, notifications and deletion remain pending.
+
+
+## Date-range and request-cooldown boundary hardening — 2026-12-06
+
+- Photo-grant creation now checks that adding the approved seven-day duration remains within the supported JavaScript date range. Overflow returns a fail-closed `CURRENT_TIME_INVALID` decision instead of throwing while serializing the timestamp.
+- Added a regression test using the maximum valid JavaScript date.
+- Reconciled request-cooldown status wording with the current helper: `pairCooldownMs` must be a positive server-owned safe integer; zero/missing/malformed values fail closed. Request expiry remains 30 days; no fixed post-decline/expiry duration is invented.
+- No persistence, endpoint, provider, hosted configuration or member data collection was added.

@@ -63,6 +63,14 @@ Deno.test("unknown media action never falls through to the read grant path", () 
   const result = evaluateMediaGrant({ ...base, action: "download" as never, actorId: "member-b", grant }, now);
   if (result.allowed || result.reason !== "INVALID_ACTION") throw new Error("Unknown media action was interpreted as a read grant");
 });
+Deno.test("grant expiry fails closed when adding seven days would exceed the supported date range", () => {
+  const maximumDate = new Date(8.64e15);
+  const result = evaluateMediaGrant(base, maximumDate);
+  if (result.allowed || result.reason !== "CURRENT_TIME_INVALID") {
+    throw new Error("Date overflow must be denied safely.");
+  }
+});
+
 Deno.test("media grant denies malformed booleans, invalid clocks and blank resource identifiers", () => {
   const cases = [
     [{ ownerAccountActive: "true" as never }, "ACCOUNT_NOT_ACTIVE"],
