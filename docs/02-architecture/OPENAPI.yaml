@@ -92,6 +92,118 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /me/blocks:
+    get:
+      operationId: listMyBlocks
+      summary: List only blocks initiated by the authenticated member.
+      description: >
+        Returns the caller's own outgoing blocks only. A member cannot determine
+        who has blocked them or inspect another member's block list.
+      responses:
+        "200":
+          description: The caller's outgoing block list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [blocks]
+                    properties:
+                      blocks:
+                        type: array
+                        items:
+                          type: object
+                          required: [target_account_id, blocked_at]
+                          properties:
+                            target_account_id:
+                              type: string
+                              format: uuid
+                            blocked_at:
+                              type: string
+                              format: date-time
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AccountAccessDenied"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: blockMember
+      summary: Create a block initiated by the authenticated member.
+      description: >
+        The actor is always the verified JWT subject. Blocks are unilateral records
+        that suppress interaction in both directions once consumed by discovery,
+        request, conversation and media authorization. The blocked member cannot
+        read or remove the actor's record. Restricted/suspended members retain
+        this safety action; closed accounts do not.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [target_account_id]
+              properties:
+                target_account_id:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: Block created or already present.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockMutationEnvelope"
+        "400":
+          description: Invalid target, self-block or invalid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AccountAccessDenied"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /me/blocks/{target_account_id}:
+    delete:
+      operationId: unblockMember
+      summary: Remove only the authenticated member's own outgoing block.
+      parameters:
+        - name: target_account_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The caller's block removed or already absent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockMutationEnvelope"
+        "400":
+          description: Invalid target UUID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/AccountAccessDenied"
+        "503":
+          $ref: "#/components/responses/Unavailable"
   /me/profile:
     get:
       operationId: getMyProfile
@@ -201,6 +313,23 @@ components:
         updated_at:
           type: string
           format: date-time
+    BlockMutationEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [target_account_id, blocked_by_you, changed]
+          properties:
+            target_account_id:
+              type: string
+              format: uuid
+            blocked_by_you:
+              type: boolean
+            changed:
+              type: boolean
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
     ErrorEnvelope:
       type: object
       required: [error]
@@ -235,7 +364,7 @@ components:
         Allow:
           schema:
             type: string
-            example: "GET, PUT, OPTIONS"
+            example: "GET, POST, PUT, DELETE, OPTIONS"
       content:
         application/json:
           schema:
@@ -260,6 +389,9 @@ x-implementation-status:
     - GET /me/membership-code
     - GET /me/profile
     - PUT /me/profile
+    - GET /me/blocks
+    - POST /me/blocks
+    - DELETE /me/blocks/{target_account_id}
   not-implemented:
     - signup
     - discovery
