@@ -1,6 +1,20 @@
 # IMPLEMENTATION STATUS
 
-آخر تحديث: 2026-12-05
+آخر تحديث: 2026-12-06
+
+## الحالة الحالية للفرع — 2026-12-06
+
+المرحلة الأولى باقية أساس المنتج، وأعمال المرحلة الثانية انتقلت من التوثيق إلى تنفيذ ضوابط أمان محددة على فرع `implementation/phase-2-field-governance`.
+
+**آخر تحقق كامل مؤكد:** GitHub Actions run [47624948361](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47624948361) على commit `ffd3f23d33abf22ae6e228fc0fefe194d50d38f8` نجح في الوظائف الخمس: repository, API/Deno, web, Android/Flutter, database. شمل اختبار قاعدة البيانات إعادة تطبيق جميع migrations من قاعدة فارغة، و67 اختبار pgTAP/RLS، وتجربة migration down/up، واختبار API مصادق، ثم إيقاف Supabase المحلي.
+
+**التنفيذ الموجود على الفرع:**
+- بوابة قدرات الحساب `account_capabilities.ts` موصولة بمسارات الحساب والملف الحالية.
+- API الملف الشخصي والويب وAndroid موحّدة على الاسم المعروض فقط، مع رفض الحقول الجغرافية الحرة ومفتاح الظهور العام القديم.
+- التسجيل على الويب وAndroid يجمع الجنسية بتصريح ذاتي من كتالوج مركزي لـ22 دولة عربية؛ لا تُستنتج الإقامة.
+- migration مرشحة لتقييد أعمدة الملف مباشرة عبر RLS، وحجب الملف/كود العضوية بعد الإغلاق، وربط عمليات Storage بالحساب النشط. هذه migration اجتازت replay وpgTAP والرجوع محلياً، لكنها ما زالت على الفرع ولم تطبق على Supabase المستضاف.
+
+**ما لم يكتمل بعد:** لا توجد جداول/عمليات حقيقية لطلبات الزواج أو المحادثات أو الرسائل أو البلاغات أو منح الصور أو المراجعة البشرية أو سجل التدقيق أو عامل حذف الحساب. وحدات هذه المجالات الحالية سياسات قرار واختبارات فقط. لا يوجد مزود هوية/إشعارات مفعّل، ولا إبطال جلسات عالمي أو MFA/step-up متكامل للمالك والمشرفين. لا تزال بوابة D-069 تمنع أي تطبيق مستضاف قبل فحص parity وتوافق العملاء وخطة الرجوع والاستعادة لكل تغيير مقترح.
 
 ## المرحلة الحالية
 Phase 1 — تأسيس الهوية وقاعدة البيانات والتطبيقين، مع بيئة Supabase مستضافة للاختبار ونشر ويب Preview على Vercel. أعمال Phase 2 الحالية ما زالت حوكمة وتصميماً فقط؛ لا توجد موافقة على تنفيذ نطاقات الزواج أو التحقق أو المحادثات.
@@ -484,11 +498,11 @@ The following source-level components are now implemented on the Phase 2 develop
 - Central account capability map for active, restricted, suspended, closed and unknown states, wired into the authenticated account/profile API; restricted/suspended retain only self-read and cannot update their profile, while closed/unknown fail closed.
 - Local authenticated API integration checks now exercise those account states using ordinary member tokens and local-only service-role fixture updates.
 - Field-level profile visibility decision helper: fields default to private, explicitly configured audiences require verified/eligible status or mutual request acceptance, and identity/contact/credential/report/moderation/risk fields are never shareable to other members.
-- Marriage-request policy now enforces the 30-day pair cooldown after decline/expiry, no pair cooldown on withdrawal, 30-day request expiry, and authorized recipient/sender/trusted-worker transitions. It remains a pure helper; no DB persistence or request endpoint exists.
+- Marriage-request policy enforces 30-day request expiry and requires a centrally supplied pair-cooldown duration after decline/expiry, with no hard-coded default; no pair cooldown applies on withdrawal. It also validates authorized recipient/sender/trusted-worker transitions. It remains a pure helper; no DB persistence or request endpoint exists.
 - Added fail-closed marriage eligibility and conversation access helpers covering Auth, active account, published profile, identity/age result, country feature gate, safety hold, immutable two-member participation and current block state.
 - Deno tests for these helpers are registered in the repository quality workflow. The latest run result must still be verified before claiming they pass.
 
-Still absent are Phase 2 persistence, RLS for the new domains, transactional request/conversation operations, discovery, identity provider/manual review, report/block case workflows, messaging, media grants, notifications, audit/consent persistence and deletion workers. The pure eligibility, visibility and conversation helpers are not yet attached to member-facing routes. No Phase 2 migration has been added pending a field-by-field retention/country review and D-069 clean replay/rollback evidence. No hosted database, production deploy, PR, merge or APK was changed.
+Still absent are Phase 2 persistence, RLS for the new domains, transactional request/conversation operations, discovery, identity provider/manual review, report/block case workflows, messaging, media grants, notifications, audit/consent persistence and deletion workers. The pure eligibility, visibility and conversation helpers are not yet attached to member-facing routes. A narrow profile/RLS/Storage hardening migration candidate is present on this branch and has passed local clean replay, pgTAP and rollback/reapply CI. No new domain migrations for requests, conversations, reports, identity verification or discovery have been added; D-069 and the relevant country/retention/provider gates remain mandatory. No hosted database, production deploy, PR, merge or APK was changed.
 
 
 ## Phase 2 authorization hardening — 2026-12-06
@@ -578,3 +592,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Expanded pgTAP with direct RLS tests for closed-profile/code reads and helper results; Storage policy tests now assert the active-state gate.
 - Expanded the down/up rehearsal to verify the new helpers, read policies and Storage policies are fully removed/restored on rollback.
 - The hosted Preview database and Storage policies remain unchanged; this is still a local migration candidate awaiting clean CI replay and rollback evidence.
+
+
+## Verified CI — profile RLS, Storage and direct account-state enforcement — 2026-12-06
+
+- GitHub Actions run [47624948361](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47624948361) passed all five jobs on commit `ffd3f23d33abf22ae6e228fc0fefe194d50d38f8`.
+- Repository, API/Deno, web and Android/Flutter checks passed.
+- Database replay applied the branch's nine migrations from an empty local database; pgTAP passed 67 assertions including direct authenticated UPDATE denial and closed-account profile/membership reads; the candidate migration rollback/reapply rehearsal passed; authenticated API integration passed; local Supabase stopped successfully.
+- This evidence applies to the named commit only. Any later commit requires its own CI result. Hosted Supabase Preview remains unchanged.
+- Phase 2 is not complete: the DB-backed request, chat, report, media-grant, audit, notification-outbox and deletion-worker domains remain unimplemented.

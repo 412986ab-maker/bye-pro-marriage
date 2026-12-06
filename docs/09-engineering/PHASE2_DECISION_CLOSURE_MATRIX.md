@@ -5,7 +5,7 @@ Status: governance tracker; no product, legal, privacy or security decision is i
 
 ## 1. Purpose and rules
 
-This matrix consolidates the open decisions that block Phase 2 schema, API, collection or feature activation. It is an index and closure checklist, not a substitute for the owning contract or a decision-log approval.
+This matrix tracks the remaining implementation, legal, operational and schema evidence gates after the product owner selected the Phase 2 policy baseline on 2026-12-06. It is an index and closure checklist, not a substitute for the owning contract or a decision-log approval.
 
 Rules:
 - Do not infer an approval from documentation, CI success, a technical preference or silence.
@@ -113,7 +113,7 @@ The product owner delegated selection of suitable defaults for the Phase 2 decis
 
 | Decision | Product-policy status | Remaining closure evidence / feature gate |
 |---|---|---|
-| D-018 request limits/lifecycle | Selected: no fixed total quota; one pending request per pair; 30-day expiry; 30-day cooldown after decline/expiry; duplicate/opposite-direction prevention; adaptive server abuse controls. | Concurrency/race/idempotency tests, abuse-control tuning and privacy review before request creation. |
+| D-018 request limits/lifecycle | Selected: no fixed total quota; one pending request per pair; 30-day expiry; centrally configured cooldown after decline/expiry with no hard-coded duration/default; duplicate/opposite-direction prevention; adaptive server abuse controls. | Concurrency/race/idempotency tests, abuse-control tuning and privacy review before request creation. |
 | D-019 block effects | Selected: immediate bilateral discovery/interactions denial; pending request terminally blocked; accepted conversation inaccessible during block and not auto-restored after unblock. | Cross-domain state transition and cache/session/media tests; evidence retention rules. |
 | D-020 message/conversation deletion | Selected: authenticated participant deletion request hides conversation immediately; active messages/history/attachments removed within 24 hours. | Provider/object/cache/backup deletion, restore replay, safety hold and country-specific evidence. |
 | D-039 audit retention | Selected: purpose-minimized, category-specific schedules; no indefinite default; narrowly scoped legal hold. | Actual per-country/category schedules, integrity design, backup expiry and named operational owner. |
@@ -146,7 +146,7 @@ This section supersedes the earlier generic “all decisions open” wording onl
 
 The product owner approved the policy directions for all 17 decisions. The detailed authoritative choices and residual gates are recorded in the Phase 2 owner-decision addendum under “Explicit product-owner approval and superseding policy baseline”. Therefore the decision selection is closed; this matrix tracks implementation/readiness evidence, not unanswered product preference.
 
-- D-018: 30-day request expiry, no numeric cap, one pending request per pair, no duplicate opposite-direction request.
+- D-018: 30-day request expiry, no numeric cap, one pending request per pair, no duplicate opposite-direction request, and a centrally configured cooldown after decline/expiry with no fixed default.
 - D-019: immediate block barrier; no automatic conversation restoration after unblock.
 - D-020: active-system conversation/message deletion within 24 hours after authenticated request; backup and legal-hold caveats apply.
 - D-021: explicit recipient-specific photo grants, 7-day expiry, revocable, no downloads by default.

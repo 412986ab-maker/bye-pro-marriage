@@ -23,34 +23,39 @@
 - كل قراءة أو تصدير حساس يسجل في audit log.
 - تراجع الأدوار دورياً وعند مغادرة الموظف.
 
-## Account-state authorization overlay — unresolved blocker
+## Account-state authorization overlay — policy selected, implementation evidence staged
 
-هذه المصفوفة تصف الأدوار والموارد فقط؛ ولا تعني أن صلاحيات صاحب الحساب تبقى متاحة في كل حالة حساب. يجب تطبيق تقاطع مستقل بين الدور وحالة الحساب والميزة والدولة وسياق المورد.
+D-061 policy is selected and recorded in the current decision baseline. The server derives capabilities from the trusted `user_accounts.account_status` row; no client-supplied state is authoritative.
 
-الحالات الفيزيائية الحالية في قاعدة البيانات هي:
-- `active`
-- `restricted`
-- `suspended`
-- `closed`
+| Account state | Own account/profile read | Profile update | Member discovery/interactions | Shared media |
+|---|---|---|---|---|
+| `active` | Yes | Display name only through the current profile API | Only when every feature gate passes | Only with a current exact grant and all access gates |
+| `restricted` | Yes, for account/support continuity | No | No publication/discovery or new member interactions | No |
+| `suspended` | Yes, for account/support/appeal continuity | No | No | No |
+| `closed` | No member features | No | No | No |
+| Unknown/missing state | Deny all | No | No | No |
 
-لا تُستنتج من هذه التسميات وحدها صلاحيات القراءة أو التعديل أو تسجيل الدخول أو الجلسات أو النشر أو الطلبات أو المحادثات أو الصور أو الإشعارات. كما لا يجوز افتراض أن `restricted` يعني منعاً كاملاً أو أن `suspended` يسمح بوظائف محددة.
+The shared implementation is `supabase/functions/_shared/account_capabilities.ts`. The authenticated `api-v1` route loads status from the account row using the verified Auth UUID and applies the capability result before serving `/me`, `/me/membership-code` and `/me/profile`. Local authenticated integration tests cover active, restricted, suspended and closed cases.
 
-**D-061 مفتوح ويمنع التنفيذ:** يلزم اعتماد مصفوفة حالة × قدرة × مسار API/عميل، مع تحديد أثر تغيير الحالة على الجلسات القائمة والتحديث وإبطال الرموز والبيانات المخزنة مؤقتاً والموارد التابعة. حتى إغلاقه، لا تُضف حظراً شاملاً أو استثناءات جزئية بالتخمين.
+### RLS and Storage rollout boundary
 
-### Current implementation observation
+The branch-only candidate migration `20261206121000_restrict_profile_client_update_scope.sql` adds direct database enforcement:
+- authenticated profile UPDATE is limited to `display_name` and requires an active account;
+- profile and membership-code owner reads are hidden after closure, while the account-status row remains available for the API's closed-account response;
+- all four owner-only profile-photo Storage operations require an active account.
 
-وفق مراجعة المصدر `docs/09-engineering/PHASE2_SECURITY_SOURCE_REVIEW.md`:
-- مسارات العضو الحالية تتحقق من Bearer token وتستخرج هوية الحساب من Auth UUID الموثق.
-- لا يظهر حالياً فحص صريح لـ `user_accounts.account_status` قبل مسارات `/me` و`/me/membership-code` و`/me/profile`.
-- سياسات RLS الحالية الموثقة تقيّد الصفوف بمالكها، لكنها لا تضيف شرط حالة الحساب.
-- هذا وصف للفجوة الحالية، وليس موافقة على سلوك جديد أو دليلاً على وصول عابر بين الحسابات.
+The migration has passed clean local replay, pgTAP and a down/up rollback rehearsal in GitHub Actions run [47624948361](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47624948361), commit `ffd3f23d33abf22ae6e228fc0fefe194d50d38f8`. It has **not** been applied to hosted Preview or Production; hosted column grants and policies remain unchanged until explicit deployment authorization.
 
-لا تُعدّل API أو RLS أو إعدادات Auth قبل اعتماد D-061 وتصميم بوابة تفويض مركزية واختبارات موجبة وسالبة لكل حالة.
+### Remaining account-state work
+
+- Session revocation, token lifecycle and MFA/AAL2 enforcement are not implemented by this helper or migration.
+- Discovery, requests, conversations and shared-media endpoints do not yet exist; their feature gates remain pure policy helpers until their own schema, persistence and endpoint tests are approved.
+- Rights, appeal and support workflows are not yet implemented.
+- Every future endpoint, RLS policy, Storage route and session action must reuse the central decision and have positive/negative tests.
 
 ## متطلبات الاختبار
-اختبارات سلبية لكل صف: التأكد من أن الدور غير المصرح لا يستطيع الوصول عبر API أو SQL أو رابط ملف مباشر.
 
-بالإضافة إلى ذلك، يجب اختبار تقاطع الدور مع كل حالة حساب فعلية على مستوى API وRLS/Storage والجلسات، بعد اعتماد D-061. لا تعتبر اختبارات الملكية وحدها دليلاً على تطبيق صلاحيات الحالة.
+اختبارات سلبية لكل دور وحالة: التأكد من أن الدور غير المصرح لا يستطيع الوصول عبر API أو SQL أو Storage أو رابط ملف مباشر. الملكية وحدها لا تثبت صلاحية الوصول؛ يجب اختبار تقاطع الحالة مع المورد والميزة والجلسة.
 
 ## Privacy and media authorization
 
