@@ -250,6 +250,15 @@ restricted_read_status="$(
     -H "Authorization: Bearer $access_token"
 )"
 test "$restricted_read_status" = "200"
+restricted_code_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/membership-code" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$restricted_code_status" = "200"
+jq -e --arg code "$member_code" '.data.membership_code == $code' "$body_file" >/dev/null
+
 restricted_write_status="$(
   curl --silent --show-error \
     -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
@@ -262,6 +271,22 @@ test "$restricted_write_status" = "403"
 jq -e '.error.code == "PROFILE_UPDATE_NOT_ALLOWED"' "$body_file" >/dev/null
 
 set_account_status suspended
+suspended_read_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$suspended_read_status" = "200"
+suspended_code_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/membership-code" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$suspended_code_status" = "200"
+jq -e --arg code "$member_code" '.data.membership_code == $code' "$body_file" >/dev/null
+
 suspended_write_status="$(
   curl --silent --show-error \
     -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \

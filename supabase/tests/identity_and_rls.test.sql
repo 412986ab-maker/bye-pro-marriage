@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(71);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -153,6 +153,10 @@ update public.user_accounts
    set account_status = 'restricted'
  where id = '10000000-0000-4000-8000-000000000001';
 set local role authenticated;
+select is((select count(*)::int from public.user_profiles), 1,
+  'Restricted account retains direct read access to its own profile');
+select is((select count(*)::int from public.membership_codes), 1,
+  'Restricted account retains direct read access to its own membership code');
 update public.user_profiles set display_name = 'Restricted Direct Bypass'
  where account_id = '10000000-0000-4000-8000-000000000001';
 select is(public.current_account_is_active(), false,
@@ -166,6 +170,10 @@ update public.user_accounts
    set account_status = 'suspended'
  where id = '10000000-0000-4000-8000-000000000001';
 set local role authenticated;
+select is((select count(*)::int from public.user_profiles), 1,
+  'Suspended account retains direct read access to its own profile');
+select is((select count(*)::int from public.membership_codes), 1,
+  'Suspended account retains direct read access to its own membership code');
 update public.user_profiles set display_name = 'Suspended Direct Bypass'
  where account_id = '10000000-0000-4000-8000-000000000001';
 reset role;
