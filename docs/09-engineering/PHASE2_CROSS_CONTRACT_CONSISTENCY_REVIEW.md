@@ -50,7 +50,7 @@ No member rows, credentials, private profile values or hosted configuration were
 
 **Risk:** Client or API work could send states that the physical schema does not support, or assume that a profile state alone authorizes access.
 
-**Required closure evidence:** Close D-061/D-062/D-064 together with explicit state mapping, actor authority, restricted capability matrix, published-version behavior, deletion sequence, API compatibility and rollback/concurrency tests.
+**Required closure evidence:** Close D-061/D-062/D-064 together with explicit state mapping, actor authority, restricted capability matrix, D-062 immutable snapshot persistence and re-review rules, deletion sequence, API compatibility and rollback/concurrency tests. D-062's product visibility rule is already selected: last approved publication remains visible while pending edits stay private.
 
 ## 3. Consistency conclusions
 
@@ -87,7 +87,7 @@ Continue only with documentation/source review and non-sensitive engineering ver
 A read-only follow-up compared the current `docs/01-foundation/DECISION_LOG.md` against the current `docs/09-engineering/PHASE2_DECISION_CLOSURE_MATRIX.md`.
 
 Verified result:
-- The decision log contains exactly 17 entries marked open: D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067 and D-069.
+- The readiness inventory contains 17 decision IDs with remaining evidence gates: D-018, D-019, D-020, D-021, D-022, D-025, D-029, D-034, D-039, D-045, D-051, D-056, D-061, D-062, D-064, D-067 and D-069. D-062's published-version choice is resolved; its snapshot/re-review/appeal implementation evidence remains open.
 - The closure matrix contains the same 17 open IDs across its blocking clusters.
 - No open decision ID is missing from the matrix, and no additional ID appears in the matrix's blocking clusters.
 - The earlier F-001 classification correction is present: D-067 appears only in the geography/schema migration cluster; the photo/private-field cluster contains D-021 and D-034.
@@ -111,3 +111,8 @@ The subsequent product-owner approval and the later selected-policy sections of 
 - D-019 now defines bilateral immediate suppression, terminal `blocked` transition for pending requests, denial of existing conversation reads/sends and media reads while blocked, and no automatic restoration of old conversations or media grants after unblock.
 - These decisions close product-policy ambiguity only. The field dictionary still does not approve request, conversation, message, event or audit columns. Retention/deletion/legal-hold schedules, country feature gates, transactional concurrency, provider behavior and operational readiness remain implementation gates.
 - The block table/private RPC branch implementation is separately documented and verified, but discovery, request, conversation, messaging and media endpoints do not yet consume the bilateral block predicate. No cross-domain feature is considered activated until each route has its own authorization and negative tests.
+
+
+## 9. D-062 approved policy binding — 2026-12-06
+
+The last approved published snapshot remains visible during review of a replacement edit; the pending edit is private. The owner can hide the publication, and an authorized safety/legal decision can suppress it. This closes the D-062 product visibility question. It does not authorize the snapshot/version fields, reviewer queue, publication endpoint, discovery surface or profile-version telemetry. Those require individual field records, retention/deletion approval, country readiness, API/ERD reconciliation, concurrency and rollback evidence.

@@ -129,7 +129,7 @@ Unknown, stale, unavailable or contradictory dependencies deny the relevant acce
 - Reviewer decisions bind to that snapshot and policy version, not a mutable live profile.
 - Editing a submitted snapshot must not alter the content currently under review.
 - Edits must not broaden field visibility or publication audience.
-- The rule for whether published profile edits remain visible while a replacement version is reviewed is unresolved. Until approved, do not implement silent republication or assume the prior version remains visible.
+- D-062 is approved: keep the last approved published snapshot visible while a replacement edit is under review; keep the pending edit private and never expose its values before approval. The owner may hide the current publication, and an authorized safety/legal action may suppress it.
 - Identity, age, safety, country and public-representation changes require a policy-defined re-evaluation; exact trigger catalogue remains open.
 - The owner can hide a published profile immediately; this action must not erase the underlying record or bypass retention obligations.
 
@@ -188,7 +188,7 @@ Before schema/API implementation, test:
 1. Exact account state catalogue and whether `pending_confirmation` is represented by Auth only or mirrored in domain state.
 2. Capability-level semantics for `restricted` and `suspended`.
 3. Whether closure and deletion are distinct domain states and the Auth-user deletion sequence.
-4. Which profile edits require review and whether an old approved version stays visible during review.
+4. Exact field/change categories requiring re-review, snapshot/version persistence and optimistic concurrency, and appeal/resubmission rules by country/category. The published-version behavior itself is selected under D-062.
 5. Appeal eligibility and resubmission rules by country and moderation category.
 6. Effects on existing requests, conversations, messages, media grants and notifications after block/suspension/country pause (including D-019).
 7. Membership-code tombstone and personal-link retention after account deletion.
@@ -239,3 +239,8 @@ Therefore the existing profile editor and account status display are not evidenc
 ## Selected account-closure policy — D-064 (2026-12-06)
 
 Account closure immediately suppresses publication/discovery and denies new requests, conversations, messages and member-to-member media reads/grants. A legal hold must never delay this immediate access shutdown or profile hiding; it applies only to the specifically held data during destructive deletion stages. Closure and deletion remain distinct: closure is the immediate access/lifecycle stop; deletion is a separately authenticated, idempotent orchestration across profile data, preferences, media, derived copies, processors, caches and backups. Retain only narrowly scoped records where a documented legal/security basis requires it; each retained record needs a purpose, owner, access scope, review/release condition and category-specific schedule. Membership codes are never reused; a minimal tombstone may be retained solely to prevent reuse and must not expose the former member. No deletion SLA or backup lifetime is inferred. Auth-user removal, provider/cache purge and restore/replay must be proven before claiming completion.
+
+
+## D-062 approved published-version behavior — 2026-12-06
+
+During review of a replacement edit, the last approved/published snapshot remains the member-facing version. The submitted replacement is private until approved. The owner may hide the currently published snapshot immediately; a documented authorized safety/legal action may also suppress it. This is a policy decision only: the immutable snapshot table/fields, reviewer assignment/decision persistence, publication transaction, optimistic concurrency, appeal timing, retention and deletion remain blocked by the field dictionary and country/operational evidence gates.

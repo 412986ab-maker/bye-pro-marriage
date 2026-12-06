@@ -236,3 +236,8 @@ Use `PHASE2_SCHEMA_RECONCILIATION.md` as the detailed evidence-based inventory a
 
 No Phase 2 migration is authorized. Before planning one, capture a read-only hosted catalog snapshot, compare it with a clean local migration replay, and resolve the reconciliation checklist. In particular, preserve the current free-form `city_name`, global profile `visibility`, physical lifecycle constraints, private owner registry and owner-only Storage policy until approved compatibility and rollback plans exist.
 
+
+
+## D-062 selected profile revision visibility — policy only (2026-12-06)
+
+While a new edit is under review, the last approved publication remains visible and the pending revision remains private. Owner hide and authorized safety/legal suppression can remove the current publication. This policy does not authorize immutable snapshot fields, review persistence, discovery endpoints, publication APIs or collection of profile-version history. Those remain blocked until the field dictionary, retention/deletion, reviewer authority, country readiness, concurrency and rollback gates pass.

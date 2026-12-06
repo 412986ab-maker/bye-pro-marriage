@@ -75,7 +75,7 @@ If any dependency is unavailable, missing, stale or contradictory, publication i
 - Owner cannot edit verification outcomes, moderation state, publication timestamps, internal risk indicators, reviewer identity, country approval or audit metadata.
 - Edits to a published profile must not silently broaden visibility.
 - The product must decide which edits require re-review. Until that policy is approved, edits to any field that can affect eligibility, identity, safety or public representation must not be automatically republished.
-- The server should preserve the last approved projection while a new version is under review only if the approved lifecycle policy explicitly allows it; otherwise hide the profile during review. This is an unresolved product decision and must not be guessed.
+- D-062 is approved: while a replacement edit is under review, the last approved/published projection remains visible. The pending edit and any changed field values remain private until the exact snapshot is approved. The owner may hide the published profile at any time; an authorized safety/legal decision may also suppress it immediately. Approval of the pending snapshot does not publish it automatically unless the separate publication gate is satisfied.
 - A profile version or equivalent immutable review snapshot is required conceptually so a reviewer evaluates the exact submitted content, not a moving live record.
 
 ## 6. Discovery query contract
@@ -177,7 +177,7 @@ Tests must include, at minimum:
 Record explicit product/privacy/legal/security decisions for:
 1. Exact required and optional publication fields by launch country.
 2. Public display-name form and name correction/appeal workflow.
-3. Which owner edits trigger review and whether the previous approved version remains visible during review.
+3. Which exact fields/changes require re-review, how snapshots and concurrent edits are versioned, and which appeal/resubmission rules apply by country and moderation category. D-062 has already selected the visibility rule: keep the last approved publication visible while the pending edit remains private.
 4. Country catalogue source, city catalogue source and correction process for legacy free-form city values.
 5. Whether discovery is available in every approved country and which filters are permitted.
 6. Search ordering, personalization, explanation and anti-abuse policy.
@@ -223,3 +223,8 @@ Discovery and publication must apply the abuse/anti-enumeration boundary in `ABU
 ## 14. Canonical lifecycle binding
 
 Use `ACCOUNT_AND_PROFILE_LIFECYCLE_CONTRACT.md` for the reconciled account/profile state vocabulary, allowed transitions, immutable review snapshots and cross-domain re-evaluation triggers. The `published` state alone never grants discovery: all account, country, verification, field audience, block and current policy gates are rechecked at read time. This binding does not authorize schema or endpoint implementation.
+
+
+## 18. D-062 published-version policy reconciliation — 2026-12-06
+
+The product choice is closed: preserve the last approved published projection while a new profile edit is pending review. The pending revision is private and never replaces or mutates the currently published snapshot before approval. The owner can hide the published profile immediately, and an authorized safety/legal action can suppress it. This policy does not approve the physical snapshot/version fields, reviewer workflow, public projection fields, concurrency model, rollback, appeal timelines or country retention. No discovery endpoint or profile-version migration is authorized by this clarification.

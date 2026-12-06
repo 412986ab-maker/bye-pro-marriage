@@ -26,7 +26,7 @@ Rules:
 | Abuse and fraud signals | D-051 | Signal sources, reliability, thresholds, telemetry scope, human review and retention | Threat model, false-positive/bias assessment, privacy/legal approval, operational appeal capability | Risk telemetry, scoring, anti-abuse enforcement |
 | Authentication and account recovery | D-056 | Token/session policy, MFA assurance, recovery and attempt limits | Supabase/provider behavior verified; security review; web/Android cross-client tests | Hosted Auth changes, privileged step-up and new recovery flows |
 | Notifications, consent and audit operations | D-045 | Provider selection; event taxonomy; audit storage and integrity; consent withdrawal; retention and country scope | Product + privacy/legal + security + engineering; provider behavior, data-flow and access/retention evidence | Push/provider SDKs, device-token collection, notification outbox, consent capture and audit-ledger implementation |
-| Account/profile lifecycle | D-061, D-062, D-064 | Exact states and restricted capabilities; closure/deletion sequence; edits during review; published-version behavior; appeals; compatibility and rollback | Product/security/privacy/legal approval; mapping of existing physical states; ERD/API/client compatibility; concurrency and rollback tests | Lifecycle migrations, review/publish/delete services and UI |
+| Account/profile lifecycle | D-061, D-062, D-064 | Exact states and restricted capabilities; closure/deletion sequence; re-review field catalogue; immutable published/review snapshots; appeals; compatibility and rollback | Product-policy selection recorded; mapping of existing physical states; field dictionary/retention; ERD/API/client compatibility; reviewer operations; concurrency and rollback tests | Lifecycle migrations, review/publish/delete services and UI |
 | Geography and schema migration | D-067, D-069 | Country/city catalogue, localization, update owner, aliases, legacy mapping, hosted/local parity and rollback | Approved authoritative catalogue; unmatched-value handling; pre-change hosted recheck; clean local replay; compatibility and rollback evidence | Any Phase 2 migration plan |
 
 ## Resolved product scope
@@ -41,7 +41,7 @@ The following dependencies must be checked together; closing one decision does n
 2. D-020 and D-039 must align across messages, reports, media, notifications, consent, audit, processors and backups.
 3. D-021 and D-034 must align with field-level visibility, explicit consent, grant revocation, block checks and the actual media delivery guarantee.
 4. D-022 and D-029 must align with case-scoped access, evidence storage, moderator staffing, audit oversight and appeals.
-5. D-061/D-062/D-064 must align with physical database states, conceptual lifecycle, API versioning, client compatibility and deletion semantics.
+5. D-061/D-062/D-064 must align with physical database states, conceptual lifecycle, API versioning, client compatibility and deletion semantics. D-062's visible-version rule is already selected; its snapshot persistence, re-review field catalogue and appeal workflow remain implementation/evidence gates.
 6. D-067/D-069 must be closed before proposing a city-catalogue or other Phase 2 schema migration.
 
 ## 4. Evidence required to close a decision
@@ -158,3 +158,8 @@ The product owner approved the policy directions for all 17 decisions. The detai
 - D-067/D-069: controlled geography catalogue and clean-replay/rollback gate.
 
 The approved policy baseline does not close external legal, provider, staffing, backup, or hosted-schema evidence. Do not activate a feature or perform a migration while its corresponding readiness gate is unmet.
+
+
+## D-062 policy/evidence split — 2026-12-06
+
+D-062's product choice is resolved: the last approved published snapshot remains visible during review of a replacement; the pending edit stays private; owner hide and authorized safety/legal suppression remain available. The remaining D-062 closure evidence is technical/operational: immutable snapshots, concurrency control, exact re-review field catalogue, reviewer authorization/audit, appeal/resubmission rules by country/category, retention/deletion and rollback. The decision remains in the blocking lifecycle cluster only for those residual gates; do not describe the visibility preference itself as unanswered.
