@@ -497,3 +497,12 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Tightened marriage eligibility so missing/undefined safety state is denied, as are missing Auth, profile, identity, age, country or policy approvals.
 - Tightened conversation access to require exactly two distinct participants, current active status for both participants, an accepted originating request, an active conversation, an explicitly clear bilateral block check and an enabled country feature gate. Missing account/block/policy data denies access.
 - Added the new Deno tests to the repository quality gate. These remain reusable authorization helpers and do not yet constitute DB-backed request, chat or discovery functionality.
+
+
+## Phase 2 additional safety policies — 2026-12-06
+
+- Added a bilateral block decision helper with immediate mutual interaction denial effects, idempotent block/unblock handling and no automatic restoration of prior consent.
+- Added explicit per-photo/per-recipient media grant policy with owner confirmation, mutual acceptance, verified recipient, seven-day expiry, revocation and read-only access by default.
+- Added exceptional moderator content access decision gate requiring verified moderator role, assigned case, exact resource scope, step-up authentication, two distinct approvers, available audit logging and a maximum 30-minute session.
+- Added conversation deletion policy: authenticated participant request, immediate hide, stable 24-hour deadline for active messages/attachments/derived media, and separately governed treatment for safety evidence, audit records and backups. Holds must be authorized and scoped to the exact conversation/data class.
+- Added Deno tests for each policy and registered them in the repository Quality Gate. These are pure decision helpers; the DB persistence, audit writer, workers, media signing and member-facing endpoints are not yet implemented.
