@@ -13,9 +13,9 @@ void main() {
 
     expect(find.text('ميثاق للزواج'), findsOneWidget);
     expect(find.text('مساحة عربية للزواج الجاد'), findsOneWidget);
-    expect(find.text('هوية واضحة'), findsOneWidget);
-    expect(find.text('خصوصية افتراضية'), findsOneWidget);
-    expect(find.text('موافقة متبادلة'), findsOneWidget);
+    expect(find.text('الوضوح من البداية'), findsOneWidget);
+    expect(find.text('خصوصية بقرارك'), findsOneWidget);
+    expect(find.text('قبول متبادل'), findsOneWidget);
     expect(find.textContaining('وَمِنْ آيَاتِهِ'), findsOneWidget);
   });
 
