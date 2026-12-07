@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_colors.dart';\nimport '../../auth/presentation/auth_screen.dart';
 
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
@@ -341,6 +341,24 @@ class _WelcomeInvitation extends StatelessWidget {
             fontSize: 12,
             height: 1.8,
           ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const AuthScreen(initialMode: AuthMode.register),
+            ),
+          ),
+          child: const Text('إنشاء حساب جديد'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const AuthScreen(initialMode: AuthMode.login),
+            ),
+          ),
+          child: const Text('لديك حساب بالفعل؟ تسجيل الدخول'),
         ),
       ],
     );
