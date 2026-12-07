@@ -130,7 +130,7 @@ class _MemberBlocksPanelState extends State<MemberBlocksPanel> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.block_rounded, color: AppColors.accent, size: 19),
+                          ExcludeSemantics(child: Image.asset('assets/icons/block.png', width: 19, height: 19, filterQuality: FilterQuality.high)),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(

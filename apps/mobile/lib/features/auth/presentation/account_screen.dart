@@ -245,12 +245,12 @@ class _AccountScreenState extends State<AccountScreen> {
           IconButton(
             tooltip: 'تحديث البيانات',
             onPressed: _reload,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: ExcludeSemantics(child: Image.asset('assets/icons/refresh.png', width: 22, height: 22, filterQuality: FilterQuality.high)),
           ),
           IconButton(
             tooltip: 'تسجيل الخروج',
             onPressed: _signOut,
-            icon: const Icon(Icons.logout_rounded),
+            icon: ExcludeSemantics(child: Image.asset('assets/icons/logout.png', width: 22, height: 22, filterQuality: FilterQuality.high)),
           ),
         ],
       ),
@@ -291,10 +291,13 @@ class _AccountScreenState extends State<AccountScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Icon(
-                          Icons.cloud_off_rounded,
-                          size: 34,
-                          color: AppColors.accent,
+                        ExcludeSemantics(
+                          child: Image.asset(
+                            'assets/icons/cloud-off.png',
+                            width: 34,
+                            height: 34,
+                            filterQuality: FilterQuality.high,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -382,7 +385,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                     );
                                   }
                                 },
-                                icon: const Icon(Icons.copy_rounded),
+                                icon: ExcludeSemantics(child: Image.asset('assets/icons/copy.png', width: 22, height: 22, filterQuality: FilterQuality.high)),
                               ),
                             ],
                           ),
