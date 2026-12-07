@@ -27,6 +27,20 @@ body {
 }
 a { color: inherit; text-decoration: none; }
 a { -webkit-tap-highlight-color: transparent; }
+
+/* Consistent keyboard focus across the web experience. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+:where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: Highlight;
+  }
+}
 .site-shell { width: min(var(--content-width), calc(100% - 56px)); margin-inline: auto; }
 .site-header {
   min-height: 96px; display: flex; align-items: center; justify-content: space-between;
