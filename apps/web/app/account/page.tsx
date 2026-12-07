@@ -9,6 +9,7 @@ import { CopyMembershipCode } from "../_components/copy-membership-code";
 import { ProfileEditor } from "./profile-editor";
 import { NationalityEditor } from "./nationality-editor";
 import { MemberBlocksManager } from "./member-blocks-manager";
+import { MithaqBrand } from "../_components/mithaq-brand";
 
 type BlockedMemberEntry = {
   target_membership_code: string;
@@ -127,13 +128,7 @@ export default async function AccountPage() {
   return (
     <main className="account-page site-shell">
       <header className="account-header">
-        <a className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">م</span>
-          <span className="brand-name">
-            <strong>ميثاق للزواج</strong>
-            <small>مساحة حسابك</small>
-          </span>
-        </a>
+        <MithaqBrand className="account-brand" />
         <form action={signOutAction}>
           <button className="secondary-action" type="submit">تسجيل الخروج</button>
         </form>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MithaqBrand } from "../_components/mithaq-brand";
 import { redirect } from "next/navigation";
 
 import { createClient } from "../../lib/supabase/server";
@@ -28,13 +29,7 @@ export default async function ResetPasswordPage() {
 
   return (
     <main className="auth-page site-shell">
-      <a className="brand auth-brand" href="/">
-        <span className="brand-mark">MRG</span>
-        <span className="brand-name">
-          <strong>منصة الزواج</strong>
-          <small>تأمين الحساب</small>
-        </span>
-      </a>
+      <MithaqBrand />
       <ResetPasswordForm />
     </main>
   );

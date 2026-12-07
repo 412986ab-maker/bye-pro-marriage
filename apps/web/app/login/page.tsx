@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
+import { MithaqBrand } from "../_components/mithaq-brand";
 
 import { AuthForm } from "../_components/auth-form";
 import { getSupabasePublicConfig } from "../../lib/supabase/config";
@@ -10,13 +11,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page site-shell">
-      <a className="brand auth-brand" href="/">
-        <span className="brand-mark">MRG</span>
-        <span className="brand-name">
-          <strong>منصة الزواج</strong>
-          <small>علاقة تبدأ بالوضوح</small>
-        </span>
-      </a>
+      <MithaqBrand />
       {configured ? (
         <AuthForm mode="login" />
       ) : (

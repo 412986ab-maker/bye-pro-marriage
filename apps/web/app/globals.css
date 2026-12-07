@@ -1,15 +1,15 @@
 :root {
   color-scheme: light;
-  --page: #f7f2f8;
-  --surface: #fffafd;
-  --surface-soft: #eee5f2;
-  --ink: #241632;
-  --muted: #74677d;
-  --line: rgba(49, 29, 65, 0.14);
-  --brand: #56306f;
-  --brand-deep: #211638;
-  --accent: #c49b59;
-  --accent-soft: #ead9ba;
+  --page: #FFF5EC;
+  --surface: #FFFBF7;
+  --surface-soft: #F4E8F2;
+  --ink: #321744;
+  --muted: #796B7E;
+  --line: rgba(72, 16, 120, 0.14);
+  --brand: #782A91;
+  --brand-deep: #481078;
+  --accent: #E9BD69;
+  --accent-soft: #E9A5C8;
   --radius-large: 34px;
   --radius-medium: 22px;
   --content-width: 1180px;

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 type PasswordFieldProps = {
@@ -47,7 +48,14 @@ export function PasswordField({
           aria-pressed={visible}
           onClick={() => setVisible((current) => !current)}
         >
-          <span aria-hidden="true">👁</span>
+          <Image
+            src={visible ? "/images/icons/password-eye-closed.png" : "/images/icons/password-eye-open.png"}
+            alt=""
+            width={24}
+            height={24}
+            draggable={false}
+            unoptimized
+          />
         </button>
       </div>
     </div>

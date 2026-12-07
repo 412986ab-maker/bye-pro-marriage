@@ -37,8 +37,15 @@ class _PasswordVisibilityFieldState extends State<PasswordVisibilityField> {
         prefixIcon: IconButton(
           tooltip: _obscureText ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
           onPressed: () => setState(() => _obscureText = !_obscureText),
-          icon: Icon(
-            _obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          icon: ExcludeSemantics(
+            child: Image.asset(
+              _obscureText
+                  ? 'assets/icons/password-eye-open.png'
+                  : 'assets/icons/password-eye-closed.png',
+              width: 22,
+              height: 22,
+              filterQuality: FilterQuality.high,
+            ),
           ),
         ),
       ),

@@ -95,3 +95,7 @@
   outline-offset: 2px;
 }
 .auth-catalogue-note { margin: -4px 0 4px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+.password-visibility-action img { display:block; width:24px; height:24px; object-fit:contain; }
+.auth-brand { margin-block:12px 42px; }
+.account-brand { margin:0; }
