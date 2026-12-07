@@ -13,6 +13,8 @@
   position: relative;
   display: flex;
   align-items: center;
+  /* Password text is LTR; keep the visibility action on its opposite edge. */
+  direction: ltr;
 }
 .password-input-wrap input {
   padding-inline-end: 58px;
