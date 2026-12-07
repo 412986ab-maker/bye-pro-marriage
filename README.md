@@ -70,6 +70,8 @@ python3 tool/run_flutter_android.py run --dart-define=SUPABASE_URL=http://10.0.2
 
 راجع `docs/01-foundation/PROJECT_MASTER_PLAN.md` للمرجع الرئيسي، و`docs/09-engineering/IMPLEMENTATION_STATUS.md` للحالة الفعلية.
 
+قرارات مالك المشروع التشغيلية المعتمدة (لا استضافة مدفوعة، قائمة الدول المركزية، وضوابط الإطلاق والتكلفة): `docs/01-foundation/OWNER_APPROVED_PROJECT_CONSTRAINTS.md`.
+
 
 تأكيد البريد في Android يعود إلى رابط التطبيق `com.byepro.marriage://auth-callback/`؛ يضيف CI إعداد الرابط العميق إلى AndroidManifest بعد توليد runner.
 
