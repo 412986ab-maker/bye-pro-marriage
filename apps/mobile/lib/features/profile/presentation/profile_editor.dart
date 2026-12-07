@@ -6,6 +6,14 @@ import '../../../core/network/current_account.dart';
 import '../../../core/theme/app_colors.dart';
 import '../application/profile_input_policy.dart';
 
+const _profileStatusLabels = <String, String>{
+  'draft': 'مسودة خاصة',
+  'pending_review': 'قيد المراجعة',
+  'published': 'منشور — مع بقاء شروط الظهور واجبة',
+  'hidden': 'مخفي عن الاكتشاف',
+  'suspended': 'موقوف عن الظهور',
+};
+
 class ProfileEditor extends StatefulWidget {
   const ProfileEditor({super.key});
 
@@ -120,13 +128,31 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
             Row(
               children: [
                 Expanded(child: Text('معلوماتك الأساسية', style: Theme.of(context).textTheme.titleMedium)),
-                const _DraftLabel(),
+                _ProfileStatusLabel(
+                  value: _profileStatusLabels[widget.initialProfile.profileStatus] ??
+                      'حالة غير معروفة — خاص',
+                ),
               ],
             ),
             const SizedBox(height: 8),
             const Text(
               'الاسم المعروض خاص بك حالياً ولا يثبت الهوية أو ينشر الملف. جمهور كل حقل سيُدار بصورة مستقلة.',
               style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.8),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Text(
+                'حالة الملف يحددها الخادم. حتى حالة «منشور» لا تعني الظهور تلقائياً؛ '
+                'تظل أهلية العمر والهوية وسياسة الدولة والمراجعة وموافقتك على الظهور شروطاً مستقلة. '
+                'إذا كانت الحالة غير معروفة، يبقى الملف خاصاً.',
+                style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.8),
+              ),
             ),
             const SizedBox(height: 16),
             const _FieldLabel('الاسم المعروض'),
@@ -172,18 +198,26 @@ class _ProfilePanel extends StatelessWidget {
   }
 }
 
-class _DraftLabel extends StatelessWidget {
-  const _DraftLabel();
+class _ProfileStatusLabel extends StatelessWidget {
+  const _ProfileStatusLabel({required this.value});
+
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.border),
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Text(
+          value,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 10, color: AppColors.muted, fontWeight: FontWeight.w700),
+        ),
       ),
-      child: const Text('مسودة خاصة', style: TextStyle(fontSize: 10, color: AppColors.muted)),
     );
   }
 }

@@ -702,3 +702,16 @@ a { -webkit-tap-highlight-color: transparent; }
 @media(prefers-reduced-motion:reduce) {
   .welcome-primary { transition:none; }
 }
+
+
+/* Server-owned profile lifecycle state; unknown states remain private. */
+.profile-state-note {
+  margin: -4px 0 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  font-size: 11px;
+  line-height: 1.9;
+}

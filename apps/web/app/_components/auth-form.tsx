@@ -23,6 +23,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const isRegister = mode === "register";
 
   useEffect(() => {
+    const notice = new URLSearchParams(window.location.search).get("notice");
+    if (notice === "password-updated") {
+      setMessage("تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول بكلمة المرور الجديدة.");
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     fetch("/catalogues/arab_countries.json", { cache: "force-cache" })
       .then((response) => {
