@@ -1,117 +1,103 @@
 const principles = [
   {
     number: "01",
-    title: "هوية واضحة",
-    description:
-      "نضع التحقق من الهوية والأهلية ضمن أساس المنصة، مع عزل البيانات الحساسة عن الملف الظاهر."
+    title: "الوضوح من البداية",
+    description: "ملف هادف ومعلومات مفهومة، مع فصل بيانات الهوية والتحقق عن التفاصيل التي يطّلع عليها الآخرون."
   },
   {
     number: "02",
-    title: "خصوصية افتراضية",
-    description:
-      "لا تُعرض التفاصيل والصور الخاصة تلقائياً. صاحب الملف يحدد ما يشاركه ومع من."
+    title: "خصوصية بقرارك",
+    description: "تتحكم بما تشاركه ومع من. الصور والتفاصيل الخاصة لا تظهر تلقائياً، ويمكنك إدارة أذونات المشاركة."
   },
   {
     number: "03",
-    title: "موافقة متبادلة",
-    description:
-      "لا تبدأ المحادثة الخاصة قبل قبول الطرفين لطلب الزواج، وتبقى أدوات الحظر والإبلاغ واضحة."
+    title: "قبول متبادل",
+    description: "لا تبدأ المحادثة الخاصة إلا بعد قبول الطرفين، وتبقى أدوات الحظر والإبلاغ جزءاً واضحاً من التجربة."
   }
 ];
 
 const stages = [
-  "إنشاء الحساب والتحقق من وسيلة الاتصال",
-  "إثبات الأهلية العمرية والهوية",
-  "إعداد الملف وتحديد الخصوصية",
-  "استكشاف الملفات وإرسال طلب جاد",
-  "التواصل بعد الموافقة المتبادلة"
+  "إنشاء الحساب وتأكيد وسيلة الاتصال",
+  "استكمال متطلبات الأهلية والتحقق",
+  "إعداد الملف الزوجي واختيار الخصوصية",
+  "استكشاف الملفات وإرسال طلب زواج جاد",
+  "بدء التواصل بعد القبول المتبادل"
 ];
 
 export default function HomePage() {
   return (
-    <main className="site-shell">
-      <header className="site-header">
-        <a className="brand" href="#home" aria-label="ميثاق للزواج - الرئيسية">
-          <span className="brand-mark">م</span>
-          <span className="brand-name">
-            <strong>ميثاق للزواج</strong>
-            <small>علاقة تبدأ بالوضوح</small>
-          </span>
+    <main className="mithaq-welcome" id="home">
+      <header className="welcome-header">
+        <a className="welcome-brand" href="#home" aria-label="ميثاق للزواج — الصفحة الرئيسية">
+          <span className="welcome-brand-ar">ميثاق</span>
+          <span className="welcome-brand-en">MITHAQ MARRIAGE</span>
         </a>
-        <nav className="main-nav" aria-label="التنقل الرئيسي">
-          <a href="#principles">المبادئ</a>
-          <a href="#journey">كيف تعمل</a>
-          <a href="#safety">الأمان والخصوصية</a>
+        <nav className="welcome-nav" aria-label="روابط تعريفية">
+          <a href="#principles">مبادئنا</a>
+          <a href="#journey">كيف تبدأ الرحلة</a>
+          <a href="#privacy">الخصوصية</a>
         </nav>
-        <div className="header-auth-actions">
-          <a className="header-login" href="/login">دخول</a>
-          <a className="header-action" href="/register">
-            ابدأ التسجيل <span aria-hidden="true">←</span>
-          </a>
-        </div>
+        <a className="welcome-login" href="/login">تسجيل الدخول</a>
       </header>
 
-      <section className="hero" id="home">
-        <div className="hero-copy">
-          <p className="eyebrow"><span className="eyebrow-dot" />مساحة عربية للزواج الجاد</p>
-          <h1>قرارٌ مهم،<span> يستحق بدايةً موثوقة.</span></h1>
-          <p className="hero-description">
-            تجربة هادئة وواضحة تجمع الأشخاص الباحثين عن الزواج، وتضع الاحترام
-            والخصوصية والصدق قبل أي خطوة.
+      <section className="welcome-hero" aria-labelledby="welcome-title">
+        <div className="welcome-hero-copy">
+          <p className="welcome-kicker"><span /> مساحة عربية للزواج الجاد</p>
+          <h1 id="welcome-title">بدايةٌ تستحق<br /><em>الثقة والطمأنينة.</em></h1>
+          <p className="welcome-lead">
+            لأن اختيار شريك الحياة قرار يستحق الوضوح والاحترام؛ صممنا ميثاق
+            ليكون مساحة جادة، تحفظ الخصوصية وتضع المودة والصدق في مقدمة كل خطوة.
           </p>
-          <div className="hero-actions">
-            <a className="primary-action" href="/register">
-              إنشاء حساب <span aria-hidden="true">←</span>
-            </a>
-            <span className="action-note">لا محادثات خاصة قبل موافقة الطرفين</span>
-          </div>
-          <div className="hero-meta">
-            <span>العربية أولاً</span><span className="meta-separator" />
-            <span>خصوصية من البداية</span><span className="meta-separator" />
-            <span>للبالغين المؤهلين فقط</span>
+          <div className="welcome-proof">
+            <span>خصوصية افتراضية</span>
+            <i />
+            <span>موافقة متبادلة</span>
+            <i />
+            <span>للبالغين فقط</span>
           </div>
         </div>
-
-        <div className="hero-visual" aria-label="مبادئ المنصة الأساسية">
-          <div className="visual-orbit orbit-one" />
-          <div className="visual-orbit orbit-two" />
-          <div className="visual-content">
-            <div className="visual-kicker">أساس العلاقة</div>
-            <p className="visual-statement">وضوح<span>، احترام</span><span>، وقرار متبادل.</span></p>
-            <div className="visual-divider" />
-            <div className="visual-bottom">
-              <span className="visual-index">01 / 03</span>
-              <span>الثقة ليست شارة تُشترى</span>
-            </div>
+        <div className="welcome-art" aria-label="هوية ميثاق البصرية">
+          <div className="welcome-art-ring ring-a" />
+          <div className="welcome-art-ring ring-b" />
+          <div className="welcome-art-glow" />
+          <div className="welcome-art-center">
+            <span className="art-overline">MITHAQ · MARRIAGE</span>
+            <strong>ميثاق</strong>
+            <span className="art-rule" />
+            <small>لأن المودة تستحق بداية تليق بها</small>
           </div>
-          <div className="visual-caption">ميثاق للزواج</div>
+          <span className="art-corner art-corner-top">EST. WITH TRUST</span>
+          <span className="art-corner art-corner-bottom">01 — A NEW BEGINNING</span>
         </div>
       </section>
 
-      <section className="quran-section" aria-labelledby="quran-title">
-        <p className="eyebrow">الأساس الذي نؤمن به</p>
-        <div className="quran-panel">
-          <h2 id="quran-title" className="quran-verse">﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يَتَفَكَّرُونَ﴾</h2>
-          <p className="quran-reference">سورة الروم — الآية ٢١</p>
+      <section className="welcome-verse" aria-labelledby="verse-title">
+        <div className="verse-frame">
+          <p className="verse-label">المعنى الذي يجمعنا</p>
+          <h2 id="verse-title" lang="ar" className="verse-text">
+            ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يَتَفَكَّرُونَ﴾
+          </h2>
+          <p className="verse-reference">سورة الروم · الآية ٢١</p>
         </div>
-        <p className="quran-caption">المودة والرحمة أساس الميثاق، والاحترام والوضوح أساس رحلتنا.</p>
       </section>
 
-      <section className="principles-section" id="principles">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">ما الذي يحكم التجربة؟</p>
-            <h2>الثقة ليست ميزة إضافية.</h2>
-          </div>
-          <p>
-            هي مجموعة قواعد تعمل في الخلفية والواجهة معاً، وتُطبّق على الموقع
-            وتطبيق Android بالطريقة نفسها.
-          </p>
+      <section className="welcome-invitation">
+        <p className="welcome-kicker">خطوتك الأولى</p>
+        <h2>ابدأ رحلتك نحو ميثاقٍ جاد.</h2>
+        <p>الخصوصية والاحترام أساس كل خطوة، وقرارك يبقى بيدك.</p>
+        <a className="welcome-primary" href="/register">إنشاء حساب جديد <span aria-hidden="true">←</span></a>
+        <p className="welcome-existing">لديك حساب بالفعل؟ <a href="/login">تسجيل الدخول</a></p>
+      </section>
+
+      <section className="welcome-principles" id="principles">
+        <div className="welcome-section-heading">
+          <p className="welcome-kicker">ما الذي يميز ميثاق؟</p>
+          <h2>الثقة ليست وعداً في صفحة؛<br />بل قواعد تحكم التجربة.</h2>
         </div>
-        <div className="principle-grid">
+        <div className="welcome-principle-grid">
           {principles.map((item) => (
-            <article className="principle-card" key={item.number}>
-              <span className="card-number">{item.number}</span>
+            <article className="welcome-principle" key={item.number}>
+              <span>{item.number}</span>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
             </article>
@@ -119,40 +105,41 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="journey-section" id="journey">
-        <div className="journey-intro">
-          <p className="eyebrow">رحلة متدرجة</p>
-          <h2>كل خطوة لها سبب وحدود واضحة.</h2>
-          <p>لا نختصر التحقق، ولا نفتح التواصل الخاص قبل وجود قبول متبادل.</p>
+      <section className="welcome-journey" id="journey">
+        <div>
+          <p className="welcome-kicker">رحلة واضحة</p>
+          <h2>خطوةٌ بعد خطوة،<br />بلا استعجال.</h2>
+          <p>لكل مرحلة غرض وصلاحيات محددة؛ ولا يُفتح التواصل الخاص قبل القبول المتبادل.</p>
         </div>
-        <ol className="journey-list">
+        <ol>
           {stages.map((stage, index) => (
             <li key={stage}>
-              <span className="stage-number">{String(index + 1).padStart(2, "0")}</span>
-              <span>{stage}</span>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <p>{stage}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="safety-strip" id="safety">
+      <section className="welcome-privacy" id="privacy">
         <div>
-          <p className="eyebrow">الخصوصية والأمان</p>
-          <h2>بياناتك ليست مادة للعرض.</h2>
-          <p>
-            بيانات الهوية منفصلة عن الملف الزوجي، والصور خاصة افتراضياً،
-            والصلاحيات الإدارية محددة وقابلة للتدقيق.
-          </p>
+          <p className="welcome-kicker">خصوصيتك أولوية</p>
+          <h2>ما تشاركه،<br />تقرره أنت.</h2>
+          <p>بيانات الهوية منفصلة عن الملف الزوجي، والحقول والصور الخاصة محكومة بأذونات واضحة، مع أدوات للحظر والإبلاغ وحماية الحساب.</p>
         </div>
-        <div className="safety-mark" aria-hidden="true">
-          <span>ميثاق</span><small>المودة والرحمة</small>
+        <div className="privacy-seal">
+          <span>ميثاق</span>
+          <small>الخصوصية · الاحترام · الثقة</small>
         </div>
       </section>
 
-      <footer className="site-footer">
-        <a className="footer-brand" href="#home">ميثاق للزواج</a>
-        <span>نسخة تأسيسية — التسجيل والخدمات التفاعلية ستُفتح بعد اكتمال الخادم والتحقق.</span>
-        <span>© 2026</span>
+      <footer className="welcome-footer">
+        <a className="welcome-brand footer-wordmark" href="#home">
+          <span className="welcome-brand-ar">ميثاق</span>
+          <span className="welcome-brand-en">MITHAQ MARRIAGE</span>
+        </a>
+        <span>لأن المودة تستحق بداية تليق بها</span>
+        <span>© 2026 MITHAQ</span>
       </footer>
     </main>
   );
