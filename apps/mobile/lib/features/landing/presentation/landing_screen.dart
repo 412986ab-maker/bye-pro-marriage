@@ -128,7 +128,7 @@ class _BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
+    return const Align(
       alignment: AlignmentDirectional.centerStart,
       child: Text(
         'ميثاق للزواج',
