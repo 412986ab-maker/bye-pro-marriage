@@ -795,3 +795,10 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - The bilateral block command helper now rejects blank, padded and non-string member identifiers at runtime and refuses malformed stored block edges during unblock. New Deno tests cover these cases.
 - CI passed API/Deno, web type-check/build, Flutter analyze/tests, repository contract checks, clean local migration replay, all 117 pgTAP/RLS assertions, migration rollback/reapply, rollback shell syntax and authenticated API integration.
 - The branch-only block migrations remain unapplied to hosted Supabase Preview/Production. No PR, merge, production deployment or APK release occurred.
+
+## Password visibility control alignment — 2026-12-07
+
+- Corrected the shared web password-field wrapper direction so the visibility control is positioned at the opposite edge from the left-to-right password text. This prevents the eye control from covering the beginning of the entered password in the Arabic RTL interface.
+- The shared component covers registration, login, and password reset; no per-screen workaround was added.
+- This is a CSS-level correction. A browser visual regression run has not yet been recorded, and no new GitHub Actions run is claimed.
+- Android password-field layout was not changed in this increment; its visibility control remains governed by Flutter RTL suffix-icon placement and should be checked separately on-device if the same overlap is observed there.
