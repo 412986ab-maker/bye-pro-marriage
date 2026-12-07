@@ -12,13 +12,16 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: Padding(
+          body: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Padding(
             padding: const EdgeInsets.all(24),
             child: PasswordVisibilityField(
               controller: controller,
               autofillHints: const [AutofillHints.password],
               validator: (_) => null,
             ),
+          ),
           ),
         ),
       ),
@@ -28,6 +31,11 @@ void main() {
           find.byType(EditableText),
         );
 
+    final passwordInput = tester.widget<TextFormField>(find.byType(TextFormField));
+    expect(passwordInput.textDirection, TextDirection.ltr);
+    expect(passwordInput.textAlign, TextAlign.left);
+    expect(passwordInput.decoration.prefixIcon, isA<IconButton>());
+    expect(passwordInput.decoration.suffixIcon, isNull);
     expect(field().obscureText, isTrue);
     expect(controller.text, 'correct-horse-battery');
 
