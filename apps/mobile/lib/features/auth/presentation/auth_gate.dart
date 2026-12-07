@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../application/auth_state_provider.dart';
 import 'account_screen.dart';
-import 'auth_screen.dart';
 import 'reset_password_screen.dart';
 import '../../landing/presentation/landing_screen.dart';
 
