@@ -172,7 +172,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'علاقة تبدأ بالوضوح',
+                            'لأن المودة تستحق بداية تليق بها',
                             style: TextStyle(color: AppColors.muted, fontSize: 11),
                           ),
                         ],
