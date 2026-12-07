@@ -66,8 +66,8 @@ export default function HomePage() {
             <span className="art-rule" />
             <small>لأن المودة تستحق بداية تليق بها</small>
           </div>
-          <span className="art-corner art-corner-top">EST. WITH TRUST</span>
-          <span className="art-corner art-corner-bottom">01 — A NEW BEGINNING</span>
+          <span className="art-corner art-corner-top">الثقة أساس البداية</span>
+          <span className="art-corner art-corner-bottom">بداية جديدة على ميثاق</span>
         </div>
       </section>
 
