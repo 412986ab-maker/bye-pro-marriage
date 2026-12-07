@@ -95,11 +95,12 @@ Membership، Authentication، Platform Owner، Owner Console، Profile، Prefere
 ## 13. حالة الوثيقة
 هذه وثيقة تأسيسية. التفاصيل القانونية والتشغيلية لكل دولة تحتاج مراجعة مختصة قبل إتاحة الخدمة فيها.
 
-## Country-by-country launch control
-- Arabic language support and a country catalogue do not imply legal/service availability in that country.
-- Every country starts as `not_assessed`; registration and profile publication remain blocked until its country readiness record is approved.
-- The mandatory launch procedure is documented in `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`.
-- The first launch is limited to one approved country/cohort; later countries are assessed individually. No country-specific age or privacy rule is guessed or copied from another country.
+## Country and feature readiness
+- Basic account registration is open to users from all Arab countries from the beginning; there is no single launch country or blanket nationality/country signup ban (D-070).
+- Nationality is self-selected at registration. Residence is a separate optional field and must never be inferred from nationality, IP or device locale.
+- Each country starts with its feature-readiness state as `not_assessed`. Unassessed countries may create basic private accounts/drafts, while publication, discovery, requests, messaging, identity processing and other affected features remain disabled until their own evidence gates pass.
+- A registration restriction is permitted only when a documented country-specific rule explicitly applies to registration.
+- The mandatory procedure is documented in `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`.
 
 ## Privacy and media access governance
 - Field-level visibility is private by default and controlled independently of profile publication.

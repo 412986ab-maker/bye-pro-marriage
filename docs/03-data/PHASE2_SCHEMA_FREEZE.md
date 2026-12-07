@@ -8,15 +8,23 @@ Status: architecture decision record; design only; no Phase 2 migration is autho
 
 This document is the mandatory design gate between the tested Phase 1 identity foundation and any new profile, preference, identity, geography or photo tables. It prevents the website and Android app from acquiring different rules and prevents sensitive data from being added before its purpose, visibility and retention are defined.
 
-## 2. Phase 1 physical schema — source of truth
+## 2. Phase 1 physical schema — verified Preview source of truth (2026-12-07)
 
-The tested database currently contains only:
+The dedicated Supabase Preview database currently contains five relational tables:
 
 - `user_accounts`: Auth UUID, private account status and timestamps.
 - `membership_codes`: permanent unique numeric member identifier `MRG-NNNN-NNNN` (with the reserved platform-owner exception `MRG-PRO-0000`), owner reference and reserved tombstone state.
-- `user_profiles`: minimal owner profile with `display_name`, `country_code char(2)`, `city_name`, `profile_status`, `visibility` and timestamps.
+- `user_profiles`: private owner profile with `display_name`, legacy `country_code char(2)`, legacy free-form `city_name`, `profile_status`, legacy global `visibility` and timestamps.
+- `platform_owner_registry`: private singleton owner authority bound to Auth UUID.
+- `platform_owner_public_profile`: separate owner-page metadata; not a matrimonial member profile.
 
-All three tables have RLS enabled. There is no public discovery policy, no photo storage policy and no messaging access in Phase 1. The current columns must not be silently treated as the final profile schema.
+All five tables have RLS enabled. Member account/profile/membership reads are owner-scoped. The owner registry and owner-page tables have no anon/authenticated grants and remain service-role-only.
+
+The private Storage bucket `profile-photos` is also part of the physical baseline: 10 MiB limit, JPEG/PNG/WebP/AVIF allowlist and four active-account owner-folder policies. It does **not** provide member-to-member sharing, consent grants or public URLs.
+
+Preview has 10 applied migrations through `20261206153503_account_capability_helpers_private_schema`. The branch contains 13 migrations; its three additional `member_blocks` migrations are branch-only and are recorded separately in `PHASE2_SCHEMA_RECONCILIATION.md`. They are not part of this Preview snapshot.
+
+There is no public discovery policy, member-to-member photo grant, marriage-request, conversation or messaging access in this physical baseline. The current profile columns must not be silently treated as the final Phase 2 profile schema.
 
 ## 2A. Mandatory field visibility, lifecycle and dictionary control
 
@@ -26,7 +34,7 @@ Before finalizing this schema, apply both:
 
 Any conflict must be resolved in the final decision log before a migration is authorized. A field absent from the approved dictionary is not permitted in a migration or API DTO.
 
-Country-specific legal, privacy and operational launch approval is governed by `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`. All countries remain unavailable until their own readiness record passes.
+Country-specific legal, privacy and operational readiness is governed by `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`. Under D-070, basic account registration remains open across all Arab countries from the beginning. Publication, discovery, marriage requests, messaging, identity processing and other affected features are enabled only after their own country/feature readiness gates pass. Nationality and residence remain separate; residence is never inferred.
 
 ## 3. Reconciliation decisions required
 
