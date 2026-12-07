@@ -10,7 +10,9 @@ import 'password_visibility_field.dart';
 enum AuthMode { login, register, recover }
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({super.key, this.initialMode = AuthMode.login});
+
+  final AuthMode initialMode;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -35,6 +37,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   void initState() {
     super.initState();
+    _mode = widget.initialMode;
     _arabCountriesFuture = ArabCountry.load();
   }
 

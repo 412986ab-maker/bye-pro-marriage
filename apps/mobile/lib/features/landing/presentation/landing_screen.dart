@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';\nimport '../../auth/presentation/auth_screen.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../auth/presentation/auth_screen.dart';
 
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});

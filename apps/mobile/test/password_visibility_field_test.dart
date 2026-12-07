@@ -31,11 +31,11 @@ void main() {
           find.byType(EditableText),
         );
 
-    final passwordInput = tester.widget<TextFormField>(find.byType(TextFormField));
-    expect(passwordInput.textDirection, TextDirection.ltr);
-    expect(passwordInput.textAlign, TextAlign.left);
-    expect(passwordInput.decoration.prefixIcon, isA<IconButton>());
-    expect(passwordInput.decoration.suffixIcon, isNull);
+    expect(field().textDirection, TextDirection.ltr);
+    expect(field().textAlign, TextAlign.left);
+    final inputDecorator = tester.widget<InputDecorator>(find.byType(InputDecorator));
+    expect(inputDecorator.decoration.prefixIcon, isA<IconButton>());
+    expect(inputDecorator.decoration.suffixIcon, isNull);
     expect(field().obscureText, isTrue);
     expect(controller.text, 'correct-horse-battery');
 
