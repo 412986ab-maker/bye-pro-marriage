@@ -116,3 +116,13 @@ Membership، Authentication، Platform Owner، Owner Console، Profile، Prefere
 - Sensitive actions require server-derived, minimized audit events and least-privilege audit access.
 - Normative references: `docs/03-data/NOTIFICATION_DELIVERY_AND_PREFERENCES_CONTRACT.md` and `docs/04-security/AUDIT_AND_CONSENT_LEDGER_CONTRACT.md`.
 - No provider SDK, token collection, consent capture or audit store is enabled by these design documents.
+
+
+## Owner-approved execution constraints — 2026-12-07
+
+The current execution must follow the owner-approved constraints in docs/01-foundation/OWNER_APPROVED_PROJECT_CONSTRAINTS.md:
+- No paid hosting or paid third-party service may be activated without explicit owner approval.
+- The central country catalogue is used for self-declared nationality; it is not a country launch allowlist. Residence remains separate and is never inferred.
+- Build the required web and Android interfaces before launch consideration. Public release still requires real backend behavior, privacy/security controls and passing acceptance tests; mock-only flows do not count as complete.
+- Do not merge to main, deploy, alter hosted Supabase, enable billable services, or distribute a production APK without separate owner approval.
+- Report implementation, test evidence, documentation-only work and blockers as separate statuses.
