@@ -22,7 +22,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _passwordController = TextEditingController();
   final _confirmationController = TextEditingController();
 
-  AuthMode _mode = AuthMode.login;
+  late AuthMode _mode;
   late final Future<List<ArabCountry>> _arabCountriesFuture;
   String? _nationalityCode;
   bool _pending = false;
