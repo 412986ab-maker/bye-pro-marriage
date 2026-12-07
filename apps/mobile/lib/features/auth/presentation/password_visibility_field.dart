@@ -26,13 +26,15 @@ class _PasswordVisibilityFieldState extends State<PasswordVisibilityField> {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: widget.controller,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.left,
       obscureText: _obscureText,
       autofillHints: widget.autofillHints,
       validator: widget.validator,
       decoration: InputDecoration(
         hintText: widget.hintText,
         border: const OutlineInputBorder(),
-        suffixIcon: IconButton(
+        prefixIcon: IconButton(
           tooltip: _obscureText ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
           onPressed: () => setState(() => _obscureText = !_obscureText),
           icon: Icon(
