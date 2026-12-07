@@ -170,33 +170,6 @@ class _BrandArtwork extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            child: Text(
-              'ميثاق للزواج',
-              textDirection: TextDirection.ltr,
-              style: TextStyle(
-                color: AppColors.page.withValues(alpha: 0.55),
-                fontSize: 8,
-                letterSpacing: 2,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 8,
-            bottom: 0,
-            child: Text(
-              'A NEW BEGINNING',
-              textDirection: TextDirection.ltr,
-              style: TextStyle(
-                color: AppColors.page.withValues(alpha: 0.45),
-                fontSize: 7,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
           const Column(
             mainAxisSize: MainAxisSize.min,
             children: [
