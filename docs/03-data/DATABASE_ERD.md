@@ -121,14 +121,16 @@ The photo, consent and grant relationships in this ERD remain conceptual only an
 
 Storage objects remain private; media metadata never stores permanent public URLs or binary payloads. Any future signed URL is a short-lived bearer capability whose residual access after grant revocation must be explicitly accepted and tested. If immediate revocation is required, use a server authorization-checking media gateway. No ERD relationship here authorizes a migration.
 
-## 6. Physical baseline versus conceptual target (2026-12-05)
+## 6. Physical baseline versus conceptual target (rechecked 2026-12-07)
 
-This ERD is a conceptual target and must not be read as a complete inventory of deployed tables. The migration-derived physical inventory is maintained separately in `PHASE2_SCHEMA_RECONCILIATION.md`.
+This ERD is a conceptual target and must not be read as a single inventory of every environment. The migration-derived physical inventory is maintained separately in `PHASE2_SCHEMA_RECONCILIATION.md`.
 
-The committed migration chain currently establishes:
+The read-only Supabase Preview recheck on 2026-12-07 found 10 applied migrations and five public relational tables:
 - `user_accounts`, `membership_codes`, `user_profiles`;
 - `platform_owner_registry` and `platform_owner_public_profile`;
 - private Storage bucket `profile-photos` with owner-only object policies.
+
+The implementation branch contains 13 migrations. Its three member-block migrations are branch-only and are documented separately in section 8; they are not present in Preview. Do not conflate a branch candidate with a hosted table or claim Production parity.
 
 The owner registry and owner public-page metadata are not member-discovery profile records. Preserve their private access boundary. The Storage bucket is not a relational `profile_photos` metadata table and does not implement cross-member photo grants.
 
@@ -138,7 +140,7 @@ All other entities in the conceptual ERD remain design-only unless backed by a m
 
 ## 7. Current physical baseline ERD — verified Preview snapshot
 
-This diagram is intentionally separate from the conceptual target diagram above. It contains only the five relational tables established by the eight committed migrations and verified in Supabase Preview on 2026-12-05. Storage objects are shown as a non-relational boundary, not as a foreign-key table.
+This diagram is intentionally separate from the conceptual target diagram above. It contains only the five relational tables present in the read-only Supabase Preview snapshot rechecked on 2026-12-07; Preview has 10 applied migrations. Storage objects are shown as a non-relational boundary, not as a foreign-key table. The separate 13-migration branch candidate is not represented in this hosted snapshot.
 
 ```mermaid
 erDiagram
@@ -194,3 +196,29 @@ erDiagram
 **Storage boundary (not a relational entity):** private bucket `profile-photos`; object path begins with the authenticated account UUID; owner-only INSERT/SELECT/UPDATE/DELETE policies. No member-to-member grant or signed-URL workflow exists.
 
 The owner registry/public-page relationship is private server-side infrastructure and is not a member-discovery relationship. The conceptual entities in sections 1–6 remain design-only unless separately backed by reviewed migrations and tests. The authoritative field and constraint snapshot is in `PHASE2_SCHEMA_RECONCILIATION.md`.
+
+
+## 8. Branch-only member-block schema candidate — not deployed to Preview
+
+The implementation branch contains three additional member-block migrations that are not applied to Preview:
+- `20261206154000_member_blocks.sql` creates the active outgoing block-edge table and private bilateral boolean predicate.
+- `20261206154200_member_block_code_visibility.sql` was an intermediate target-code visibility policy; the final branch migration below removes that direct visibility path.
+- `20261206190000_secure_member_block_rpc_access.sql` removes raw member table grants and replaces direct code visibility with narrow private routines and authenticated SECURITY INVOKER RPC wrappers.
+
+The resulting branch-only relational shape is:
+
+```mermaid
+erDiagram
+    USER_ACCOUNTS ||--o{ MEMBER_BLOCKS : initiates
+    USER_ACCOUNTS ||--o{ MEMBER_BLOCKS : is_target_of
+
+    MEMBER_BLOCKS {
+        uuid blocker_account_id PK_FK
+        uuid blocked_account_id PK_FK
+        timestamptz created_at
+    }
+```
+
+The pair of account IDs is the composite primary key. The table stores active edges only; it contains no reason, message content or historical unblock ledger. Authenticated member clients cannot read or mutate its raw rows. The own-block API returns only the target's public membership code and server timestamp. The private bilateral predicate returns a boolean and is not yet consumed by discovery, request, conversation, messaging or media routes.
+
+This is a branch-source inventory, not a Preview/Production deployment or permission to apply migrations. D-069 and the environment-specific migration gates remain in force.

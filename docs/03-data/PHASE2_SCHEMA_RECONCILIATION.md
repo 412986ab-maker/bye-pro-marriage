@@ -1,8 +1,8 @@
 # PHASE 2 — PHYSICAL / CONCEPTUAL SCHEMA RECONCILIATION
 
 Version: 0.1-draft  
-Date: 2026-12-05  
-Status: repository inventory and read-only Supabase Preview catalog verified; design-only; no migration authorization
+Date: 2026-12-07  
+Status: repository inventory and read-only Supabase Preview catalog rechecked 2026-12-07; design-only; no migration authorization
 
 ## 1. Purpose and authority
 
@@ -10,15 +10,15 @@ This document reconciles three different things that must never be conflated:
 
 1. **Physical repository schema** — SQL migrations and Storage policies actually committed on the inspected branch.
 2. **Conceptual target model** — candidate entities and relationships in `DATABASE_ERD.md`, field dictionary and domain contracts.
-3. **Live hosted schema** — read-only catalog evidence from the configured Supabase Preview project, checked against the migration chain on 2026-12-05.
+3. **Live hosted schema** — read-only catalog evidence from the configured Supabase Preview project, rechecked on 2026-12-07.
 
-The Preview catalog was inspected read-only. Its five public tables, column constraints, RLS state, migration history, bucket definition and policy inventory match the eight repository migrations reviewed here. This is a point-in-time Preview verification, not a Production claim; repeat it before every future migration plan.
+The Preview recheck still reports five public tables and 10 applied migrations. The implementation branch contains 13 migrations; its three member-block migrations remain branch-only. The physical Preview baseline is therefore not identical to the full branch candidate. This is a point-in-time Preview verification, not a Production claim; repeat it before every future migration plan.
 
 This is a reconciliation record, not a schema freeze approval, implementation instruction, migration, or authorization to collect data.
 
 ## 2. Verified migration inventory on this branch
 
-The original baseline inspected on 2026-12-05 contained eight SQL migration files. The current implementation branch adds one narrowly scoped, reversible profile-write-boundary migration candidate dated 2026-12-06:
+The implementation branch contains 13 SQL migrations. The first 10 correspond to the migrations currently applied to the dedicated Supabase Preview project; the final three are branch-only member-block candidates and are not deployed to Preview.
 
 | Migration | Verified responsibility | Resulting physical surface |
 |---|---|---|
@@ -31,8 +31,12 @@ The original baseline inspected on 2026-12-05 contained eight SQL migration file
 | `20261205180305_numeric_membership_codes_and_owner_code.sql` | Numeric ordinary member codes and reserved `MRG-PRO-0000` exception | Replaced membership-code constraint and generator |
 | `20261205180718_private_profile_photo_storage.sql` | Private profile-photo bucket and owner-only object policies | Storage bucket `profile-photos`; not a relational photo metadata table |
 | `20261206152640_restrict_profile_client_update_scope.sql` | Revoke legacy direct UPDATE grants and require active account state in the owner profile UPDATE policy | `user_profiles` column grants and RLS update policy; no new table or column |
+| `20261206153503_account_capability_helpers_private_schema.sql` | Move account capability RLS helpers into `app_private` as SECURITY INVOKER routines | Private account-status helpers and narrow schema/function grants |
+| `20261206154000_member_blocks.sql` | Add active outgoing block-edge table, pair index, RLS and private bilateral boolean predicate | Branch-only `public.member_blocks` and `app_private.member_pair_is_blocked(uuid)` |
+| `20261206154200_member_block_code_visibility.sql` | Intermediate policy to resolve the target's public membership code from an owner's outgoing block | Superseded in the final branch by narrow RPC projection; branch-only |
+| `20261206190000_secure_member_block_rpc_access.sql` | Remove raw member table grants and target-code direct policy; add guarded private list/create/remove routines and authenticated invoker wrappers | Branch-only own-block RPC boundary; raw block UUIDs remain private |
 
-The repository quality workflow explicitly asserts the private-photo Storage migration file (`20261205180718_private_profile_photo_storage.sql`) and the profile write-scope migration candidate in its required-foundation-file checks. This confirms file presence only; migration behavior and Storage authorization remain covered by database tests and source review.
+The last three migrations are an intentional branch/Preview delta, not evidence that they have been applied to the hosted project. The Preview baseline remains at 10 applied migrations and five public tables. The branch-only member-block table and RPCs pass the repository's local clean-replay, rollback/reapply and RLS/API integration checks, but no hosted Preview or Production deployment is implied.
 
 ## 3. Physical schema facts extracted from migrations
 
@@ -287,3 +291,17 @@ The complete Supabase issue scan returned one security warning: leaked-password 
 ### D-069 conclusion
 
 The 2026-12-06 read-only Preview check confirms the exact hosted baseline and the three-migration branch delta. It does not close D-069: Production parity has not been inspected, and the Phase 2 field dictionary, jurisdiction-specific retention, ERD, country catalogue, publication/version schema, media-grant schema and lifecycle compatibility gates remain open. The clean local replay and rollback evidence for the 13-migration branch was verified separately in GitHub Actions run [47683250437](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47683250437), commit `2b7844a25f1834cccb5acb28eb37249a092daf5e`. No hosted change was made.
+
+
+## 3.10 Fresh read-only Preview and latest branch CI recheck — 2026-12-07
+
+A further read-only check on 2026-12-07 confirmed that the dedicated `bye-pro-marriage-preview` project is healthy and still records exactly 10 applied migrations, ending at `20261206153503_account_capability_helpers_private_schema`. Its public schema still contains the five tables `user_accounts`, `membership_codes`, `user_profiles`, `platform_owner_registry` and `platform_owner_public_profile`. The three member-block migrations remain absent from Preview. No SQL writes, schema migrations, Edge Function deploys, Auth changes or Storage changes were made.
+
+The exact branch head `d58432fa1ea3a67bbe52ab3c3cd7e85c7d67c570` passed GitHub Actions run [47689140681](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47689140681). All five jobs completed successfully:
+- `database-tests`: clean local replay of all 13 branch migrations, 117 pgTAP/RLS assertions, down/up rollback and rollback-order rehearsal, authenticated Edge Function integration.
+- `api-checks`: Edge Function type-check and all central authorization/policy test suites.
+- `web-checks`: web type-check and production build.
+- `android-checks`: Flutter analysis and tests.
+- `repository-checks`: foundation-file, decision-matrix, country-catalogue, migration and secret checks.
+
+This evidence closes the latest source/CI verification pass only. It does not close D-069: Production parity remains unverified; the branch still differs from Preview by the three member-block migrations; country/catalogue, field dictionary, category retention, publication/version, media-grant, lifecycle and independent approval gates remain open. No hosted change or deployment was made.

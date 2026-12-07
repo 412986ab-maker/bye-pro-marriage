@@ -481,6 +481,28 @@ closed_read_status="$(
 )"
 test "$closed_read_status" = "403"
 jq -e '.error.code == "ACCOUNT_ACCESS_DISABLED"' "$body_file" >/dev/null
+
+# A closed account must not retain even its own block-management endpoint.
+closed_blocks_read_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$closed_blocks_read_status" = "403"
+jq -e '.error.code == "ACCOUNT_ACCESS_DISABLED"' "$body_file" >/dev/null
+
+closed_blocks_create_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me/blocks" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg target "$second_user_id" '{target_account_id:$target}')"
+)"
+test "$closed_blocks_create_status" = "403"
+jq -e '.error.code == "ACCOUNT_ACCESS_DISABLED"' "$body_file" >/dev/null
+
 set_account_status active
 
 method_status="$(
@@ -530,4 +552,4 @@ if [[ "$cors_status" != "403" ]]; then
 fi
 jq -e '.error.code == "ORIGIN_NOT_ALLOWED" and (has("data") | not)' "$body_file" >/dev/null
 
-echo "API integration passed: authenticated account/profile operations, field allowlist, owner-scoped block/create/remove/list, duplicate and invalid block handling, restricted-account block protection, token rejection, method handling and CORS."
+echo "API integration passed: authenticated account/profile operations, field allowlist, owner-scoped block/create/remove/list, duplicate and invalid block handling, restricted-account block protection, closed-account block denial, token rejection, method handling and CORS."

@@ -1,7 +1,7 @@
 # PHASE 2 — IMPLEMENTATION READINESS GAP REGISTER
 
 Version: 0.1-draft  
-Date: 2026-12-06  
+Date: 2026-12-07  
 Status: evidence-based engineering assessment; not an implementation or release approval
 
 ## 1. Purpose
@@ -235,3 +235,12 @@ The older gap entries that described request limits/cooldown, existing-resource 
 - Profile revision approval is distinct from publication: a reviewer can only approve the exact submitted snapshot to `approved_unpublished`; the previous visible snapshot remains unchanged (or hidden if the owner/safety/legal already hid it). The owner must explicitly publish the exact approved revision after a fresh server-side publication-gate check.
 - Current fully verified CI evidence includes [run 47684453395](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47684453395) on commit `4a4da2a3196fc916ef34ecc1e9d9aa5d1505b83d`; docs/readiness reconciliation is verified by [run 47684836528](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47684836528) on commit `65a5095e33b66be64fbf31bdd30dea48f0f9c9bc`. Each subsequent commit requires its own CI evidence.
 
+
+
+## 27. Latest verified implementation state — 2026-12-07
+
+The latest confirmed branch head is `d58432fa1ea3a67bbe52ab3c3cd7e85c7d67c570`. GitHub Actions run [47689140681](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47689140681) completed all five jobs successfully: database, API, web, Android and repository checks. The database job cleanly replayed all 13 branch migrations, passed all 117 pgTAP/RLS assertions, completed migration down/up and rollback-order rehearsal, and passed authenticated Edge Function integration. API policy suites, web type-check/build, Flutter analysis/tests and repository validation also passed.
+
+A read-only Supabase Preview recheck on 2026-12-07 still shows 10 applied migrations and five public tables. The three member-block migrations remain branch-only. Production parity has not been established. No hosted schema, Auth, Storage or Edge Function changes were made.
+
+**Stage 1–3 closure status remains incomplete.** The latest CI pass verifies the implemented foundation and branch candidates; it does not create the missing persisted request/conversation/message/publication/media domains. The approved field dictionary and country/category retention approvals are still not complete, so those domains cannot safely acquire physical fields or collect data. The bilateral block predicate and member-owned block API exist, but discovery, requests, conversations, messages, media grants, notification/deep-link and stale-cache paths do not yet consume it. Do not advance to stages 4–5 or declare stages 1–3 complete until these dependencies are actually implemented and verified.

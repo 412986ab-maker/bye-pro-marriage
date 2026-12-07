@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(117);
+select plan(118);
 
 -- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
 insert into auth.users (
@@ -895,6 +895,12 @@ select is(public.member_block_create('20000000-0000-4000-8000-000000000001'::uui
 reset role;
 update public.user_accounts set account_status='active'
  where id='20000000-0000-4000-8000-000000000002';
+
+reset role;
+select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claims','{}',true);
+select ok(app_private.member_pair_is_blocked('20000000-0000-4000-8000-000000000001'::uuid),
+  'Bilateral block check fails closed when the request has no authenticated subject');
 
 select * from finish();
 rollback;
