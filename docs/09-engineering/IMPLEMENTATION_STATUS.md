@@ -803,3 +803,14 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Aligned Android password entry explicitly to left-to-right text and moved the visibility control to the opposite (leading) edge in RTL layouts.
 - Expanded the Android widget test to assert the RTL layout contract, icon placement slot, and unchanged visibility-toggle behavior. The test has been added but has not yet been run in this environment.
 - Vercel Preview build for the web CSS correction completed successfully. A browser visual regression run and a new GitHub Actions run have not yet been recorded.
+
+
+## Mithaq welcome interface implementation — 2026-12-07
+
+- Rebuilt the web welcome page around the owner-approved MITHAQ MARRIAGE identity, with the agreed opening message, a separate Surah Ar-Rum 21 panel, and the registration invitation placed after the verse.
+- Rebuilt the Android landing screen to follow the same content order and brand palette. The Android welcome screen now opens the real registration or login form rather than leaving the call to action inert.
+- Changed the signed-out Android auth gate to show the welcome experience first; authenticated sessions continue to the account screen.
+- Updated the central Android color tokens and design-system documentation to the approved palette: royal purple `#481078`, purple `#782A91`, soft pink `#E9A5C8`, gold `#E9BD69`, and ivory `#FFF5EC`.
+- Recorded the explicit prohibition on traditional smiley/face emoji icons as UI substitutes.
+- Scope completed in this increment: first welcome interface (web + Android) only. The remaining member journeys and screens are not yet complete.
+- Verification status: source changes committed to `implementation/phase-2-field-governance`; Flutter analyze/tests and a fresh GitHub Actions run have not yet been recorded for these commits. No hosted database changes, paid services, production deployment, APK release, merge to `main`, or public launch occurred.
