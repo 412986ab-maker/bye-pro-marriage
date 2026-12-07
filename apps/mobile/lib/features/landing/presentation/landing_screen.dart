@@ -128,7 +128,7 @@ class _BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Row(
       children: [
         const Expanded(
           child: Column(
@@ -315,7 +315,7 @@ class _WelcomeInvitation extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        const Text(
           'خطوتك الأولى',
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -452,7 +452,7 @@ class _JourneyPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'رحلة واضحة',
             style: TextStyle(
               color: Color(0xFF9A7132),

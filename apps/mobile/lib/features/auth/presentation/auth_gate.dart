@@ -6,6 +6,7 @@ import '../application/auth_state_provider.dart';
 import 'account_screen.dart';
 import 'auth_screen.dart';
 import 'reset_password_screen.dart';
+import '../../landing/presentation/landing_screen.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
@@ -21,13 +22,13 @@ class AuthGate extends ConsumerWidget {
         }
 
         return state.session == null
-            ? const AuthScreen()
+            ? const LandingScreen()
             : const AccountScreen();
       },
       loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       ),
-      error: (error, stackTrace) => const AuthScreen(),
+      error: (error, stackTrace) => const LandingScreen(),
     );
   }
 }
