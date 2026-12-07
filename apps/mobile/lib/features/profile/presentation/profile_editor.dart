@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/network/account_api.dart';
 import '../../../core/network/current_account.dart';
 import '../../../core/theme/app_colors.dart';
+import '../application/profile_input_policy.dart';
 
 class ProfileEditor extends StatefulWidget {
   const ProfileEditor({super.key});
@@ -92,7 +93,7 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
     });
     try {
       final updated = await const AccountApi().updateCurrentProfile(
-        displayName: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
+        displayName: normalizeDisplayName(_nameController.text),
       );
       if (!mounted) return;
       setState(() {
@@ -131,8 +132,10 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
             TextFormField(
               controller: _nameController,
               maxLength: 100,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
+              textInputAction: TextInputAction.done,
               decoration: const InputDecoration(hintText: 'كيف تحب أن يظهر اسمك؟', counterText: ''),
-              validator: (value) => (value?.trim().length ?? 0) > 100 ? 'الحد الأقصى 100 حرف.' : null,
+              validator: validateDisplayName,
             ),
             const SizedBox(height: 16),
             FilledButton(
