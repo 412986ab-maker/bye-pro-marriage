@@ -799,6 +799,7 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 ## Password visibility control alignment — 2026-12-07
 
 - Corrected the shared web password-field wrapper direction so the visibility control is positioned at the opposite edge from the left-to-right password text. This prevents the eye control from covering the beginning of the entered password in the Arabic RTL interface.
-- The shared component covers registration, login, and password reset; no per-screen workaround was added.
-- This is a CSS-level correction. A browser visual regression run has not yet been recorded, and no new GitHub Actions run is claimed.
-- Android password-field layout was not changed in this increment; its visibility control remains governed by Flutter RTL suffix-icon placement and should be checked separately on-device if the same overlap is observed there.
+- The shared web component covers registration, login, and password reset; no per-screen workaround was added.
+- Aligned Android password entry explicitly to left-to-right text and moved the visibility control to the opposite (leading) edge in RTL layouts.
+- Expanded the Android widget test to assert the RTL layout contract, icon placement slot, and unchanged visibility-toggle behavior. The test has been added but has not yet been run in this environment.
+- Vercel Preview build for the web CSS correction completed successfully. A browser visual regression run and a new GitHub Actions run have not yet been recorded.
