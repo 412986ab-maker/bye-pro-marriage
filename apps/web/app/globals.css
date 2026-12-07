@@ -559,7 +559,7 @@ a { -webkit-tap-highlight-color: transparent; }
 }
 
 
-/* MITHAQ 2026 — approved welcome experience */
+/* واجهة ميثاق الترحيبية المعتمدة — 2026 */
 :root {
   --mithaq-royal: #481078;
   --mithaq-purple: #782A91;
@@ -585,7 +585,6 @@ a { -webkit-tap-highlight-color: transparent; }
 }
 .welcome-brand { display: grid; gap: 3px; flex-shrink: 0; }
 .welcome-brand-ar { color: var(--mithaq-royal); font-size: 29px; line-height: 1.15; font-weight: 900; letter-spacing: -.8px; }
-.welcome-brand-en { color: #927a9b; font-size: 8px; font-weight: 800; letter-spacing: 2.8px; direction: ltr; }
 .welcome-nav { display: flex; gap: clamp(18px,3vw,42px); color: #74647d; font-size: 12px; }
 .welcome-nav a, .welcome-login { transition: color .2s ease; }
 .welcome-nav a:hover, .welcome-login:hover { color: var(--mithaq-purple); }
@@ -666,7 +665,6 @@ a { -webkit-tap-highlight-color: transparent; }
 .privacy-seal small { color:#a47b3d; font-size:8px; font-weight:800; }
 .welcome-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; min-height:100px; border-top:1px solid rgba(72,16,120,.13); color:#8a7c8f; font-size:10px; }
 .footer-wordmark .welcome-brand-ar { font-size:22px; }
-.footer-wordmark .welcome-brand-en { font-size:6px; }
 @media(max-width:900px) {
   .welcome-nav { display:none; }
   .welcome-hero { grid-template-columns:1fr; gap:40px; padding-block:58px 65px; }

@@ -853,3 +853,9 @@ Still absent are Phase 2 persistence, RLS for the new domains, transactional req
 - Recorded the explicit prohibition on traditional smiley/face emoji icons as UI substitutes.
 - Scope completed in this increment: first welcome interface (web + Android) only. The remaining member journeys and screens are not yet complete.
 - Verification status: source changes committed to `implementation/phase-2-field-governance`; Flutter analyze/tests and a fresh GitHub Actions run have not yet been recorded for these commits. No hosted database changes, paid services, production deployment, APK release, merge to `main`, or public launch occurred.
+
+
+## تصحيح اعتماد الاسم الرسمي — 2026-12-07
+- توحيد الاسم الظاهر في علامة الويب والرئيسية والتذييل وشاشة Android الترحيبية إلى «ميثاق للزواج» بالعربية فقط، وإزالة الصياغات اللاتينية للعلامة من واجهات المنتج.
+- تحديث DESIGN_SYSTEM.md ليعكس قرار الاسم العربي فقط، واسم التطبيق المختصر «ميثاق».
+- لا تغيير في API أو قاعدة البيانات أو إعدادات Supabase.

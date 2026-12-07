@@ -29,8 +29,8 @@ export default function HomePage() {
     <main className="mithaq-welcome" id="home">
       <header className="welcome-header">
         <a className="welcome-brand" href="#home" aria-label="ميثاق للزواج — الصفحة الرئيسية">
-          <span className="welcome-brand-ar">ميثاق</span>
-          <span className="welcome-brand-en">MITHAQ MARRIAGE</span>
+          <span className="welcome-brand-ar">ميثاق للزواج</span>
+
         </a>
         <nav className="welcome-nav" aria-label="روابط تعريفية">
           <a href="#principles">مبادئنا</a>
@@ -61,7 +61,7 @@ export default function HomePage() {
           <div className="welcome-art-ring ring-b" />
           <div className="welcome-art-glow" />
           <div className="welcome-art-center">
-            <span className="art-overline">MITHAQ · MARRIAGE</span>
+            <span className="art-overline">ميثاق للزواج</span>
             <strong>ميثاق</strong>
             <span className="art-rule" />
             <small>لأن المودة تستحق بداية تليق بها</small>
@@ -135,11 +135,11 @@ export default function HomePage() {
 
       <footer className="welcome-footer">
         <a className="welcome-brand footer-wordmark" href="#home">
-          <span className="welcome-brand-ar">ميثاق</span>
-          <span className="welcome-brand-en">MITHAQ MARRIAGE</span>
+          <span className="welcome-brand-ar">ميثاق للزواج</span>
+
         </a>
         <span>لأن المودة تستحق بداية تليق بها</span>
-        <span>© 2026 MITHAQ</span>
+        <span>© 2026 ميثاق</span>
       </footer>
     </main>
   );

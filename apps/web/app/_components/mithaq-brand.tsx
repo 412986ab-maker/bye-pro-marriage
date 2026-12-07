@@ -9,8 +9,8 @@ export function MithaqBrand({ className = "auth-brand" }: MithaqBrandProps) {
       href="/"
       aria-label="ميثاق للزواج — الصفحة الرئيسية"
     >
-      <span className="welcome-brand-ar">ميثاق</span>
-      <span className="welcome-brand-en">MITHAQ MARRIAGE</span>
+      <span className="welcome-brand-ar">ميثاق للزواج</span>
+
     </Link>
   );
 }

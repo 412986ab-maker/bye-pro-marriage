@@ -103,7 +103,7 @@ class LandingScreen extends StatelessWidget {
                   const SizedBox(height: 28),
                   const Center(
                     child: Text(
-                      'MITHAQ MARRIAGE  ·  © 2026',
+                      'ميثاق للزواج  ·  © 2026',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: AppColors.muted,
@@ -145,7 +145,7 @@ class _BrandHeader extends StatelessWidget {
               ),
               SizedBox(height: 3),
               Text(
-                'MITHAQ MARRIAGE',
+                'ميثاق للزواج',
                 textDirection: TextDirection.ltr,
                 style: TextStyle(
                   color: AppColors.muted,
@@ -201,7 +201,7 @@ class _BrandArtwork extends StatelessWidget {
             top: 0,
             left: 0,
             child: Text(
-              'MITHAQ · MARRIAGE',
+              'ميثاق للزواج',
               textDirection: TextDirection.ltr,
               style: TextStyle(
                 color: AppColors.page.withValues(alpha: 0.55),
