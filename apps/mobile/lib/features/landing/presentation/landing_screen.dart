@@ -128,44 +128,17 @@ class _BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'ميثاق',
-                style: TextStyle(
-                  color: AppColors.brandDeep,
-                  fontSize: 27,
-                  height: 1.2,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              SizedBox(height: 3),
-              Text(
-                'ميثاق للزواج',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 8,
-                  letterSpacing: 2.2,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(
+        'ميثاق للزواج',
+        style: const TextStyle(
+          color: AppColors.brandDeep,
+          fontSize: 27,
+          height: 1.2,
+          fontWeight: FontWeight.w900,
         ),
-        const Text(
-          'ميثاق للزواج',
-          style: TextStyle(
-            color: AppColors.brand,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
