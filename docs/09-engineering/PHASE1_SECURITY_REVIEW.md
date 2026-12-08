@@ -1,68 +1,72 @@
 # PHASE 1 — SECURITY REVIEW
 
-Review date: 2026-12-05  
-Scope: identity, membership-code allocation, RLS, data-integrity migrations, platform-owner registry/page foundation and the verified CI runs.  
-Status: earlier Phase 1 suites passed; the current 51-assertion owner-foundation suite is awaiting CI. This is not a production security certification.
+Review date: 2026-12-08  
+Reviewed implementation head: `56a0a769da60063a7b0d10314a098d33711c579b`  
+Pull request: [#1 — Phase 1: secure identity and profile database foundation](https://github.com/412986ab-maker/bye-pro-marriage/pull/1)  
+Status: current repository CI passed on the reviewed head; production security approval is **not granted**.
 
-## 1. CI evidence
+## 1. Exact CI evidence
 
-### Previously verified baseline
-- Workflow run: 47525578265.
-- Commit: `d3cafd3e115508a712b5ab53fc7c3a193d066da6`.
-- `repository-checks`: PASS.
-- `database-tests`: PASS.
-- All five migrations applied to a clean local database.
-- pgTAP: `All tests successful`, `Files=1, Tests=35`, `Result: PASS`.
+GitHub Actions workflow run [#163 / 47562659045](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/47562659045) ran against the exact reviewed head on branch `implementation/phase-1-foundation`.
 
-### Current owner-foundation revision
-- Adds migration `20261205000600_platform_owner_foundation.sql` for the UUID-bound owner registry and separate official page.
-- Adds migration `20261205000700_numeric_membership_codes_and_owner_code.sql` to reserve `MRG-PRO-0000` and enforce numeric-only ordinary member codes.
-- Expands the suite to 51 assertions, including numeric-code lifecycle checks and a generator-independent reserved-code constraint fixture.
-- Adds tests for owner-code reservation, owner-registry/page privacy, trusted-backend read grants, UUID-bound owner provisioning, owner email change stability, code assignment and singleton-owner enforcement.
-- Current revision must not be treated as passed until GitHub Actions reports both jobs successful on its exact head commit.
+All five jobs completed successfully:
 
-## 2. Verified design and implementation boundaries
+| Job | Result |
+|---|---|
+| repository-checks | PASS |
+| api-checks | PASS |
+| database-tests | PASS |
+| web-checks | PASS |
+| android-build | PASS |
 
-- `user_accounts`, `membership_codes`, `user_profiles`, `platform_owner_registry` and `platform_owner_public_profile` enable RLS.
-- No public/member-wide profile-discovery policy exists.
-- Account and membership rows are read-only to ordinary clients; profile updates are column-limited.
-- Signup creation is trigger-driven. Membership-code generation and allocation each have a bounded retry limit of 10 and fail closed on exhaustion.
-- Database constraints enforce membership-code format and active/reserved lifecycle consistency.
-- Deleted accounts leave ownerless reserved membership-code tombstones.
-- The code `MRG-PRO-0000` is reserved for the platform owner and cannot be allocated by the normal unique-code generator.
-- Owner authority is stored against an immutable Auth UUID in a singleton registry, not against an email address.
-- The owner registry has no direct anon/authenticated grants. The trusted service role has SELECT only.
-- Owner public-page metadata is separate from matrimonial profile/discovery. Its table has no direct anon/authenticated grants; trusted service role has SELECT/UPDATE only.
-- The owner registry references `user_accounts` with `ON DELETE RESTRICT`, preventing silent deletion of the owner account.
-- Owner provisioning is a trusted operator workflow, not an email-triggered role grant or client-callable function.
-- Email change is designed to retain the same Auth UUID and therefore preserve owner role, code and owner page.
+The completed jobs include clean local database reset/migrations, pgTAP/RLS tests, authenticated Edge Function integration, web type-check/build, Flutter analyze/tests, Android debug APK build and artifact upload.
 
-## 3. Security decisions
+Artifact: `marriage-android-debug`, 88,486,103 bytes, created 2026-12-05 and scheduled to expire 2026-12-12. The artifact is a debug build, not a release-signed production APK.
 
-- Initial owner email `ab.alsaleh0@gmail.com` is used only once to identify and verify the intended Auth account during provisioning.
-- Never use email, JWT email claims, display names, profile fields or membership codes as owner authorization credentials.
-- The unique owner code is an identifier, not a secret, password, OTP or authentication factor.
-- The owner page is separate from marriage discovery by default and must use an explicit server-side output projection.
-- A platform-owner badge proves only the platform role, not personal identity, character or marital suitability.
-- Owner email changes require an authenticated account-security flow, new-address verification, recent-session/step-up checks and notification of the previous address where supported. Mandatory MFA is a production gate.
-- Sensitive administrative actions must be audited; the owner role is not a reason to bypass evidence, safety review, or privacy controls.
+The Vercel check for this commit also reports success and links to a Preview deployment. Preview readiness is not a production approval.
 
-## 4. Remaining verification and production gaps
+## 2. Verified implementation boundary
 
-1. The latest 51-assertion owner-foundation suite needs a green CI run on the exact current head.
-2. No hosted Supabase project or production database is configured.
-3. Owner UUID provisioning has not been run on a hosted Auth account. The email address alone must not activate privileges.
-4. Web and Android provide authenticated email-change request flows. Both first call Supabase Auth reauthenticate() and submit the resulting nonce with updateUser; hosted email policy, real redirect confirmation, delivery/rate limits and mandatory owner MFA/AAL2 still have not been configured or verified.
-5. Owner console and dedicated owner page UI/API are not implemented.
-6. Audit-event infrastructure, safe owner-transfer workflow and owner recovery/continuity controls are not implemented.
-7. Storage buckets, upload validation, malware/content scanning, private object policies and signed URL expiry are not implemented.
-8. Profile discovery, private identity, partner preferences, verification, marriage requests, conversations, messages, reports and moderator workflows remain design-only.
-9. Membership-code lookup must be rate-limited and enumeration-resistant.
-10. Jurisdiction-specific retention, privacy, age and verification rules remain to be reviewed before any country launch.
+The current Phase 1 branch contains:
 
-## 5. Gate decision
+- Supabase identity/account foundation, private initial profile and permanent membership-code allocation.
+- RLS and narrow client grants for account, membership and own-profile operations.
+- Owner registry foundation keyed to an immutable Auth UUID, with a dedicated owner-page metadata record.
+- Arabic-first web registration/login, email callback, password recovery/reset, account and email-change flows.
+- Android account/authentication foundation and profile draft screen.
+- Shared authenticated `api-v1` account/profile contract.
+- Central design tokens, initial data/privacy documents and test gates.
 
-- Baseline database CI: **PASS** for commit `d3cafd3e115508a712b5ab53fc7c3a193d066da6` (35 assertions).
-- Current owner-foundation database CI: **PENDING** until the latest workflow completes on the current head.
-- Production readiness: **NOT APPROVED**.
-- Do not deploy or merge the owner foundation until its current tests pass and the hosted provisioning, MFA, email-change and audit controls are reviewed.
+The current backend contract deliberately does not expose general profile discovery or private member data. The existence of a profile visibility selection does not itself publish a draft profile.
+
+## 3. Controls that remain incomplete
+
+The following are not complete production capabilities and must remain gated:
+
+1. Owner console, owner capability API, mandatory owner MFA/AAL2, independent recovery and audited privileged workflows.
+2. Append-only audit-event infrastructure and safe ownership-transfer procedure.
+3. Verified identity/age provider workflows and country-specific eligibility decisions.
+4. Approved country/city catalogue and distinct nationality/residence data model.
+5. Final Phase 2 schema, retention schedule, profile preferences and consent decisions.
+6. Discovery, matching, marriage requests, mutual-consent conversations and messages.
+7. Reporting, moderation queues, comments moderation and appeals.
+8. Private photo upload validation, scanning, object policies, signed delivery and access grants.
+9. Production deployment, domain, release signing, monitoring, backups and restore rehearsal.
+10. End-to-end hosted email confirmation, redirect allowlist, delivery and rate-limit verification.
+
+## 4. Repository documentation consistency issue
+
+The earlier version of this document described the latest owner-foundation tests as pending. That statement is superseded by the successful workflow #163 on the exact head recorded above.
+
+The implementation-status document and PR description record a Supabase Preview environment as active, while older security notes elsewhere in the branch describe no hosted Supabase project. Verify the actual provider environment and deployment configuration before relying on Preview availability. This review does not independently certify the hosted environment.
+
+## 5. Security gate decision
+
+- Repository quality gate on reviewed commit: **PASS**.
+- Current Phase 1 implementation: **reviewable draft foundation**, not a completed marriage platform.
+- Independent penetration test / external security certification: **not evidenced**.
+- Hosted production readiness: **NOT APPROVED**.
+- PR #1: remains **open and draft**; do not merge or deploy production solely because CI is green.
+- Keep Phase 2 schema frozen until the product, privacy, country, verification and retention decisions are explicitly approved.
+
+This document records repository and CI evidence. It is not a penetration-test report, legal assessment, regulatory approval or security certification.
