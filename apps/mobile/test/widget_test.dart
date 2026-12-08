@@ -11,7 +11,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const ProviderScope(child: MarriageApp()));
 
-    expect(find.text('ميثاق للزواج'), findsNWidgets(2));
+    expect(find.text('ميثاق للزواج'), findsOneWidget);
     expect(find.text('مساحة عربية للزواج الجاد'), findsOneWidget);
     expect(find.text('الوضوح من البداية'), findsOneWidget);
     expect(find.text('خصوصية بقرارك'), findsOneWidget);
