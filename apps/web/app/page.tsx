@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 const principles = [
   {
     number: "01",
@@ -56,13 +58,19 @@ export default function HomePage() {
             <span>للبالغين فقط</span>
           </div>
         </div>
-        <div className="welcome-art" aria-label="هوية ميثاق البصرية">
-          <div className="welcome-art-ring ring-a" />
-          <div className="welcome-art-ring ring-b" />
-          <div className="welcome-art-glow" />
+        <div className="welcome-art" aria-label="مشهد فني لزوجين ينظران إلى الأفق عند الغروب">
+          <Image
+            className="welcome-art-image"
+            src="/images/mithaq-hero-couple.jpg"
+            alt="مشهد فني لزوجين من الخلف يتأملان الغروب"
+            fill
+            priority
+            sizes="(max-width: 900px) 100vw, 48vw"
+          />
+          <div className="welcome-art-overlay" aria-hidden="true" />
           <div className="welcome-art-center">
             <span className="art-overline">ميثاق للزواج</span>
-            <strong>ميثاق</strong>
+            <strong>مودةٌ ورحمة</strong>
             <span className="art-rule" />
             <small>لأن المودة تستحق بداية تليق بها</small>
           </div>

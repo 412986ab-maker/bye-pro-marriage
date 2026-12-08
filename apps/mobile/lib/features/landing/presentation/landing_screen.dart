@@ -148,57 +148,104 @@ class _BrandArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 380;
     return Container(
-      constraints: const BoxConstraints(minHeight: 250),
+      height: compact ? 245 : 285,
       width: double.infinity,
-      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [AppColors.brand, AppColors.brandDeep],
-        ),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.72)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandDeep.withValues(alpha: 0.16),
-            blurRadius: 32,
-            offset: const Offset(0, 16),
+            color: AppColors.brandDeep.withValues(alpha: 0.18),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
           ),
         ],
       ),
-      child: const Stack(
-        alignment: Alignment.center,
-        children: [
-          const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'ميثاق',
-                style: TextStyle(
-                  color: AppColors.page,
-                  fontSize: 62,
-                  fontWeight: FontWeight.w900,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(29),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/mithaq-hero-couple.jpg',
+              fit: BoxFit.cover,
+              semanticLabel: 'مشهد فني لزوجين من الخلف يتأملان الغروب',
+              filterQuality: FilterQuality.high,
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x080F0718),
+                    Color(0x24200D2F),
+                    Color(0xE61B0C2C),
+                  ],
+                  stops: [0, 0.48, 1],
                 ),
               ),
-              SizedBox(height: 9),
-              SizedBox(
-                width: 64,
-                child: Divider(color: AppColors.accent, thickness: 1),
-              ),
-              SizedBox(height: 9),
-              Text(
-                'لأن المودة تستحق بداية تليق بها',
-                textAlign: TextAlign.center,
+            ),
+            PositionedDirectional(
+              top: 20,
+              start: 20,
+              child: Text(
+                'ميثاق للزواج',
                 style: TextStyle(
-                  color: AppColors.page,
+                  color: AppColors.surface,
                   fontSize: 11,
-                  height: 1.8,
+                  fontWeight: FontWeight.w800,
+                  shadows: [
+                    Shadow(
+                      color: AppColors.brandDeep.withValues(alpha: 0.4),
+                      blurRadius: 10,
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+            PositionedDirectional(
+              start: 23,
+              end: 23,
+              bottom: 25,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'مودةٌ ورحمة',
+                    style: TextStyle(
+                      color: AppColors.surface,
+                      fontSize: 31,
+                      height: 1.35,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: 62,
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  const Text(
+                    'لأن المودة تستحق بداية تليق بها',
+                    style: TextStyle(
+                      color: AppColors.surface,
+                      fontSize: 11,
+                      height: 1.8,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
