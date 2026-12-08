@@ -167,7 +167,7 @@ class _BrandArtwork extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
+      child: const Stack(
         alignment: Alignment.center,
         children: [
           const Column(
