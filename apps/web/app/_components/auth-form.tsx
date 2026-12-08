@@ -26,6 +26,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     const notice = new URLSearchParams(window.location.search).get("notice");
     if (notice === "password-updated") {
       setMessage("تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول بكلمة المرور الجديدة.");
+      return;
+    }
+
+    if (notice === "confirmation-failed") {
+      setMessage(
+        "تعذر التحقق من رابط البريد. قد يكون منتهياً أو مستخدماً؛ تحقق من الرابط أو اطلب رابطاً جديداً."
+      );
     }
   }, []);
 
