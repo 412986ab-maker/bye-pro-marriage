@@ -33,6 +33,25 @@ a { -webkit-tap-highlight-color: transparent; }
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
+.skip-link {
+  position: fixed;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  transform: translateY(calc(-100% - 1.5rem));
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  background: var(--brand-deep);
+  color: var(--surface);
+  font-weight: 700;
+}
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
 :where(button, input, select, textarea):disabled {
   cursor: not-allowed;
 }

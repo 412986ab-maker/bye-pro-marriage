@@ -27,6 +27,7 @@ const stages = [
 export default function HomePage() {
   return (
     <main className="mithaq-welcome" id="home">
+      <a className="skip-link" href="#welcome-title">تجاوز إلى المحتوى الرئيسي</a>
       <header className="welcome-header">
         <a className="welcome-brand" href="#home" aria-label="ميثاق للزواج — الصفحة الرئيسية">
           <span className="welcome-brand-ar">ميثاق للزواج</span>
@@ -43,7 +44,7 @@ export default function HomePage() {
       <section className="welcome-hero" aria-labelledby="welcome-title">
         <div className="welcome-hero-copy">
           <p className="welcome-kicker"><span /> مساحة عربية للزواج الجاد</p>
-          <h1 id="welcome-title">بدايةٌ تستحق<br /><em>الثقة والطمأنينة.</em></h1>
+          <h1 id="welcome-title" tabIndex={-1}>بدايةٌ تستحق<br /><em>الثقة والطمأنينة.</em></h1>
           <p className="welcome-lead">
             لأن اختيار شريك الحياة قرار يستحق الوضوح والاحترام؛ صممنا ميثاق
             ليكون مساحة جادة، تحفظ الخصوصية وتضع المودة والصدق في مقدمة كل خطوة.
