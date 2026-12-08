@@ -189,24 +189,6 @@ class _BrandArtwork extends StatelessWidget {
               ),
             ),
             PositionedDirectional(
-              top: 20,
-              start: 20,
-              child: Text(
-                'ميثاق للزواج',
-                style: TextStyle(
-                  color: AppColors.surface,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  shadows: [
-                    Shadow(
-                      color: AppColors.brandDeep.withValues(alpha: 0.4),
-                      blurRadius: 10,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            PositionedDirectional(
               start: 23,
               end: 23,
               bottom: 25,
