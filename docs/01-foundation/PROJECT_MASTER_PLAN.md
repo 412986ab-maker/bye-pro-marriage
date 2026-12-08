@@ -7,7 +7,7 @@
 ## 2. المنتجات
 - موقع ويب متجاوب، مع صفحات عامة مناسبة لمحركات البحث.
 - تطبيق Android مبني بـ Flutter.
-- لوحة إدارة داخلية.
+- لوحة إدارة داخلية، مع حساب مالك/مدير منصة وحيد وصفحة رسمية مستقلة ولوحة تحكم خاصة بالمالك.
 - Backend API موحد وقاعدة بيانات مركزية.
 
 ## 3. الجمهور والنطاق الجغرافي
@@ -39,7 +39,7 @@
 زيارة ← تسجيل ← تأكيد وسيلة الاتصال ← إثبات الأهلية العمرية ← إنشاء الملف ← ضبط الخصوصية ← مراجعة ونشر ← اكتشاف وبحث ← إرسال/استلام طلب ← موافقة متبادلة ← محادثة خاصة ← إدارة مراحل التواصل ← إغلاق الطلب اختيارياً.
 
 ## 7. أنظمة المنتج
-Membership، Authentication، Profile، Preferences، Verification، Trust & Integrity، Search، Matchmaking، Marriage Requests، Communication، Privacy، Moderation، Regional، Notifications، Admin، Audit، Data Governance.
+Membership، Authentication، Platform Owner، Owner Console، Profile، Preferences، Verification، Trust & Integrity، Search، Matchmaking، Marriage Requests، Communication، Privacy، Moderation، Regional، Notifications، Admin، Audit، Data Governance.
 
 ## 8. البنية التقنية المبدئية
 - Web: Next.js + TypeScript.
@@ -56,7 +56,8 @@ Membership، Authentication، Profile، Preferences، Verification، Trust & Int
 - لا وصول غير مصرح به للملفات أو الصور.
 - لا محادثة قبل الموافقة المتبادلة.
 - كود عضوية فريد وغير قابل لإعادة الاستخدام.
-- صلاحيات الإدارة مطبقة ومختبرة.
+- صلاحيات الإدارة والمالك مطبقة ومختبرة، والمالك مربوط بمعرف حساب ثابت لا بالبريد الإلكتروني.
+- للمالك كود عضوية رسمي مميز وصفحة مستقلة، وتغيير بريده لا يغيّر صلاحياته أو هويته أو كوده.
 - البلاغات والقرارات قابلة للتدقيق والاعتراض.
 - اختبارات أمن وخصوصية وأداء ناجحة.
 - الموقع والتطبيق يستخدمان قواعد العمل نفسها.
@@ -74,6 +75,12 @@ Membership، Authentication، Profile، Preferences، Verification، Trust & Int
 9. الاختبارات والتقوية الأمنية.
 10. الإطلاق التدريجي والتشغيل.
 
+## Owner control plane
+- لوحة المالك ومساحته الرسمية نظام منفصل عن تجربة العضو، ويُبنى وفق مواصفة `docs/01-foundation/OWNER_CONTROL_PLANE_SPEC.md`.
+- صلاحية المالك مرتبطة بمعرّف Auth UUID الثابت فقط؛ لا البريد ولا رمز العضوية يمنحان صلاحية.
+- لا تُفعّل عمليات الإدارة المتغيرة قبل MFA/step-up وسجل تدقيق append-only واختبارات منع الوصول الأفقي.
+- المواصفة تصميم فقط؛ لوحة المالك وواجهات API الخاصة بها غير منشورة حتى الآن.
+
 ## 11. إدارة التغيير
 كل تغيير جوهري يوثق في DECISION_LOG.md مع السبب والتأثير والبدائل. لا تعدل قاعدة أساسية دون تحديث الوثائق والاختبارات المرتبطة بها.
 
@@ -87,3 +94,9 @@ Membership، Authentication، Profile، Preferences، Verification، Trust & Int
 
 ## 13. حالة الوثيقة
 هذه وثيقة تأسيسية. التفاصيل القانونية والتشغيلية لكل دولة تحتاج مراجعة مختصة قبل إتاحة الخدمة فيها.
+
+## Country-by-country launch control
+- Arabic language support and a country catalogue do not imply legal/service availability in that country.
+- Every country starts as `not_assessed`; registration and profile publication remain blocked until its country readiness record is approved.
+- The mandatory launch procedure is documented in `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`.
+- The first launch is limited to one approved country/cohort; later countries are assessed individually. No country-specific age or privacy rule is guessed or copied from another country.

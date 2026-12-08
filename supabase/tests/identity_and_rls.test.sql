@@ -1,0 +1,506 @@
+begin;
+
+create extension if not exists pgtap with schema extensions;
+
+select plan(51);
+
+-- Stable fixture IDs make failures reproducible and avoid relying on generated identities.
+insert into auth.users (
+  id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at
+) values
+(
+  '10000000-0000-4000-8000-000000000001',
+  'authenticated', 'authenticated', 'phase1-user-one@example.invalid', '',
+  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+  now(), now()
+),
+(
+  '10000000-0000-4000-8000-000000000002',
+  'authenticated', 'authenticated', 'phase1-user-two@example.invalid', '',
+  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+  now(), now()
+);
+
+
+-- The platform owner has a branded membership code reserved independently
+-- from the email address and before the owner account is provisioned.
+select is((
+  select count(*)::int
+    from public.membership_codes
+   where code = 'MRG-PRO-0000'
+     and account_id is null
+     and code_status = 'reserved'
+     and reserved_at is not null
+), 1, 'Distinctive platform-owner membership code is permanently reserved');
+
+select is((select count(*)::int from public.platform_owner_registry), 0,
+  'Platform owner authority is not assigned until trusted UUID provisioning');
+select is((select count(*)::int from public.platform_owner_public_profile), 0,
+  'Official owner page is created only after owner UUID provisioning');
+
+select ok(not has_table_privilege('anon', 'public.platform_owner_registry', 'SELECT'),
+  'Anonymous clients cannot inspect the platform-owner registry');
+select ok(not has_table_privilege('authenticated', 'public.platform_owner_registry', 'SELECT'),
+  'Members cannot inspect the platform-owner registry');
+select ok(not has_table_privilege('authenticated', 'public.platform_owner_public_profile', 'SELECT'),
+  'Members cannot query owner-page metadata directly');
+select ok(has_table_privilege('service_role', 'public.platform_owner_registry', 'SELECT'),
+  'Trusted backend can read the private platform-owner registry');
+select ok(has_table_privilege('service_role', 'public.platform_owner_public_profile', 'SELECT'),
+  'Trusted backend can read the official owner-page metadata');
+
+select is(
+  (select count(*)::int from public.user_accounts
+   where id = '10000000-0000-4000-8000-000000000001'),
+  1, 'Auth signup creates the application account'
+);
+select is(
+  (select count(*)::int from public.user_profiles
+   where account_id = '10000000-0000-4000-8000-000000000001'),
+  1, 'Auth signup creates a private profile'
+);
+select is(
+  (select count(*)::int from public.membership_codes
+   where account_id = '10000000-0000-4000-8000-000000000001'),
+  1, 'Auth signup creates one membership code'
+);
+select ok(
+  (select code ~ '^MRG-[0-9]{4}-[0-9]{4}$'
+   from public.membership_codes
+   where account_id = '10000000-0000-4000-8000-000000000001'),
+  'Membership code follows the documented format'
+);
+select is(
+  (select count(*)::int from public.membership_codes where code_status = 'active'),
+  2, 'Two signups receive two distinct active rows under the unique code constraint'
+);
+
+create temporary table phase1_saved_codes on commit drop as
+select id, code
+from public.membership_codes
+where account_id = '10000000-0000-4000-8000-000000000002';
+
+-- Simulate a signed-in first member. RLS must not reveal the second member.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+
+select is((select count(*)::int from public.user_accounts), 1,
+  'Member can read only their own account');
+select is((select count(*)::int from public.user_profiles), 1,
+  'Member can read only their own profile');
+select is((select count(*)::int from public.membership_codes), 1,
+  'Member can read only their own membership code');
+select is((select count(*)::int from public.user_accounts
+  where id = '10000000-0000-4000-8000-000000000002'), 0,
+  'Member cannot read another account');
+select is((select count(*)::int from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000002'), 0,
+  'Member cannot read another profile');
+select is((select count(*)::int from public.membership_codes
+  where account_id = '10000000-0000-4000-8000-000000000002'), 0,
+  'Member cannot read another membership code');
+
+-- An authenticated member may update only the explicitly granted fields on their own row.
+update public.user_profiles
+   set display_name = 'Member One'
+ where account_id = '10000000-0000-4000-8000-000000000001';
+update public.user_profiles
+   set display_name = 'Unauthorized Change'
+ where account_id = '10000000-0000-4000-8000-000000000002';
+
+reset role;
+
+select is((select display_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'),
+  'Member One', 'Member can update an explicitly granted field on their own profile');
+select is((select display_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000002'),
+  null, 'RLS prevents a member from changing another profile');
+
+select ok(not has_table_privilege('anon', 'public.user_profiles', 'SELECT'),
+  'Anonymous role has no profile SELECT grant');
+select ok(not has_table_privilege('authenticated', 'public.user_accounts', 'INSERT'),
+  'Authenticated role cannot insert application accounts');
+select ok(not has_table_privilege('authenticated', 'public.membership_codes', 'DELETE'),
+  'Authenticated role cannot delete or recycle membership codes');
+select ok(not has_table_privilege('authenticated', 'public.user_profiles', 'DELETE'),
+  'Authenticated role cannot delete profile rows directly');
+select ok(not has_table_privilege('anon', 'public.user_accounts', 'SELECT'),
+  'Anonymous role cannot read application accounts');
+select ok(not has_table_privilege('anon', 'public.membership_codes', 'SELECT'),
+  'Anonymous role cannot read membership codes');
+select ok(not has_column_privilege('authenticated', 'public.user_profiles', 'profile_status', 'UPDATE'),
+  'Authenticated role cannot publish or suspend a profile directly');
+select ok(not has_column_privilege('authenticated', 'public.user_accounts', 'account_status', 'UPDATE'),
+  'Authenticated role cannot change account status');
+select ok(not has_table_privilege('authenticated', 'public.membership_codes', 'UPDATE'),
+  'Authenticated role cannot modify or rotate membership codes');
+
+-- Deleting the Auth user cascades to user_accounts. The membership code must survive,
+-- become ownerless, and be marked reserved so it can never be reissued.
+delete from auth.users
+where id = '10000000-0000-4000-8000-000000000002';
+
+select is(
+  (select count(*)::int
+   from public.membership_codes mc
+   join phase1_saved_codes saved on saved.id = mc.id
+   where mc.account_id is null
+     and mc.code_status = 'reserved'
+     and mc.reserved_at is not null),
+  1, 'Deleted account leaves its membership code permanently reserved'
+);
+
+
+-- Deterministically exercise the collision-retry path. The first candidate is
+-- an existing code; the second is a fresh code generated before replacing the
+-- helper for this isolated test transaction.
+create temporary table phase1_collision_candidate(code text) on commit drop;
+insert into phase1_collision_candidate(code)
+values (public.generate_membership_code());
+create temporary sequence phase1_collision_attempts start 1;
+
+create or replace function public.generate_membership_code()
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $$
+declare
+  attempt_no bigint;
+  result text;
+begin
+  attempt_no := nextval('pg_temp.phase1_collision_attempts'::regclass);
+  if attempt_no = 1 then
+    select mc.code into result
+      from public.membership_codes mc
+     order by mc.created_at, mc.id
+     limit 1;
+  else
+    select candidate.code into result
+      from pg_temp.phase1_collision_candidate candidate
+     limit 1;
+  end if;
+  return result;
+end;
+$$;
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at
+) values (
+  '10000000-0000-4000-8000-000000000003',
+  'authenticated', 'authenticated', 'phase1-user-three@example.invalid', '',
+  now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+  now(), now()
+);
+
+select is(
+  (select mc.code
+     from public.membership_codes mc
+    where mc.account_id = '10000000-0000-4000-8000-000000000003'),
+  (select candidate.code from phase1_collision_candidate candidate),
+  'Concurrent-code collision retries and assigns a fresh unique code'
+);
+
+-- A failure after account/profile inserts must roll back the entire Auth signup.
+create or replace function public.generate_membership_code()
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $$
+begin
+  raise exception 'phase1_forced_generator_failure';
+end;
+$$;
+
+do $$
+begin
+  begin
+    insert into auth.users (
+      id, aud, role, email, encrypted_password,
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      created_at, updated_at
+    ) values (
+      '10000000-0000-4000-8000-000000000004',
+      'authenticated', 'authenticated', 'phase1-user-four@example.invalid', '',
+      now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+      now(), now()
+    );
+    raise exception 'expected signup trigger failure did not occur';
+  exception when others then
+    if sqlerrm <> 'phase1_forced_generator_failure' then
+      raise;
+    end if;
+  end;
+end;
+$$;
+
+select is((select count(*)::int from auth.users
+  where id = '10000000-0000-4000-8000-000000000004'), 0,
+  'Failed signup rolls back the Auth user row');
+select is((select count(*)::int from public.user_accounts
+  where id = '10000000-0000-4000-8000-000000000004'), 0,
+  'Failed signup rolls back the application account row');
+select is((select count(*)::int from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000004'), 0,
+  'Failed signup rolls back the profile row');
+
+
+-- Repeated allocation collisions must fail closed after the configured retry
+-- limit and roll back the complete Auth signup transaction.
+create or replace function public.generate_membership_code()
+returns text
+language sql
+volatile
+set search_path = ''
+as $$
+  select mc.code
+    from public.membership_codes mc
+   order by mc.created_at, mc.id
+   limit 1;
+$$;
+
+do $$
+begin
+  begin
+    insert into auth.users (
+      id, aud, role, email, encrypted_password,
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      created_at, updated_at
+    ) values (
+      '10000000-0000-4000-8000-000000000005',
+      'authenticated', 'authenticated', 'phase1-user-five@example.invalid', '',
+      now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+      now(), now()
+    );
+    raise exception 'expected membership-code allocation failure did not occur';
+  exception when others then
+    if sqlerrm <> 'membership_code_allocation_failed' then
+      raise;
+    end if;
+  end;
+end;
+$$;
+
+select is((select count(*)::int from auth.users
+  where id = '10000000-0000-4000-8000-000000000005'), 0,
+  'Exhausted code-allocation retries roll back the Auth user row');
+select is((select count(*)::int from public.user_accounts
+  where id = '10000000-0000-4000-8000-000000000005'), 0,
+  'Exhausted code-allocation retries roll back the application account row');
+select is((select count(*)::int from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000005'), 0,
+  'Exhausted code-allocation retries roll back the profile row');
+
+
+-- Database constraints reject malformed membership identifiers.
+do $$
+begin
+  begin
+    insert into public.membership_codes (account_id, code, code_status, reserved_at)
+    values (null, 'MRG-12A4-5678', 'reserved', now());
+    raise exception 'malformed membership code was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$$;
+
+select ok(not exists (
+  select 1 from public.membership_codes where code = 'MRG-12A4-5678'
+), 'Database constraint rejects malformed membership-code format');
+
+-- A reserved code must have no account owner and must have a reservation time.
+-- Earlier tests deliberately replace the generator to force collisions/failures.
+-- Choose one unused candidate from a small deterministic test-only range,
+-- independent of earlier tests that deliberately replace the generator.
+create temporary table phase1_invalid_lifecycle_candidate(code text) on commit drop;
+insert into phase1_invalid_lifecycle_candidate(code)
+select 'MRG-' || substr(lpad(candidate_value::text, 8, '0'), 1, 4)
+       || '-' || substr(lpad(candidate_value::text, 8, '0'), 5, 4)
+  from generate_series(0, 99) as series(candidate_value)
+ where not exists (
+   select 1
+     from public.membership_codes mc
+    where mc.code = (
+      'MRG-' || substr(lpad(candidate_value::text, 8, '0'), 1, 4)
+      || '-' || substr(lpad(candidate_value::text, 8, '0'), 5, 4)
+    )
+ )
+ order by candidate_value
+ limit 1;
+
+select is((select count(*)::int from phase1_invalid_lifecycle_candidate), 1,
+  'Lifecycle fixture selects one unused numeric membership code');
+
+do $$
+declare
+  invalid_code text;
+begin
+  select candidate.code into invalid_code
+    from pg_temp.phase1_invalid_lifecycle_candidate candidate
+   limit 1;
+
+  begin
+    insert into public.membership_codes (account_id, code, code_status, reserved_at)
+    values (null, invalid_code, 'reserved', null);
+    raise exception 'inconsistent membership-code lifecycle was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$$;
+
+select ok(not exists (
+  select 1
+    from public.membership_codes mc
+    join phase1_invalid_lifecycle_candidate candidate on candidate.code = mc.code
+), 'Database constraint rejects an incomplete reserved-code state');
+
+-- City input is bounded during the transitional free-text phase.
+do $$
+begin
+  begin
+    update public.user_profiles
+       set country_code = 'LY',
+           city_name = repeat('x', 101)
+     where account_id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'overlong city name was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$$;
+
+select is((select city_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'), null,
+  'Database constraint limits transitional city-name length');
+
+-- A city cannot be stored without a country identifier.
+do $$
+begin
+  begin
+    update public.user_profiles
+       set country_code = null,
+           city_name = 'Tripoli'
+     where account_id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'city without country was accepted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$$;
+
+select is((select city_name from public.user_profiles
+  where account_id = '10000000-0000-4000-8000-000000000001'), null,
+  'Database constraint requires a country when city is supplied');
+
+-- A reserved membership code is a permanent tombstone and cannot be reissued.
+do $$
+declare
+  prior_code text;
+begin
+  select saved.code into prior_code
+    from phase1_saved_codes saved
+   limit 1;
+
+  if prior_code is null then
+    raise exception 'reserved fixture code is missing';
+  end if;
+
+  begin
+    insert into public.membership_codes (account_id, code, code_status, reserved_at)
+    values (null, prior_code, 'reserved', now());
+    raise exception 'membership code reuse unexpectedly succeeded';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$$;
+
+select is((
+  select count(*)::int
+    from public.membership_codes mc
+    join phase1_saved_codes saved on saved.id = mc.id
+   where mc.account_id is null
+     and mc.code_status = 'reserved'
+     and mc.reserved_at is not null
+), 1, 'Unique constraint prevents reissuing a permanently reserved membership code');
+
+
+-- Provision the third fixture by immutable Auth UUID, transfer the reserved
+-- platform code, and verify an email update does not change owner authority.
+create temporary table phase1_owner_previous_code on commit drop as
+select code
+  from public.membership_codes
+ where account_id = '10000000-0000-4000-8000-000000000003';
+
+update public.membership_codes
+   set account_id = null,
+       code_status = 'reserved',
+       reserved_at = now()
+ where account_id = '10000000-0000-4000-8000-000000000003';
+
+update public.membership_codes
+   set account_id = '10000000-0000-4000-8000-000000000003',
+       code_status = 'active',
+       reserved_at = null
+ where code = 'MRG-PRO-0000'
+   and account_id is null
+   and code_status = 'reserved';
+
+insert into public.platform_owner_registry (account_id)
+values ('10000000-0000-4000-8000-000000000003');
+
+insert into public.platform_owner_public_profile (owner_account_id)
+values ('10000000-0000-4000-8000-000000000003');
+
+update auth.users
+   set email = 'owner-email-updated@example.invalid'
+ where id = '10000000-0000-4000-8000-000000000003';
+
+select is((select account_id::text from public.platform_owner_registry),
+  '10000000-0000-4000-8000-000000000003',
+  'Platform ownership is bound to the stable account UUID');
+select is((select code from public.membership_codes
+  where account_id = '10000000-0000-4000-8000-000000000003'),
+  'MRG-PRO-0000', 'Owner receives the reserved distinctive membership code');
+select is((select display_title from public.platform_owner_public_profile),
+  'مالك ومدير المنصة', 'Owner receives a dedicated official page profile');
+select is((select email from auth.users
+  where id = '10000000-0000-4000-8000-000000000003'),
+  'owner-email-updated@example.invalid', 'Owner email can change on the same Auth account');
+select is((select count(*)::int from public.platform_owner_registry
+  where account_id = '10000000-0000-4000-8000-000000000003'),
+  1, 'Changing the owner email does not remove platform authority');
+select is((select count(*)::int
+  from public.membership_codes mc
+  join phase1_owner_previous_code old on old.code = mc.code
+ where mc.account_id is null
+   and mc.code_status = 'reserved'
+   and mc.reserved_at is not null),
+  1, 'The owner original generated code remains reserved after branded-code assignment');
+
+do $$
+begin
+  begin
+    insert into public.platform_owner_registry (account_id)
+    values ('10000000-0000-4000-8000-000000000001');
+    raise exception 'a second platform owner was unexpectedly accepted';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$$;
+
+select is((select count(*)::int from public.platform_owner_registry), 1,
+  'Database singleton constraint prevents a second platform owner');
+
+select * from finish();
+rollback;

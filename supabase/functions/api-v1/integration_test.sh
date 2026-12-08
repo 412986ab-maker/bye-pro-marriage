@@ -1,0 +1,287 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+required_commands=(curl jq supabase)
+for command_name in "${required_commands[@]}"; do
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    echo "Missing required command: $command_name" >&2
+    exit 1
+  fi
+done
+
+status_output="$(supabase status -o env)"
+read_env_value() {
+  local key="$1"
+  printf '%s\n' "$status_output" |
+    awk -F= -v target="$key" '$1 == target { sub(/^[^=]*=/, ""); gsub(/^"|"$/, ""); print; exit }'
+}
+
+API_URL="$(read_env_value API_URL)"
+ANON_KEY="$(read_env_value ANON_KEY)"
+PUBLISHABLE_KEY="$(read_env_value PUBLISHABLE_KEY)"
+SERVICE_ROLE_KEY="$(read_env_value SERVICE_ROLE_KEY)"
+
+# Supabase CLI 2.x may expose only the legacy ANON_KEY. The current server
+# SDK consumes that same local public key via SUPABASE_PUBLISHABLE_KEY.
+if [[ -z "$PUBLISHABLE_KEY" ]]; then
+  PUBLISHABLE_KEY="$ANON_KEY"
+fi
+
+: "${API_URL:?Supabase local API_URL is missing}"
+: "${ANON_KEY:?Supabase local ANON_KEY is missing}"
+: "${PUBLISHABLE_KEY:?Supabase local publishable key is missing}"
+: "${SERVICE_ROLE_KEY:?Supabase local SERVICE_ROLE_KEY is missing}"
+
+temporary_directory="$(mktemp -d)"
+functions_pid=""
+
+cleanup() {
+  if [[ -n "$functions_pid" ]]; then
+    kill "$functions_pid" >/dev/null 2>&1 || true
+    wait "$functions_pid" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$temporary_directory"
+}
+trap cleanup EXIT
+
+cat > "$temporary_directory/functions.env" <<ENV
+APP_ALLOWED_ORIGINS=http://localhost:3000
+SUPABASE_URL=$API_URL
+SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
+ENV
+
+test_suffix="$(date +%s)-$RANDOM"
+test_email="api-v1-$test_suffix@example.invalid"
+test_password="Local-Test-$test_suffix-Aa9!"
+
+# Create an email-confirmed local test user through the local Auth admin API.
+admin_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/admin/users" \
+    -H "apikey: $SERVICE_ROLE_KEY" \
+    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
+      '{email:$email,password:$password,email_confirm:true}')"
+)"
+test_user_id="$(printf '%s' "$admin_response" | jq -r '.id // empty')"
+: "${test_user_id:?Local Auth did not create the API test user}"
+
+# Obtain an ordinary user session. Function calls below never use the admin key.
+login_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/token?grant_type=password" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$test_email" --arg password "$test_password" \
+      '{email:$email,password:$password}')"
+)"
+access_token="$(printf '%s' "$login_response" | jq -r '.access_token // empty')"
+: "${access_token:?Local Auth did not return a user access token}"
+
+supabase functions serve api-v1 --env-file "$temporary_directory/functions.env" \
+  >"$temporary_directory/functions.log" 2>&1 &
+functions_pid=$!
+
+headers_file="$temporary_directory/response.headers"
+body_file="$temporary_directory/response.json"
+base_url="$API_URL/functions/v1/api-v1"
+
+http_status="000"
+for attempt in $(seq 1 40); do
+  http_status="$(
+    curl --silent --show-error --max-time 3 \
+      -o "$body_file" -D "$headers_file" -w '%{http_code}' \
+      "$base_url/me" \
+      -H "apikey: $PUBLISHABLE_KEY" \
+      -H "Authorization: Bearer $access_token" \
+      2>/dev/null || true
+  )"
+  if [[ "$http_status" == "200" ]]; then
+    break
+  fi
+  sleep 1
+done
+
+if [[ "$http_status" != "200" ]]; then
+  echo "GET /me expected 200, received $http_status" >&2
+  cat "$temporary_directory/functions.log" >&2 || true
+  cat "$body_file" >&2 || true
+  exit 1
+fi
+
+jq -e '.data.account.status == "active"' "$body_file" >/dev/null
+member_code="$(jq -er '.data.membership_code | strings | select(test("^MRG-[0-9]{4}-[0-9]{4}$"))' "$body_file")"
+test -n "$member_code"
+
+code_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -D "$headers_file" -w '%{http_code}' \
+    "$base_url/me/membership-code" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$code_status" = "200"
+returned_code="$(jq -er '.data.membership_code' "$body_file")"
+test "$returned_code" = "$member_code"
+
+# The profile API is owner-scoped, private by default, and accepts only its field allowlist.
+profile_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$profile_status" = "200"
+jq -e '.data.profile.visibility == "private" and .data.profile.profile_status == "draft"' "$body_file" >/dev/null
+
+update_status="$(
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"display_name":"Member Test","country_code":"ly","city_name":"Tripoli","visibility":"members"}'
+)"
+test "$update_status" = "200"
+jq -e '.data.profile.display_name == "Member Test" and .data.profile.country_code == "LY" and .data.profile.city_name == "Tripoli" and .data.profile.visibility == "members" and .data.profile.profile_status == "draft"' "$body_file" >/dev/null
+
+invalid_profile_status="$(
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"profile_status":"published"}'
+)"
+test "$invalid_profile_status" = "400"
+jq -e '.error.code == "INVALID_PROFILE_FIELDS" and (has("data") | not)' "$body_file" >/dev/null
+
+city_without_country_status="$(
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"country_code":null,"city_name":"Tripoli"}'
+)"
+test "$city_without_country_status" = "400"
+jq -e '.error.code == "COUNTRY_REQUIRED"' "$body_file" >/dev/null
+
+country_removal_status="$(
+  curl --silent --show-error \
+    -X PUT -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Content-Type: application/json" \
+    --data '{"country_code":null}'
+)"
+test "$country_removal_status" = "400"
+jq -e '.error.code == "CITY_MUST_BE_CLEARED"' "$body_file" >/dev/null
+
+# A second authenticated member must not read or update the first member's row,
+# even when calling PostgREST directly instead of the application API.
+second_email="api-v1-second-$test_suffix@example.invalid"
+second_admin_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/admin/users" \
+    -H "apikey: $SERVICE_ROLE_KEY" \
+    -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$second_email" --arg password "$test_password" \
+      '{email:$email,password:$password,email_confirm:true}')"
+)"
+second_user_id="$(printf '%s' "$second_admin_response" | jq -r '.id // empty')"
+: "${second_user_id:?Local Auth did not create the second API test user}"
+
+second_login_response="$(
+  curl --silent --show-error --fail-with-body \
+    -X POST "$API_URL/auth/v1/token?grant_type=password" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -n --arg email "$second_email" --arg p "$test_password" \
+      '{email:$email,password:$p}')"
+)"
+second_access_token="$(printf '%s' "$second_login_response" | jq -r '.access_token // empty')"
+: "${second_access_token:?Local Auth did not return the second user access token}"
+
+cross_read_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' \
+    "$API_URL/rest/v1/user_profiles?select=account_id&account_id=eq.$test_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token"
+)"
+test "$cross_read_status" = "200"
+jq -e 'length == 0' "$body_file" >/dev/null
+
+cross_update_status="$(
+  curl --silent --show-error \
+    -X PATCH -o "$body_file" -w '%{http_code}' \
+    "$API_URL/rest/v1/user_profiles?account_id=eq.$test_user_id" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $second_access_token" \
+    -H "Content-Type: application/json" \
+    -H "Prefer: return=representation" \
+    --data '{"display_name":"Cross-account attack"}'
+)"
+test "$cross_update_status" = "200"
+jq -e 'length == 0' "$body_file" >/dev/null
+
+owner_profile_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me/profile" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$owner_profile_status" = "200"
+jq -e '.data.profile.display_name == "Member Test"' "$body_file" >/dev/null
+
+method_status="$(
+  curl --silent --show-error \
+    -X POST -o "$body_file" -w '%{http_code}' "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$method_status" = "405"
+
+missing_token_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY"
+)"
+test "$missing_token_status" = "401"
+
+invalid_token_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer invalid-test-token"
+)"
+test "$invalid_token_status" = "401"
+
+unknown_status="$(
+  curl --silent --show-error \
+    -o "$body_file" -w '%{http_code}' "$base_url/owner/console" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token"
+)"
+test "$unknown_status" = "404"
+
+cors_status="$(
+  curl --silent --show-error \
+    -X GET -o "$body_file" -D "$headers_file" -w '%{http_code}' \
+    "$base_url/me" \
+    -H "apikey: $PUBLISHABLE_KEY" \
+    -H "Authorization: Bearer $access_token" \
+    -H "Origin: https://untrusted.example"
+)"
+if [[ "$cors_status" != "403" ]]; then
+  echo "Rejected CORS origin expected HTTP 403, received $cors_status" >&2
+  cat "$headers_file" >&2 || true
+  cat "$body_file" >&2 || true
+  exit 1
+fi
+jq -e '.error.code == "ORIGIN_NOT_ALLOWED" and (has("data") | not)' "$body_file" >/dev/null
+
+echo "API integration passed: authenticated account and private-profile read/update, field allowlist, validation, missing/invalid token rejection, 405, 404 and origin rejection."

@@ -1,0 +1,167 @@
+# PHASE 2 — PROFILE, IDENTITY & PRIVACY SCHEMA FREEZE
+
+Version: 0.1-draft  
+Date: 2026-12-05  
+Status: architecture decision record; design only; no Phase 2 migration is authorized by this document.
+
+## 1. Purpose
+
+This document is the mandatory design gate between the tested Phase 1 identity foundation and any new profile, preference, identity, geography or photo tables. It prevents the website and Android app from acquiring different rules and prevents sensitive data from being added before its purpose, visibility and retention are defined.
+
+## 2. Phase 1 physical schema — source of truth
+
+The tested database currently contains only:
+
+- `user_accounts`: Auth UUID, private account status and timestamps.
+- `membership_codes`: permanent unique numeric member identifier `MRG-NNNN-NNNN` (with the reserved platform-owner exception `MRG-PRO-0000`), owner reference and reserved tombstone state.
+- `user_profiles`: minimal owner profile with `display_name`, `country_code char(2)`, `city_name`, `profile_status`, `visibility` and timestamps.
+
+All three tables have RLS enabled. There is no public discovery policy, no photo storage policy and no messaging access in Phase 1. The current columns must not be silently treated as the final profile schema.
+
+## 2A. Mandatory field visibility and lifecycle control
+
+Before finalizing this schema, apply `docs/03-data/PROFILE_VISIBILITY_AND_LIFECYCLE_MATRIX.md` to every profile, identity, verification, photo, request and conversation field/state. It sets the private-by-default baseline, actor scopes, lifecycle transitions and required negative tests. Any conflict must be resolved in the final decision log before a migration is authorized.
+
+Country-specific legal, privacy and operational launch approval is governed by `docs/01-foundation/COUNTRY_LAUNCH_READINESS_GATE.md`. All countries remain unavailable until their own readiness record passes.
+
+## 3. Reconciliation decisions required
+
+### 3.1 Geographic catalogue
+
+**Current mismatch:** the physical profile row stores a two-character country code and a free-form city name; the proposed dictionary and ERD expect controlled country/city identifiers.
+
+**Target design:**
+- A central `countries` catalogue keyed by ISO 3166-1 alpha-2 code, with localized Arabic and English labels and an enabled/launch status.
+- A `cities` catalogue keyed by stable UUID, linked to one country, with localized names and controlled aliases where needed.
+- The profile references a country code and nullable city ID; it never stores a street address or precise home location for discovery.
+- Discovery filters use catalogue identifiers, not user-entered city strings.
+- A migration must validate and map legacy `city_name` values before replacing or removing that column. Unmatched values remain owner-visible for correction and are not silently assigned.
+
+No city dataset or geographic provider is approved yet. The catalog seeding source and refresh process must be documented before production.
+
+### 3.2 Real identity and public profile name
+
+- The legal identity record is a separate private domain; it is never queried through discovery or returned in ordinary profile DTOs.
+- The platform's real-name requirement must be satisfied by an explicit identity policy and a verification process, not by labeling an unverified display string as a legal name.
+- The profile display-name rule must be finalized: whether the verified full name, a verified name form, or a user-selected limited form is displayed, and to which audience.
+- Identity-document images should remain with a suitable verification provider where possible. Store only the minimum verification result, provider reference and timestamps needed for the workflow.
+- Never expose date of birth. Prefer a verified age-eligibility result and only a coarse age value/range needed for discovery.
+- Do not allow signup or profile publication below 18. For a launch country whose applicable legal marriage/service age is higher, the higher threshold applies. Do not launch in a jurisdiction whose applicable age rule cannot be established.
+- Verification status is not purchasable and must be set only by the trusted verification workflow. AI may prioritize review but must not declare identity verified or impose a consequential sanction by itself.
+
+**Unresolved before implementation:** public full-name display rule, verification-provider coverage for target countries, and jurisdiction-specific identity/age obligations.
+
+### 3.3 Profile fields and visibility
+
+Profile data is split into separate domains:
+
+- `user_profiles`: publication state and small profile header only.
+- `profile_details`: approved, typed profile attributes.
+- `profile_field_visibility` or equivalent explicit per-field settings: visibility for each approved field, selected from the platform's supported audience rules.
+- `partner_preferences`: private matching criteria, not part of any profile projection.
+- Controlled lookup catalogues for values such as marital status, education level and occupation category when approved.
+
+Do not create an unbounded JSON field for data that needs validation, filtering, visibility, or a retention rule. Do not expose the whole row: every discovery response must use an explicit allowlisted projection.
+
+Baseline visibility:
+- Draft, pending-review, hidden and suspended profiles are excluded from discovery.
+- Private fields are owner-only.
+- Member-visible fields appear only to eligible authenticated members under discovery rules.
+- Approved-connection fields require a current explicit grant.
+- Blocks suppress discovery and interaction in both directions.
+- Every field defaults to private until the owner selects a permitted audience and the server confirms that the field is allowed to use that audience.
+
+**Unresolved before implementation:** exact required publication fields, controlled values per country, and whether any sensitive attribute is collected at all. Religion, health, political beliefs and other sensitive attributes are not collected by default.
+
+### 3.4 Partner preferences and matching
+
+- Preferences are stored separately from profile details and are private to the owner and the trusted matching service.
+- A member cannot query another member's criteria or use them to infer sensitive traits.
+- Matching results must explain the non-sensitive criteria used; no score may be described as a guarantee of compatibility or character.
+- Hard eligibility rules are separated from soft preferences.
+- The matching service cannot override legal-age, block, account-state or publication restrictions.
+
+### 3.5 Photos and media
+
+- Store files in a private bucket only. Database rows contain object metadata, not binary data or permanent public URLs.
+- The server creates object paths and upload intents; clients cannot choose another user's path.
+- Validate actual file signature, size, checksum and ownership; do not trust the supplied extension or MIME type.
+- Uploaded media remains unavailable until malware/content checks and the required moderation state pass.
+- Access is granted through an authorized server operation or a short-lived signed URL after checking owner/grant, profile state, block state, moderation approval and expiry.
+- Deletion revokes all active grants and removes the object according to the approved retention policy.
+
+**Unresolved before implementation:** whether photo visibility is granted independently, by approved connection, or only after mutual marriage-request acceptance; grant scope and expiry; provider and moderation operations.
+
+## 4. Proposed next-domain tables — not yet migrations
+
+| Domain | Candidate tables | Mandatory boundary |
+|---|---|---|
+| Geography | `countries`, `cities` | Controlled IDs; no precise home address |
+| Profile | `profile_details`, field visibility metadata | Typed, allowlisted and owner-correctable |
+| Preferences | `partner_preferences` and normalized criteria | Private to owner and matching service |
+| Private identity | `private_identity_records` | Isolated from member discovery |
+| Verification | `verification_cases` | Provider references and status, not raw documents by default |
+| Consent | `consent_records` | Purpose, notice version, time, withdrawal and source |
+| Photos | `profile_photos`, `photo_access_grants` | Private storage, short-lived access and revocation |
+
+These names are conceptual. Final names, columns, constraints, foreign keys, delete behavior and indexes must be approved in the final ERD before migrations.
+
+## 5. Authorization and test matrix required before each domain migration
+
+Every domain must include positive and negative tests for:
+
+1. Unauthenticated visitor.
+2. Authenticated unrelated member.
+3. Resource owner.
+4. Approved connection with an active grant.
+5. Blocked pair in both directions.
+6. Suspended/restricted account.
+7. Moderator without an assigned case.
+8. Assigned moderator with least-privilege case scope.
+9. Trusted service operation with narrowly scoped authority.
+
+Tests must prove unauthorized reads and writes fail, not merely prove that the UI hides controls. Any service-role path must independently validate actor, purpose, ownership, consent and state, and record sensitive administrative access.
+
+## 6. Shared API contract gates
+
+Before client integration:
+- Generate an OpenAPI 3.1 contract from approved request/response DTOs.
+- Use the same versioned API for Next.js and Flutter.
+- Derive account identity from the verified access token; never accept a client-supplied owner ID as authority.
+- Validate each state transition server-side and use idempotency keys for retriable mutations.
+- Apply cursor pagination, bounded filters, rate limits and enumeration-resistant responses.
+- Never return unrestricted database rows, private preferences, raw identity evidence, hidden fields or internal risk scores.
+- Create conversations only after valid mutual acceptance of a marriage request.
+
+## 7. Retention, deletion and legal launch gate
+
+No arbitrary retention duration is declared here. Before production, create a jurisdiction-reviewed schedule for:
+- account/contact metadata;
+- identity and verification outcomes/evidence;
+- profile details and photos;
+- membership-code tombstones;
+- marriage requests and messages;
+- reports, moderation cases and appeals;
+- audit/security events;
+- backups and deletion replay after restore.
+
+The schedule must state purpose, owner, retention period or triggering event, deletion/de-identification method, legal-hold rule and responsible role. Collect no field that lacks this record.
+
+Country launch approval requires confirmation of applicable age rules, privacy/data-protection duties, identity verification constraints, content obligations and required user rights. This document is an engineering baseline, not legal advice or a country-by-country legal clearance.
+
+## 8. Migration acceptance checklist
+
+- [ ] Geographic catalogue source and maintenance method approved.
+- [ ] Legacy country/city values mapped without silent data loss.
+- [ ] Real-name and public-display policy approved.
+- [ ] Age eligibility rules established for each launch country.
+- [ ] Profile field dictionary approved.
+- [ ] Per-field visibility and audience rules approved.
+- [ ] Sensitive-field collection explicitly approved or excluded.
+- [ ] Preferences remain isolated from discovery DTOs.
+- [ ] Photo grant rules, private storage and expiry behavior approved.
+- [ ] Retention/deletion/legal-hold schedule approved.
+- [ ] ERD and shared API DTOs finalized.
+- [ ] RLS, Storage and API negative tests included in CI from an empty database.
+
+**Gate:** Until these items are resolved, continue documentation and non-sensitive engineering only. Do not add public discovery, private identity, preferences, photo access or messaging migrations.
