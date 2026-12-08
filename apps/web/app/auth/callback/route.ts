@@ -31,7 +31,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(
-    new URL("/login?notice=confirmation-failed", url.origin)
-  );
+  const failurePath = nextPath === "/reset-password"
+    ? "/forgot-password?notice=recovery-link-invalid"
+    : "/login?notice=confirmation-failed";
+
+  return NextResponse.redirect(new URL(failurePath, url.origin));
 }

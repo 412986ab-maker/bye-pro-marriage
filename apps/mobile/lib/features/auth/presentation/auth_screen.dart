@@ -57,6 +57,11 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
+  void _returnToAuthGate() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
@@ -97,11 +102,11 @@ class _AuthScreenState extends State<AuthScreen> {
             'أكد بريدك ثم ارجع لتسجيل الدخول.',
           );
         } else {
-          _showMessage('تم إنشاء الحساب. جارٍ فتح مساحة حسابك.');
+          _returnToAuthGate();
         }
       } else {
         await auth.signInWithPassword(email: email, password: password);
-        _showMessage('تم تسجيل الدخول.');
+        _returnToAuthGate();
       }
     } on AuthException {
       _showMessage(

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { createClient } from "../../lib/supabase/client";
 
@@ -9,6 +9,13 @@ export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const notice = new URLSearchParams(window.location.search).get("notice");
+    if (notice === "recovery-link-invalid") {
+      setMessage("تعذّر التحقق من رابط الاستعادة؛ ربما انتهت صلاحيته أو استُخدم. أدخل بريدك لطلب رابط جديد.");
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
