@@ -1,7 +1,7 @@
 # MANUS EXECUTION GUARDRAILS
 
 Status: binding implementation instructions  
-Updated: 2026-12-08  
+Updated: 2026-12-09  
 Official repository: `412986ab-maker/bye-pro-marriage`  
 Current implementation base at preparation: `implementation/phase-2-field-governance`
 
@@ -11,7 +11,7 @@ This document is an execution brief for Manus and any coding agent. Read it toge
 
 - Continue the existing repository and current implementation. Do not create a second or standalone Misaq project.
 - The current development line is `implementation/phase-2-field-governance`, not only PR #1's older Phase 1 branch.
-- At task start, fetch the latest commit from that branch and use it as the base. The expected starting commit when this brief was written is `2653ea3e5fab9ad632b1bb64c108cbd8516bdbb8`; later commits on that branch take precedence.
+- At task start, fetch the latest commit from that branch and use it as the base. The verified branch head when the stage-one closeout began was `1c6b1ef28102258e569a40c69b72d643551f9e0d`; always fetch the live branch head before editing and use any later commit as the base.
 - Before creating a branch, check for existing Manus branches/PRs and avoid duplicates. Use isolated, reviewable branches for web and Android work. Do not write both agents into the same working branch.
 - Do not merge, squash, rebase over owner changes, force-push, delete branches, or change `main` without explicit owner approval.
 - Every deliverable must be committed to the official repository and presented as a reviewable Draft PR. A generated preview outside GitHub is not a source-of-truth delivery.
