@@ -1,32 +1,36 @@
 import Link from "next/link";
-import { AuthLayout } from "../_components/auth-layout";
 import { MithaqBrand } from "../_components/mithaq-brand";
 import { redirect } from "next/navigation";
+
 import { createClient } from "../../lib/supabase/server";
 import { getSupabasePublicConfig } from "../../lib/supabase/config";
 import { ResetPasswordForm } from "../_components/reset-password-form";
 
 export default async function ResetPasswordPage() {
   if (!getSupabasePublicConfig()) redirect("/login");
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
+
   if (error || !data?.claims) {
     return (
-      <AuthLayout>
-        <MithaqBrand />
+      <main className="auth-page site-shell">
         <section className="auth-panel">
           <p className="eyebrow">رابط الاستعادة</p>
           <h1>نحتاج إلى رابط صالح.</h1>
           <p>افتح رابط الاستعادة من بريدك في هذا المتصفح، أو اطلب رابطاً جديداً.</p>
-          <Link href="/forgot-password" className="primary-action auth-submit">طلب رابط جديد</Link>
+          <Link href="/forgot-password" className="primary-action auth-submit">
+            طلب رابط جديد
+          </Link>
         </section>
-      </AuthLayout>
+      </main>
     );
   }
+
   return (
-    <AuthLayout>
+    <main className="auth-page site-shell">
       <MithaqBrand />
       <ResetPasswordForm />
-    </AuthLayout>
+    </main>
   );
 }

@@ -129,126 +129,79 @@ export default async function AccountPage() {
     <main className="account-page site-shell">
       <header className="account-header">
         <MithaqBrand className="account-brand" />
-        <div className="account-header-actions">
-          <span className="account-header-email" dir="ltr">{currentEmail || "—"}</span>
-          <form action={signOutAction}>
-            <button className="secondary-action" type="submit">تسجيل الخروج</button>
-          </form>
-        </div>
+        <form action={signOutAction}>
+          <button className="secondary-action" type="submit">تسجيل الخروج</button>
+        </form>
       </header>
-      <div className="account-dashboard">
-        <aside className="account-sidebar" aria-label="قائمة الحساب">
-          <div className="account-sidebar-intro">
-            <p className="eyebrow">مساحتك الخاصة</p>
-            <h2>حسابك في ميثاق.</h2>
-            <p>إدارة بياناتك الأساسية وأمانك من مكان واحد.</p>
+
+      <section className="account-panel">
+        <p className="eyebrow">حسابك</p>
+        <h1>أهلاً بك.</h1>
+        {!accountData?.data ? (
+          <div className="auth-message" role="status">
+            تعذر الوصول إلى خدمة الحساب حالياً. تأكد من تشغيل Edge Function
+            وربط بيئة Supabase، ثم أعد تحميل الصفحة.
           </div>
-          <nav className="account-sidebar-nav">
-            <a href="#overview" className="is-current">نظرة عامة</a>
-            <a href="#profile">بياناتي وملفي</a>
-            <a href="#protection">الحماية والحظر</a>
-            <a href="#security">أمان الحساب</a>
-          </nav>
-          <div className="account-sidebar-note">
-            <strong>خصوصيتك بيدك</strong>
-            <p>بياناتك تبقى خاصة، ولا يبدأ التواصل قبل استيفاء شروط الموافقة المتبادلة.</p>
+        ) : (
+          <>
+            <div className="account-data-grid">
+              <div className="account-data-item">
+                <span>حالة الحساب</span>
+                <strong>{accountStatusLabels[status ?? ""] ?? "غير محددة"}</strong>
+              </div>
+              <div className="account-data-item">
+                <span>تاريخ إنشاء الحساب</span>
+                <strong>
+                  {createdAt
+                    ? new Intl.DateTimeFormat("ar", {
+                        dateStyle: "medium",
+                        timeZone: "UTC"
+                      }).format(new Date(createdAt))
+                    : "—"}
+                </strong>
+              </div>
+            </div>
+            <div className="membership-code-panel">
+              <span>رمز عضويتك الدائم</span>
+              <CopyMembershipCode code={membershipCode ?? ""} />
+              <small>احتفظ به للتعريف بحسابك والدعم. لا تستخدمه لتسجيل الدخول.</small>
+            </div>
+          </>
+        )}
+        <NationalityEditor initialCode={initialNationalityCode} />
+        {ownProfile ? (
+          <ProfileEditor initialProfile={ownProfile} />
+        ) : (
+          <div className="auth-message" role="status">
+            تعذر تحميل ملفك الشخصي حالياً. يمكنك إعادة تحميل الصفحة والمحاولة مجدداً.
           </div>
-        </aside>
-        <div className="account-main">
-          <section className="account-panel account-overview" id="overview">
-            <div className="account-main-heading">
-              <div>
-                <p className="eyebrow">نظرة عامة</p>
-                <h1>أهلاً بك.</h1>
-                <p>هذه لوحة حسابك الأساسية، وتعرض المعلومات التي أكدها الخادم.</p>
-              </div>
-              <span className="account-live-label">مساحة خاصة</span>
-            </div>
-            {!accountData?.data ? (
-              <div className="auth-message" role="status">
-                تعذر الوصول إلى خدمة الحساب حالياً. تأكد من تشغيل Edge Function
-                وربط بيئة Supabase، ثم أعد تحميل الصفحة.
-              </div>
-            ) : (
-              <>
-                <div className="account-data-grid">
-                  <div className="account-data-item">
-                    <span>حالة الحساب</span>
-                    <strong>{accountStatusLabels[status ?? ""] ?? "غير محددة"}</strong>
-                  </div>
-                  <div className="account-data-item">
-                    <span>تاريخ إنشاء الحساب</span>
-                    <strong>
-                      {createdAt
-                        ? new Intl.DateTimeFormat("ar", {
-                            dateStyle: "medium",
-                            timeZone: "UTC"
-                          }).format(new Date(createdAt))
-                        : "—"}
-                    </strong>
-                  </div>
-                </div>
-                <div className="membership-code-panel">
-                  <span>رمز عضويتك الدائم</span>
-                  <CopyMembershipCode code={membershipCode ?? ""} />
-                  <small>للتعريف بحسابك والدعم فقط؛ لا تستخدمه لتسجيل الدخول.</small>
-                </div>
-              </>
-            )}
-            <div className="account-overview-footnote">
-              <span>الخطوة التالية</span>
-              <p>راجع اسمك وبيانات حسابك، ثم تأكد من إعدادات الأمان والحماية.</p>
-              <a href="#profile">الانتقال إلى بياناتي</a>
-            </div>
-          </section>
-          <section className="account-content-section" id="profile">
-            <div className="account-section-heading">
-              <p className="eyebrow">بياناتي وملفي</p>
-              <h2>إدارة المعلومات المتاحة حالياً.</h2>
-              <p>يمكنك تصحيح الجنسية والاسم المعروض. بقية حقول الملف الزوجي ستُضاف بعد اعتماد قاموسها وسياسات ظهورها.</p>
-            </div>
-            <NationalityEditor initialCode={initialNationalityCode} />
-            {ownProfile ? (
-              <ProfileEditor initialProfile={ownProfile} />
-            ) : (
-              <div className="auth-message" role="status">
-                تعذر تحميل ملفك الشخصي حالياً. يمكنك إعادة تحميل الصفحة والمحاولة مجدداً.
-              </div>
-            )}
-          </section>
-          <section className="account-content-section" id="protection">
-            <div className="account-section-heading">
-              <p className="eyebrow">الحماية والخصوصية</p>
-              <h2>أدوات التحكم بالتواصل.</h2>
-              <p>قائمة الحظر خاصة بحسابك. فك الحظر لا يعيد تلقائياً أي طلب أو محادثة أو صلاحية صور سابقة.</p>
-            </div>
-            <MemberBlocksManager initialBlocks={ownBlocks} />
-            <div className="account-notice">
-              <strong>قبل استخدام ميزات الزواج</strong>
-              <p>التحقق من الهوية والأهلية العمرية والاكتشاف وطلبات الزواج والمحادثات لا تزال مرتبطة ببوابات تنفيذ ومراجعة منفصلة.</p>
-            </div>
-          </section>
-          <section className="account-content-section" id="security">
-            <div className="account-section-heading">
-              <p className="eyebrow">أمان الحساب</p>
-              <h2>البريد الإلكتروني والوصول.</h2>
-              <p>تغيير البريد لا ينشئ حساباً جديداً ولا يغيّر رمز العضوية أو هوية الحساب الثابتة.</p>
-            </div>
-            <div className="account-security-section">
-              <div>
-                <h3>البريد الإلكتروني الحالي</h3>
-                <p className="current-email" dir="ltr">{currentEmail || "—"}</p>
-              </div>
-              <ChangeEmailForm currentEmail={currentEmail} />
-              <p className="auth-footnote">يجب إثبات امتلاك البريد الحالي ثم تأكيد العنوان الجديد وفق إعدادات المصادقة.</p>
-            </div>
-          </section>
-          <footer className="account-footer">
-            <Link href="/" className="secondary-action">العودة إلى الصفحة الرئيسية</Link>
-            <span>ميثاق للزواج · لأن المودة تستحق بداية تليق بها</span>
-          </footer>
+        )}
+        <MemberBlocksManager initialBlocks={ownBlocks} />
+        <div className="account-security-section">
+          <div>
+            <p className="eyebrow">أمان الحساب</p>
+            <h2>البريد الإلكتروني</h2>
+            <p className="current-email" dir="ltr">{currentEmail || "—"}</p>
+          </div>
+          <ChangeEmailForm currentEmail={currentEmail} />
+          <p className="auth-footnote">
+            تغيير البريد لا ينشئ حساباً جديداً ولا يغيّر رمز العضوية أو صلاحيات
+            مرتبطة بمعرّف الحساب الثابت. يجب تأكيد العنوان الجديد، وقد يتطلب
+            الإعداد تأكيد العنوان الحالي أيضاً.
+          </p>
         </div>
-      </div>
+        <div className="account-notice">
+          <strong>قبل نشر الملف الزوجي</strong>
+          <p>
+            يجب إكمال التحقق من الهوية والأهلية العمرية، ثم مراجعة إعدادات
+            الخصوصية. لا يتيح الحساب الحالي البحث أو المحادثات أو إرسال طلبات
+            الزواج قبل تنفيذ هذه المراحل.
+          </p>
+        </div>
+        <Link href="/" className="secondary-action account-home-link">
+          العودة إلى الرئيسية
+        </Link>
+      </section>
     </main>
   );
 }

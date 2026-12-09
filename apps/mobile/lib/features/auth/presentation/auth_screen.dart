@@ -143,48 +143,45 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.brandDeep,
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: const Text(
-                          'م',
-                          style: TextStyle(
-                            color: AppColors.surface,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
+                  Container(
+                    padding: const EdgeInsets.all(23),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(25),
+                      gradient: const LinearGradient(
+                        begin: AlignmentDirectional.topStart,
+                        end: AlignmentDirectional.bottomEnd,
+                        colors: [AppColors.brand, AppColors.brandDeep],
                       ),
-                      const SizedBox(width: 12),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ميثاق للزواج',
-                            style: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'لأن المودة تستحق بداية تليق بها',
-                            style: TextStyle(color: AppColors.muted, fontSize: 11),
-                          ),
-                        ],
-                      ),
-                    ],
+                      border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.brandDeep.withValues(alpha: 0.15),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ميثاق للزواج',
+                          style: TextStyle(color: AppColors.surface, fontSize: 20, fontWeight: FontWeight.w900),
+                        ),
+                        SizedBox(height: 7),
+                        Text(
+                          'لأن المودة تستحق بداية تليق بها',
+                          style: TextStyle(color: AppColors.accentSoft, fontSize: 11, height: 1.8),
+                        ),
+                        SizedBox(height: 20),
+                        Text(
+                          'بدايةٌ تستحق الثقة والطمأنينة.',
+                          style: TextStyle(color: AppColors.surface, fontSize: 17, height: 1.7, fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 42),
+                  const SizedBox(height: 30),
                   Text(
                     _isRegister
                         ? 'إنشاء حساب'

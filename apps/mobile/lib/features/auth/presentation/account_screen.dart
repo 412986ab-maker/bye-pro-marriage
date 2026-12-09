@@ -44,6 +44,8 @@ class _AccountScreenState extends State<AccountScreen> {
   bool _emailChangePending = false;
   bool _reauthenticationPending = false;
   bool _reauthenticationNonceSent = false;
+  final List<GlobalKey> _sectionKeys = List<GlobalKey>.generate(4, (_) => GlobalKey());
+  int _activeSection = 0;
 
   @override
   void initState() {
@@ -232,6 +234,19 @@ class _AccountScreenState extends State<AccountScreen> {
     });
   }
 
+  void _jumpToSection(int index) {
+    if (index < 0 || index >= _sectionKeys.length) return;
+    setState(() => _activeSection = index);
+    final targetContext = _sectionKeys[index].currentContext;
+    if (targetContext == null) return;
+    Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0.04,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
   Future<void> _signOut() async {
     await Supabase.instance.client.auth.signOut();
   }
@@ -240,7 +255,8 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('حسابي'),
+        title: const Text('ميثاق للزواج'),
+        centerTitle: false,
         actions: [
           IconButton(
             tooltip: 'تحديث البيانات',
@@ -258,17 +274,71 @@ class _AccountScreenState extends State<AccountScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text(
-              'أهلاً بك.',
-              style: Theme.of(context).textTheme.headlineLarge,
+            Container(
+              padding: const EdgeInsets.all(21),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: const LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: [AppColors.brand, AppColors.brandDeep],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.brandDeep.withValues(alpha: 0.16),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'مساحتك الخاصة',
+                    style: TextStyle(color: AppColors.accent, fontSize: 11, fontWeight: FontWeight.w800),
+                  ),
+                  SizedBox(height: 9),
+                  Text(
+                    'أهلاً بك.',
+                    style: TextStyle(color: AppColors.surface, fontSize: 31, height: 1.35, fontWeight: FontWeight.w900),
+                  ),
+                  SizedBox(height: 7),
+                  Text(
+                    'إدارة بياناتك الأساسية وحمايتك من مكان واحد.',
+                    style: TextStyle(color: AppColors.surface, fontSize: 12, height: 1.8),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'هذه مساحة حسابك الأساسية. بيانات العضوية تُقرأ من الخادم المشترك.',
-              style: Theme.of(context).textTheme.bodyMedium,
+            const SizedBox(height: 18),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _AccountNavigationChip(label: 'نظرة عامة', selected: _activeSection == 0, onPressed: () => _jumpToSection(0)),
+                  const SizedBox(width: 8),
+                  _AccountNavigationChip(label: 'بياناتي وملفي', selected: _activeSection == 1, onPressed: () => _jumpToSection(1)),
+                  const SizedBox(width: 8),
+                  _AccountNavigationChip(label: 'الحماية والحظر', selected: _activeSection == 2, onPressed: () => _jumpToSection(2)),
+                  const SizedBox(width: 8),
+                  _AccountNavigationChip(label: 'أمان الحساب', selected: _activeSection == 3, onPressed: () => _jumpToSection(3)),
+                ],
+              ),
             ),
-            const SizedBox(height: 26),
-            FutureBuilder<CurrentAccount>(
+            const SizedBox(height: 24),
+            KeyedSubtree(
+              key: _sectionKeys[0],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _AccountSectionHeading(
+                    eyebrow: 'نظرة عامة',
+                    title: 'ملخص حسابك',
+                    description: 'بيانات العضوية والحالة التي أكدها الخادم.',
+                  ),
+                  const SizedBox(height: 12),
+                  FutureBuilder<CurrentAccount>(
               future: _accountFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
@@ -404,9 +474,22 @@ class _AccountScreenState extends State<AccountScreen> {
                   ],
                 );
               },
+                ),
+              ],
             ),
-            const SizedBox(height: 22),
-            FutureBuilder<List<ArabCountry>>(
+            const SizedBox(height: 25),
+            KeyedSubtree(
+              key: _sectionKeys[1],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _AccountSectionHeading(
+                    eyebrow: 'بياناتي وملفي',
+                    title: 'المعلومات المتاحة',
+                    description: 'يمكنك تصحيح الجنسية والاسم المعروض. بقية الحقول تنتظر اعتماد سياساتها.',
+                  ),
+                  const SizedBox(height: 12),
+                  FutureBuilder<List<ArabCountry>>(
               future: _nationalityCatalogueFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
@@ -482,11 +565,40 @@ class _AccountScreenState extends State<AccountScreen> {
               },
             ),
             const SizedBox(height: 22),
-            const ProfileEditor(),
-            const SizedBox(height: 22),
-            const MemberBlocksPanel(),
-            const SizedBox(height: 22),
-            _EmailSecurityPanel(
+                  const SizedBox(height: 18),
+                  const ProfileEditor(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 25),
+            KeyedSubtree(
+              key: _sectionKeys[2],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _AccountSectionHeading(
+                    eyebrow: 'الحماية والخصوصية',
+                    title: 'إدارة الحظر',
+                    description: 'القائمة تعرض الحظر الذي أنشأته أنت فقط.',
+                  ),
+                  const SizedBox(height: 12),
+                  const MemberBlocksPanel(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 25),
+            KeyedSubtree(
+              key: _sectionKeys[3],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _AccountSectionHeading(
+                    eyebrow: 'أمان الحساب',
+                    title: 'البريد الإلكتروني والوصول',
+                    description: 'تحقق من بريدك قبل طلب تغييره.',
+                  ),
+                  const SizedBox(height: 12),
+                  _EmailSecurityPanel(
               formKey: _emailFormKey,
               controller: _emailController,
               nonceController: _reauthenticationNonceController,
@@ -496,7 +608,10 @@ class _AccountScreenState extends State<AccountScreen> {
               reauthenticationPending: _reauthenticationPending,
               nonceSent: _reauthenticationNonceSent,
               onSendNonce: _sendEmailChangeReauthentication,
-              onSubmit: _requestEmailChange,
+                    onSubmit: _requestEmailChange,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 22),
             Container(
@@ -518,6 +633,66 @@ class _AccountScreenState extends State<AccountScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _AccountNavigationChip extends StatelessWidget {
+  const _AccountNavigationChip({
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onPressed(),
+      selectedColor: AppColors.brandDeep,
+      backgroundColor: AppColors.surface,
+      side: BorderSide(color: selected ? AppColors.accent : AppColors.border),
+      labelStyle: TextStyle(
+        color: selected ? AppColors.surface : AppColors.brandDeep,
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+    );
+  }
+}
+
+class _AccountSectionHeading extends StatelessWidget {
+  const _AccountSectionHeading({
+    required this.eyebrow,
+    required this.title,
+    required this.description,
+  });
+  final String eyebrow;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(eyebrow, style: const TextStyle(color: Color(0xFF9A7132), fontSize: 10, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 5),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: AppColors.brandDeep, fontSize: 20, fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(description, style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.8)),
+      ],
     );
   }
 }
