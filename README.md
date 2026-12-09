@@ -9,8 +9,9 @@
 أساس المستودع والواجهات والمصادقة والعضوية والاختبارات المحلية موجود على فرع التطوير. تم تحديث تكامل Supabase Preview بعد موافقة مالك المشروع: 13 migration مطبّقة، و`api-v1` بالإصدار 2، مع بقاء اختبارات الحساب الحية وتجربة الاستعادة وحماية كلمات المرور المسرّبة ضمن البوابات المفتوحة.
 
 - **فرع العمل:** `implementation/phase-2-field-governance`
-- **آخر فحص CI مكتمل قبل دفعة مواءمة السجل:** GitHub Actions run 489 — الوظائف الخمس ناجحة.
+- **آخر فحص CI مكتمل:** [GitHub Actions run 490 — الوظائف الخمس ناجحة](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/48366101695).
 - **Supabase Preview:** ستة جداول عامة، 13 migration، و`api-v1` version 2 مع `verify_jwt=true`.
+- **معاينة الويب:** https://bye-pro-marriage-30m5gl4d1-bye-pro1.vercel.app
 - **Production:** لم يُجرَ أي تغيير أو نشر.
 
 المراجع التشغيلية:
