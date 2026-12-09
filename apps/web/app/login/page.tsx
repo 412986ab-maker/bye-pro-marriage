@@ -1,32 +1,24 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
+import { AuthLayout } from "../_components/auth-layout";
 import { MithaqBrand } from "../_components/mithaq-brand";
-
 import { AuthForm } from "../_components/auth-form";
 import { getSupabasePublicConfig } from "../../lib/supabase/config";
 
 export default function LoginPage() {
   const configured = Boolean(getSupabasePublicConfig());
-
   return (
-    <main className="auth-page site-shell">
+    <AuthLayout>
       <MithaqBrand />
-      {configured ? (
-        <AuthForm mode="login" />
-      ) : (
+      {configured ? <AuthForm mode="login" /> : (
         <section className="auth-panel">
           <p className="eyebrow">إعداد الخادم</p>
           <h1>تسجيل الدخول غير متاح بعد.</h1>
-          <p>
-            لم يتم ربط مشروع Supabase بهذه البيئة. لا يمكن تسجيل الدخول إلى
-            الحسابات قبل إعداد خادم المصادقة.
-          </p>
-          <Link href="/" className="primary-action auth-submit">
-            العودة إلى الرئيسية
-          </Link>
+          <p>لم يتم ربط مشروع Supabase بهذه البيئة. لا يمكن تسجيل الدخول قبل إعداد خادم المصادقة.</p>
+          <Link href="/" className="primary-action auth-submit">العودة إلى الرئيسية</Link>
         </section>
       )}
-    </main>
+    </AuthLayout>
   );
 }
