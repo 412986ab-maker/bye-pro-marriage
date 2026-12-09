@@ -17,6 +17,7 @@ void main() {
     expect(find.text('خصوصية بقرارك'), findsOneWidget);
     expect(find.text('قبول متبادل'), findsOneWidget);
     expect(find.textContaining('وَمِنْ آيَاتِهِ'), findsOneWidget);
+    expect(find.text('إجابات واضحة'), findsOneWidget);
   });
 
   testWidgets('password recovery mode switches without a network request', (
@@ -29,6 +30,8 @@ void main() {
     expect(find.text('تسجيل الدخول'), findsWidgets);
     expect(find.text('نسيت كلمة المرور؟'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('نسيت كلمة المرور؟'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('نسيت كلمة المرور؟'));
     await tester.pumpAndSettle();
 
