@@ -79,12 +79,18 @@ class _ProfileEditorForm extends StatefulWidget {
 class _ProfileEditorFormState extends State<_ProfileEditorForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  String? _savedDisplayName;
   bool _saving = false;
   String? _message;
+  bool _saveSucceeded = false;
+
+  bool get _hasChanges =>
+      normalizeDisplayName(_nameController.text) != _savedDisplayName;
 
   @override
   void initState() {
     super.initState();
+    _savedDisplayName = widget.initialProfile.displayName;
     _nameController = TextEditingController(text: widget.initialProfile.displayName ?? '');
   }
 
@@ -94,11 +100,20 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
     super.dispose();
   }
 
+  void _discardChanges() {
+    setState(() {
+      _nameController.text = _savedDisplayName ?? '';
+      _message = null;
+      _saveSucceeded = false;
+    });
+  }
+
   Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving || !_hasChanges || !_formKey.currentState!.validate()) return;
     setState(() {
       _saving = true;
       _message = null;
+      _saveSucceeded = false;
     });
     try {
       final updated = await const AccountApi().updateCurrentProfile(
@@ -106,12 +121,17 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
       );
       if (!mounted) return;
       setState(() {
+        _savedDisplayName = updated.displayName;
         _nameController.text = updated.displayName ?? '';
         _message = 'تم حفظ الاسم في ملفك الخاص.';
+        _saveSucceeded = true;
       });
     } on AccountApiException catch (error) {
       if (!mounted) return;
-      setState(() => _message = error.message);
+      setState(() {
+        _message = error.message;
+        _saveSucceeded = false;
+      });
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -119,6 +139,7 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
 
   @override
   Widget build(BuildContext context) {
+    final displayName = _nameController.text.trim();
     return _ProfilePanel(
       child: Form(
         key: _formKey,
@@ -136,7 +157,8 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'الاسم المعروض خاص بك حالياً ولا يثبت الهوية أو ينشر الملف. جمهور كل حقل سيُدار بصورة مستقلة.',
+              'يمكنك تعديل الاسم المعروض فقط في الوقت الحالي. لا يثبت الاسم الهوية '
+              'ولا يؤدي حفظه إلى نشر الملف أو إظهاره للأعضاء.',
               style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.8),
             ),
             const SizedBox(height: 10),
@@ -154,6 +176,8 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
                 style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.8),
               ),
             ),
+            const SizedBox(height: 15),
+            ProfileNamePreview(displayName: displayName),
             const SizedBox(height: 16),
             const _FieldLabel('الاسم المعروض'),
             TextFormField(
@@ -162,19 +186,126 @@ class _ProfileEditorFormState extends State<_ProfileEditorForm> {
               maxLengthEnforcement: MaxLengthEnforcement.enforced,
               textInputAction: TextInputAction.done,
               decoration: const InputDecoration(hintText: 'كيف تحب أن يظهر اسمك؟', counterText: ''),
+              onChanged: (_) {
+                setState(() {
+                  _message = null;
+                  _saveSucceeded = false;
+                });
+              },
               validator: validateDisplayName,
+            ),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'اختياري، وبحد أقصى 100 حرف.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 10),
+                ),
+                Text(
+                  '${_nameController.text.length}/100',
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: _saving ? null : _save,
+              onPressed: _saving || !_hasChanges ? null : _save,
               child: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ الاسم'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _saving || !_hasChanges ? null : _discardChanges,
+              child: const Text('إلغاء التعديلات'),
             ),
             if (_message != null) ...[
               const SizedBox(height: 10),
-              Text(_message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              Text(
+                _message!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: _saveSucceeded ? const Color(0xFF28764D) : AppColors.muted,
+                ),
+              ),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class ProfileNamePreview extends StatelessWidget {
+  const ProfileNamePreview({super.key, required this.displayName});
+
+  final String displayName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.65)),
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [AppColors.surface, AppColors.surfaceSoft],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'معاينة خاصة داخل حسابك',
+                style: TextStyle(
+                  color: Color(0xFF9A7132),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Text(
+                  'خاصة',
+                  style: TextStyle(
+                    color: AppColors.brandDeep,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            displayName.isEmpty ? 'اسمك المعروض سيظهر هنا' : displayName,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.brandDeep,
+                  fontWeight: FontWeight.w900,
+                ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'هذه معاينة لك وحدك، ولا تنشئ صفحة عامة أو إذناً بمشاركة بياناتك.',
+            style: TextStyle(
+              color: AppColors.muted,
+              fontSize: 10,
+              height: 1.8,
+            ),
+          ),
+        ],
       ),
     );
   }
