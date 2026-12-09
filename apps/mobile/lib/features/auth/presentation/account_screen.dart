@@ -477,6 +477,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ],
             ),
+          ),
             const SizedBox(height: 25),
             KeyedSubtree(
               key: _sectionKeys[1],
@@ -573,7 +574,7 @@ class _AccountScreenState extends State<AccountScreen> {
             const SizedBox(height: 25),
             KeyedSubtree(
               key: _sectionKeys[2],
-              child: Column(
+              child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _AccountSectionHeading(
