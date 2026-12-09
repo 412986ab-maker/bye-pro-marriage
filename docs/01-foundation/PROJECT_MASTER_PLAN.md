@@ -81,7 +81,7 @@ Membership، Authentication، Platform Owner، Owner Console، Profile، Prefere
 
 ### 10.2 حالة المرحلة الأولى — تثبيت الأساس التقني
 - أساس المستودع والواجهات والمصادقة والعضوية وخط الجودة موجود على فرع التطوير.
-- GitHub Actions run 489 اجتاز الوظائف الخمس على الالتزام السابق، بما فيها clean migration replay وpgTAP/RLS وتجربة rollback/reapply واختبار API المحلي المصادق.
+- GitHub Actions run 490 اجتاز الوظائف الخمس على الالتزام `961a0828bec254088df5698bb36e971f26331df1`، بما فيها clean migration replay وpgTAP/RLS وتجربة rollback/reapply واختبار API المحلي المصادق.
 - Supabase Preview متزامنة بنيوياً مع سلسلة المستودع: 13 migration مطبّقة وستة جداول عامة.
 - Edge Function `api-v1` منشورة على Preview بالإصدار 2 مع `verify_jwt=true`، وتتضمن مسارات الحساب والملف والحظر.
 - تمت مواءمة أرقام ملفات migrations الثلاثة مع الإصدارات الفعلية التي سجلتها Preview: `20261209172944` و`20261209173021` و`20261209173024`.
