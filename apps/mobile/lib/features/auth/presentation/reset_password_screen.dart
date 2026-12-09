@@ -84,7 +84,34 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
+                  Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(23),
+                    gradient: const LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: [AppColors.brand, AppColors.brandDeep],
+                    ),
+                    border: Border.all(color: AppColors.accent.withValues(alpha: 0.55)),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ميثاق للزواج',
+                        style: TextStyle(color: AppColors.surface, fontSize: 18, fontWeight: FontWeight.w900),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'تأمين حسابك خطوة مهمة لحماية خصوصيتك.',
+                        style: TextStyle(color: AppColors.surface, fontSize: 12, height: 1.8),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
                     'كلمة مرور جديدة',
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
