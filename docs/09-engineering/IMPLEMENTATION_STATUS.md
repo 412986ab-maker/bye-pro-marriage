@@ -1,34 +1,31 @@
 # الحالة التنفيذية الحالية — 2026-12-09
 
-**المصدر المعتمد:** \`implementation/phase-2-field-governance\`  
-**HEAD الذي اجتاز آخر CI كامل:** \`e7f6a04ba9f1086573d1bcabd1b512b077d34497\`  
-**آخر تشغيل:** [GitHub Actions run 488 — نجاح الوظائف الخمس](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/48254075492)  
-**معاينة الويب:** https://bye-pro-marriage-96h10yuj4-bye-pro1.vercel.app  
-**الخطة المعتمدة:** ثماني مراحل فقط، حسب \`docs/01-foundation/PROJECT_MASTER_PLAN.md\`.
+**المصدر المعتمد:** `implementation/phase-2-field-governance`
+**آخر فحص CI مكتمل قبل دفعة مواءمة الترحيلات:** [GitHub Actions run 489 — الوظائف الخمس ناجحة](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/48254739654)
+**الخطة المعتمدة:** ثماني مراحل فقط، حسب `docs/01-foundation/PROJECT_MASTER_PLAN.md`.
 
 ## المرحلة الحالية
-**المرحلة 1 — تثبيت الأساس التقني.**
+**المرحلة 1 — تثبيت الأساس التقني؛ الإغلاق النهائي ما زال مشروطاً بأدلة الاختبار الحي والاستعادة.**
 
-- أساس الكود والواجهات والمصادقة والعضوية: موجود.
-- CI run 488: جميع الوظائف الخمس نجحت (web, Android, API, repository, database).
-- Android: تحليل Flutter ناجح و25 اختباراً ناجحاً.
-- Web: type-check، واختبارات keyboard skip-link، وبناء Next.js ناجحة.
-- Database local: clean migration replay وpgTAP/RLS وrollback/reapply وEdge Function integration ناجحة؛ أُوقفت البيئة المحلية بعد الاختبارات.
-- معاينة Vercel للالتزام الحالي READY، والصفحات العامة والمصادقة الخمس أعادت HTTP 200 وRTL.
-- إغلاق تكامل Supabase Preview: **مفتوح** بسبب عدم تطابق API المنشورة والمخطط المستضاف مع فرع التطوير.
+- أساس المستودع والواجهات والمصادقة والعضوية موجود.
+- CI run 489: جميع الوظائف الخمس نجحت؛ شمل Android/Flutter، وبناء الويب، وفحوص API والمستودع، وإعادة تطبيق migrations محلياً من قاعدة نظيفة، واختبارات pgTAP/RLS، والتراجع وإعادة التطبيق، واختبار Edge Function المصادق محلياً.
+- Supabase Preview: المشروع `bye-pro-marriage-preview` نشط على خطة Free، وستة جداول عامة عليها RLS، و13 migration في سجل قاعدة البيانات.
+- تم تحديث Edge Function `api-v1` إلى version 2، مع `verify_jwt=true`، وتضم المسارات المعتمدة للحساب والملف والحظر.
+- تمت مواءمة أسماء ملفات migrations الثلاثة مع أرقام Preview الفعلية؛ لا تغيير يدوي في جدول سجل الترحيلات.
+- جدول `member_blocks` فارغ بعد النشر، مع RLS وصلاحيات RPC محدودة؛ لا منح مباشرة لـ`anon` أو`authenticated` على الجدول الخام.
+- أعداد الجداول السابقة الخمسة بقيت كما كانت قبل التحديث. لم تُقرأ بيانات ملفات الأعضاء.
+- لا يوجد تغيير على Production أو `main`.
 
-## فجوات المرحلة الأولى التي لم تُغلق
+## الفجوات المتبقية قبل إغلاق المرحلة
+1. اختبار رحلة API المصادق على Preview باستخدام حساب اختبار مخصص؛ لا تتوفر جلسة اختبار Preview معتمدة ضمن الاتصال الحالي، ولم يُستخدم حساب عضو حقيقي.
+2. تجربة استعادة فعلية من نسخة احتياطية مستضافة وتحقق من سلامة البيانات؛ اختبارات rollback/reapply المحلية ليست بديلاً عنها.
+3. تحذير `auth_leaked_password_protection` باقٍ؛ تفعيل الميزة يتطلب خطة Pro أو أعلى وفق توثيق Supabase، ولم تتم ترقية الخطة أو تغيير إعدادات Auth.
 
-1. Supabase Preview تسجل 10 migrations و5 جداول عامة. الفرع يحتوي 13 migration؛ الثلاث الإضافية خاصة بنظام الحظر.
-2. Edge Function \`api-v1\` المنشورة تسمح فقط بـ\`GET /me\` و\`GET /me/membership-code\`. فرع GitHub يحتوي أيضاً مسارات \`/me/profile\` و\`/me/blocks\` وعملياتها.
-3. فاحص Supabase يعرض تحذيراً: \`auth_leaked_password_protection\` غير مفعل. لا تُغيّر إعداد Auth المستضاف ضمن هذا العمل دون موافقة مالك منفصلة.
-4. لا يوجد مشروع Supabase Production مخصص لميثاق، ولم يظهر نشر Vercel Production تابع لمستودع ميثاق في سجل النشر المراجع.
-
-## حقائق أمنية تم التحقق منها
-- الجداول الخمسة في Preview عليها RLS.
-- \`user_accounts\` و\`membership_codes\` و\`user_profiles\` لها سياسات مالك مقيّدة.
-- جدولا \`platform_owner_registry\` و\`platform_owner_public_profile\` لا يملكان سياسات صفوف، لكن لا توجد لهما منح \`anon\` أو\`authenticated\`; الوصول الممنوح إلى \`service_role\` فقط. هذا متسق مع مواصفة السجل الخاص ولا يُسجل كفشل RLS.
-- مخزن \`profile-photos\` خاص ومالك-فقط؛ لا توجد مشاركة صور بين الأعضاء.
+## الحالة الأمنية
+- RLS مفعّل على الجداول الستة العامة.
+- الوصول إلى `member_blocks` الخام محجوب عن أدوار العميل؛ واجهات RPC الثلاث فقط متاحة للمستخدمين المصادق عليهم وتعيد بيانات الحظر الذاتية من دون UUID للطرف الآخر.
+- دوال `app_private` ذات `search_path` فارغ، ولا يمكن لـ`anon` تنفيذ دوال RPC العامة.
+- فحوص Supabase الأمنية وُسِمت مكتملة؛ التحذير الوحيد الباقي هو حماية كلمات المرور المسرّبة. توجد ملاحظة معلوماتية عن فهرس الحظر غير المستخدم لأن الجدول فارغ.
 
 ## Git والتسليم
 - \`main\`: \`69aeb5d8e050e92795642733601ae124b56f3874\`.

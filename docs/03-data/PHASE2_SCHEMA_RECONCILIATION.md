@@ -1,8 +1,8 @@
 # PHASE 2 — PHYSICAL / CONCEPTUAL SCHEMA RECONCILIATION
 
 Version: 0.1-draft  
-Date: 2026-12-07  
-Status: repository inventory and read-only Supabase Preview catalog rechecked 2026-12-07; design-only; no migration authorization
+Date: 2026-12-09  
+Status: updated 2026-12-09 after approved Supabase Preview migration and API deployment; reconciliation evidence only; no Production authorization
 
 ## 1. Purpose and authority
 
@@ -12,13 +12,13 @@ This document reconciles three different things that must never be conflated:
 2. **Conceptual target model** — candidate entities and relationships in `DATABASE_ERD.md`, field dictionary and domain contracts.
 3. **Live hosted schema** — read-only catalog evidence from the configured Supabase Preview project, rechecked on 2026-12-07.
 
-The Preview recheck still reports five public tables and 10 applied migrations. The implementation branch contains 13 migrations; its three member-block migrations remain branch-only. The physical Preview baseline is therefore not identical to the full branch candidate. This is a point-in-time Preview verification, not a Production claim; repeat it before every future migration plan.
+The 2026-12-09 Preview recheck reports six public tables and 13 applied migrations. All 13 repository migrations are now applied on the dedicated Preview project. The three member-block migrations were applied with Supabase-assigned versions `20261209172944`, `20261209173021`, and `20261209173024`; the corresponding repository filenames below use these exact versions so future CLI pushes will skip them. This remains Preview-only evidence and makes no Production claim.
 
 This is a reconciliation record, not a schema freeze approval, implementation instruction, migration, or authorization to collect data.
 
 ## 2. Verified migration inventory on this branch
 
-The implementation branch contains 13 SQL migrations. The first 10 correspond to the migrations currently applied to the dedicated Supabase Preview project; the final three are branch-only member-block candidates and are not deployed to Preview.
+The implementation branch contains 13 SQL migrations, all represented in the dedicated Supabase Preview migration history. The three member-block filenames use the exact timestamps assigned by Supabase when these migrations were successfully applied.
 
 | Migration | Verified responsibility | Resulting physical surface |
 |---|---|---|
@@ -32,11 +32,11 @@ The implementation branch contains 13 SQL migrations. The first 10 correspond to
 | `20261205180718_private_profile_photo_storage.sql` | Private profile-photo bucket and owner-only object policies | Storage bucket `profile-photos`; not a relational photo metadata table |
 | `20261206152640_restrict_profile_client_update_scope.sql` | Revoke legacy direct UPDATE grants and require active account state in the owner profile UPDATE policy | `user_profiles` column grants and RLS update policy; no new table or column |
 | `20261206153503_account_capability_helpers_private_schema.sql` | Move account capability RLS helpers into `app_private` as SECURITY INVOKER routines | Private account-status helpers and narrow schema/function grants |
-| `20261206154000_member_blocks.sql` | Add active outgoing block-edge table, pair index, RLS and private bilateral boolean predicate | Branch-only `public.member_blocks` and `app_private.member_pair_is_blocked(uuid)` |
-| `20261206154200_member_block_code_visibility.sql` | Intermediate policy to resolve the target's public membership code from an owner's outgoing block | Superseded in the final branch by narrow RPC projection; branch-only |
-| `20261206190000_secure_member_block_rpc_access.sql` | Remove raw member table grants and target-code direct policy; add guarded private list/create/remove routines and authenticated invoker wrappers | Branch-only own-block RPC boundary; raw block UUIDs remain private |
+| `20261209172944_member_blocks.sql` | Add active outgoing block-edge table, pair index, RLS and private bilateral boolean predicate | Preview-applied `public.member_blocks` and `app_private.member_pair_is_blocked(uuid)` |
+| `20261209173021_member_block_code_visibility.sql` | Intermediate policy to resolve the target's public membership code from an owner's outgoing block | Superseded by the final narrow RPC projection; applied on Preview as an ordered intermediate migration |
+| `20261209173024_secure_member_block_rpc_access.sql` | Remove raw member table grants and target-code direct policy; add guarded private list/create/remove routines and authenticated invoker wrappers | Preview-applied own-block RPC boundary; raw block UUIDs remain private |
 
-The last three migrations are an intentional branch/Preview delta, not evidence that they have been applied to the hosted project. The Preview baseline remains at 10 applied migrations and five public tables. The branch-only member-block table and RPCs pass the repository's local clean-replay, rollback/reapply and RLS/API integration checks, but no hosted Preview or Production deployment is implied.
+The last three migrations are now applied to the dedicated hosted Preview project. Their active versions in `supabase_migrations.schema_migrations` are `20261209172944`, `20261209173021`, and `20261209173024`; the repository filenames were aligned to those versions. `public.member_blocks` has RLS enabled and was empty at the post-deployment check. The change is Preview-only; it does not imply Production deployment.
 
 ## 3. Physical schema facts extracted from migrations
 
@@ -232,7 +232,7 @@ The follow-up migration was applied to the dedicated Preview project and is reco
 
 The selected D-019 block policy has an implementation candidate in the development branch: `public.member_blocks` stores only the active outgoing edge, with blocker UUID, blocked UUID and server-generated creation time. It contains no reason text, attachment, message content or historical block/unblock ledger. Unblocking deletes only the actor's outgoing edge.
 
-The follow-up migration `20261206190000_secure_member_block_rpc_access.sql` revokes direct table privileges from member/anonymous roles and removes the direct membership-code visibility policy. Private `app_private` SECURITY DEFINER functions perform own-list, create and remove operations; public SECURITY INVOKER wrappers expose only public membership code, server timestamp or mutation booleans. Authenticated users cannot read raw block rows or internal account UUIDs through PostgREST.
+The follow-up migration `20261209173024_secure_member_block_rpc_access.sql` revokes direct table privileges from member/anonymous roles and removes the direct membership-code visibility policy. Private `app_private` SECURITY DEFINER functions perform own-list, create and remove operations; public SECURITY INVOKER wrappers expose only public membership code, server timestamp or mutation booleans. Authenticated users cannot read raw block rows or internal account UUIDs through PostgREST.
 
 The API exposes authenticated list/create/remove operations under `/me/blocks`. The account screens show the own outgoing list and allow the owner to unblock. Creating a block from the UI remains tied to a future protected discovery/profile context; a free-form code lookup is not added before anti-enumeration/rate-control infrastructure exists.
 

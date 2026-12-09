@@ -6,12 +6,12 @@ MIGRATION_SCOPE="supabase/migrations/20261206152640_restrict_profile_client_upda
 ROLLBACK_SCOPE="supabase/rollback/20261206152640_restrict_profile_client_update_scope.down.sql"
 MIGRATION_PRIVATE="supabase/migrations/20261206153503_account_capability_helpers_private_schema.sql"
 ROLLBACK_PRIVATE="supabase/rollback/20261206153503_account_capability_helpers_private_schema.down.sql"
-MIGRATION_BLOCKS="supabase/migrations/20261206154000_member_blocks.sql"
-ROLLBACK_BLOCKS="supabase/rollback/20261206154000_member_blocks.down.sql"
-MIGRATION_BLOCK_CODES="supabase/migrations/20261206154200_member_block_code_visibility.sql"
-ROLLBACK_BLOCK_CODES="supabase/rollback/20261206154200_member_block_code_visibility.down.sql"
-MIGRATION_BLOCK_RPC="supabase/migrations/20261206190000_secure_member_block_rpc_access.sql"
-ROLLBACK_BLOCK_RPC="supabase/rollback/20261206190000_secure_member_block_rpc_access.down.sql"
+MIGRATION_BLOCKS="supabase/migrations/20261209172944_member_blocks.sql"
+ROLLBACK_BLOCKS="supabase/rollback/20261209172944_member_blocks.down.sql"
+MIGRATION_BLOCK_CODES="supabase/migrations/20261209173021_member_block_code_visibility.sql"
+ROLLBACK_BLOCK_CODES="supabase/rollback/20261209173021_member_block_code_visibility.down.sql"
+MIGRATION_BLOCK_RPC="supabase/migrations/20261209173024_secure_member_block_rpc_access.sql"
+ROLLBACK_BLOCK_RPC="supabase/rollback/20261209173024_secure_member_block_rpc_access.down.sql"
 
 for file in "$MIGRATION_SCOPE" "$ROLLBACK_SCOPE" "$MIGRATION_PRIVATE" "$ROLLBACK_PRIVATE" "$MIGRATION_BLOCKS" "$ROLLBACK_BLOCKS" "$MIGRATION_BLOCK_CODES" "$ROLLBACK_BLOCK_CODES" "$MIGRATION_BLOCK_RPC" "$ROLLBACK_BLOCK_RPC"; do
   test -s "$file"
