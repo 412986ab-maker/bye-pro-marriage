@@ -9,9 +9,9 @@
 أساس المستودع والواجهات والمصادقة والعضوية والاختبارات المحلية موجود على فرع التطوير. الإغلاق النهائي لتكامل Supabase Preview ما زال يحتاج معالجة فجوة API وموافقة منفصلة على أي تغيير مستضاف.
 
 - **فرع العمل:** `implementation/phase-2-field-governance`
-- **آخر أساس موثق قبل الإغلاق:** `1c6b1ef28102258e569a40c69b72d643551f9e0d`
-- **آخر فحص كامل:** GitHub Actions run 485 — الوظائف الخمس ناجحة.
-- **معاينة الويب:** https://bye-pro-marriage-b1a287gr2-bye-pro1.vercel.app
+- **آخر التزام تم التحقق منه:** `e7f6a04ba9f1086573d1bcabd1b512b077d34497`
+- **آخر فحص كامل:** GitHub Actions run 488 — الوظائف الخمس ناجحة.
+- **معاينة الويب:** https://bye-pro-marriage-96h10yuj4-bye-pro1.vercel.app
 
 المراجع التشغيلية:
 - الخطة والمراحل الثماني: `docs/01-foundation/PROJECT_MASTER_PLAN.md`
