@@ -66,7 +66,23 @@
 
 # IMPLEMENTATION STATUS
 
-آخر تحديث: 2026-12-07
+آخر تحديث: 2026-12-08
+
+## تحسين إتاحة التنقل بلوحة المفاتيح في صفحة الترحيب — 2026-12-08
+
+**الفرع:** `manus/web-phase2-keyboard-accessibility`، مبني من `262df108c030762664917368fd3008b7cef69149` على `implementation/phase-2-field-governance`.
+
+### ما نُفذ
+- إضافة رابط عربي لتجاوز الترويسة إلى عنوان المحتوى الرئيسي، وجعل العنوان هدفاً قابلاً للتركيز بعد التنقل.
+- مركزة إظهار الرابط عند `:focus-visible` في CSS مع رموز الهوية ومؤشر التركيز الموحد.
+- إضافة اختبار Node أصلي يغطي ترتيب الرابط وهدفه وسلوكه المرئي، وإدخاله في بوابة CI للويب.
+
+### حدود التغيير والتحقق المحلي
+- هذا تحسين تنقل للوحة المفاتيح في صفحة الترحيب فقط؛ ليس تدقيقاً شاملاً للإتاحة أو اختبار قارئ شاشة.
+- لا تغييرات في API أو البيانات أو migrations أو Supabase المستضافة أو خدمات مدفوعة.
+- تحقق محلي على تغييرات هذه الدفعة: `npm test` (2/2)، `npm run typecheck`، `NEXT_TELEMETRY_DISABLED=1 npm run build`، اختبارات `scripts/test_validate_phase2_decision_matrix.py` (3/3)، `scripts/validate_phase2_decision_matrix.py`، `scripts/validate_arab_country_catalogue.py`، و`git diff --check`؛ جميعها نجحت. هذه فحوص محلية وليست نتيجة GitHub Actions للـcommit النهائي.
+
+---
 
 ## دفعة حالة الملف الزوجي وإشعار نجاح الاستعادة — 2026-12-07
 
