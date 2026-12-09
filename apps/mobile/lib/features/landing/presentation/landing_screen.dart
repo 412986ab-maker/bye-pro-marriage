@@ -101,6 +101,8 @@ class LandingScreen extends StatelessWidget {
                   const SizedBox(height: 34),
                   const _PrivacyPanel(),
                   const SizedBox(height: 28),
+                  const _FaqPanel(),
+                  const SizedBox(height: 34),
                   const Center(
                     child: Text(
                       'ميثاق للزواج  ·  © 2026',
@@ -520,6 +522,91 @@ class _PrivacyPanel extends StatelessWidget {
               height: 1.9,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _FaqPanel extends StatelessWidget {
+  const _FaqPanel();
+
+  static const _items = [
+    (
+      'هل ميثاق مخصص لدولة عربية واحدة؟',
+      'ميثاق موجه إلى المستخدمين في الدول العربية، ولا يقتصر على دولة إطلاق واحدة. وتبقى الميزات التي تتطلب مراجعة محلية مرتبطة بجاهزية الدولة المعنية.',
+    ),
+    (
+      'هل الجنسية هي نفسها دولة الإقامة؟',
+      'لا. الجنسية بيان ذاتي تختاره أثناء التسجيل، وهي منفصلة عن دولة الإقامة. لا نستنتج محل إقامتك من جنسيتك أو عنوان الشبكة أو إعدادات جهازك.',
+    ),
+    (
+      'هل يمكن بدء محادثة خاصة مباشرة؟',
+      'سياسة ميثاق تشترط القبول المتبادل قبل فتح المحادثة الخاصة. طلبات الزواج والمحادثات لم تُفعّل بعد، لذلك لا نعرضها كخدمة متاحة حالياً.',
+    ),
+    (
+      'هل تظهر الصور للأعضاء تلقائياً؟',
+      'لا. تخزين الصور الحالي خاص بصاحب الحساب، ومشاركة الصور بين الأعضاء غير مفعّلة قبل اكتمال نظام الأذونات والموافقة.',
+    ),
+    (
+      'هل رمز العضوية وسيلة لتسجيل الدخول؟',
+      'لا. رمز العضوية للتعريف بحسابك والتواصل مع الدعم فقط، وليس كلمة مرور أو بديلاً عن تسجيل الدخول.',
+    ),
+    (
+      'هل اكتمل التحقق من الهوية والعمر؟',
+      'التحقق لم يُفعّل بعد. لن نطلب منك وثائق هوية عبر نموذج تجريبي قبل اعتماد مزود موثوق وسياسات المعالجة والخصوصية.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'إجابات واضحة',
+            style: TextStyle(color: Color(0xFF9A7132), fontSize: 10, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'أسئلة تتكرر، وإجابات بلا مبالغة.',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.brandDeep,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 13),
+          for (var index = 0; index < _items.length; index++)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _items[index].$1,
+                    style: const TextStyle(color: AppColors.brandDeep, fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    _items[index].$2,
+                    style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.9),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

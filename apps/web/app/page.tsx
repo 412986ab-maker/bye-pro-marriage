@@ -18,6 +18,33 @@ const principles = [
   }
 ];
 
+const faqs = [
+  {
+    question: "هل ميثاق مخصص لدولة عربية واحدة؟",
+    answer: "ميثاق موجه إلى المستخدمين في الدول العربية، ولا يقتصر على دولة إطلاق واحدة. وتبقى الميزات التي تتطلب مراجعة محلية مرتبطة بجاهزية الدولة المعنية."
+  },
+  {
+    question: "هل الجنسية هي نفسها دولة الإقامة؟",
+    answer: "لا. الجنسية بيان ذاتي تختاره أثناء التسجيل، وهي منفصلة عن دولة الإقامة. لا نستنتج محل إقامتك من جنسيتك أو عنوان الشبكة أو إعدادات جهازك."
+  },
+  {
+    question: "هل يمكن بدء محادثة خاصة مباشرة؟",
+    answer: "سياسة ميثاق تشترط القبول المتبادل قبل فتح المحادثة الخاصة. طلبات الزواج والمحادثات نفسها لم تُفعّل بعد، لذلك لا نعرضها كخدمة متاحة حالياً."
+  },
+  {
+    question: "هل تظهر الصور للأعضاء تلقائياً؟",
+    answer: "لا. تخزين الصور الحالي خاص بصاحب الحساب، ومشاركة الصور بين الأعضاء غير مفعّلة قبل اكتمال نظام الأذونات والموافقة."
+  },
+  {
+    question: "هل رمز العضوية وسيلة لتسجيل الدخول؟",
+    answer: "لا. رمز العضوية للتعريف بحسابك والتواصل مع الدعم فقط، وليس كلمة مرور أو بديلاً عن تسجيل الدخول."
+  },
+  {
+    question: "هل اكتمل التحقق من الهوية والعمر؟",
+    answer: "التحقق لم يُفعّل بعد. لن نطلب منك وثائق هوية عبر نموذج تجريبي قبل اعتماد مزود موثوق وسياسات المعالجة والخصوصية."
+  }
+];
+
 const stages = [
   "إنشاء الحساب وتأكيد وسيلة الاتصال",
   "استكمال متطلبات الأهلية والتحقق",
@@ -38,6 +65,7 @@ export default function HomePage() {
           <a href="#principles">مبادئنا</a>
           <a href="#journey">كيف تبدأ الرحلة</a>
           <a href="#privacy">الخصوصية</a>
+          <a href="#faq">الأسئلة الشائعة</a>
         </nav>
         <a className="welcome-login" href="/login">تسجيل الدخول</a>
       </header>
@@ -138,6 +166,25 @@ export default function HomePage() {
         <div className="privacy-seal">
           <span>ميثاق</span>
           <small>الخصوصية · الاحترام · الثقة</small>
+        </div>
+      </section>
+
+
+      <section className="welcome-faq" id="faq">
+        <div className="welcome-section-heading">
+          <p className="welcome-kicker">إجابات واضحة</p>
+          <h2>أسئلة تتكرر،<br />وإجابات بلا مبالغة.</h2>
+        </div>
+        <div className="welcome-faq-grid">
+          {faqs.map((item, index) => (
+            <details className="welcome-faq-item" key={item.question}>
+              <summary>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <strong>{item.question}</strong>
+              </summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
         </div>
       </section>
 
