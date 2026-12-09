@@ -1,14 +1,14 @@
 # الحالة التنفيذية الحالية — 2026-12-09
 
 **المصدر المعتمد:** `implementation/phase-2-field-governance`
-**آخر فحص CI مكتمل قبل دفعة مواءمة الترحيلات:** [GitHub Actions run 489 — الوظائف الخمس ناجحة](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/48254739654)
+**آخر فحص CI مكتمل قبل دفعة مواءمة الترحيلات:** [GitHub Actions run 490 — الوظائف الخمس ناجحة](https://github.com/412986ab-maker/bye-pro-marriage/actions/runs/48366101695)
 **الخطة المعتمدة:** ثماني مراحل فقط، حسب `docs/01-foundation/PROJECT_MASTER_PLAN.md`.
 
 ## المرحلة الحالية
 **المرحلة 1 — تثبيت الأساس التقني؛ الإغلاق النهائي ما زال مشروطاً بأدلة الاختبار الحي والاستعادة.**
 
 - أساس المستودع والواجهات والمصادقة والعضوية موجود.
-- CI run 489: جميع الوظائف الخمس نجحت؛ شمل Android/Flutter، وبناء الويب، وفحوص API والمستودع، وإعادة تطبيق migrations محلياً من قاعدة نظيفة، واختبارات pgTAP/RLS، والتراجع وإعادة التطبيق، واختبار Edge Function المصادق محلياً.
+- CI run 490: جميع الوظائف الخمس نجحت؛ شمل Android/Flutter، وبناء الويب، وفحوص API والمستودع، وإعادة تطبيق migrations محلياً من قاعدة نظيفة، واختبارات pgTAP/RLS، والتراجع وإعادة التطبيق، واختبار Edge Function المصادق محلياً.
 - Supabase Preview: المشروع `bye-pro-marriage-preview` نشط على خطة Free، وستة جداول عامة عليها RLS، و13 migration في سجل قاعدة البيانات.
 - تم تحديث Edge Function `api-v1` إلى version 2، مع `verify_jwt=true`، وتضم المسارات المعتمدة للحساب والملف والحظر.
 - تمت مواءمة أسماء ملفات migrations الثلاثة مع أرقام Preview الفعلية؛ لا تغيير يدوي في جدول سجل الترحيلات.
